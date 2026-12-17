@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-17n', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-17o', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -100,7 +100,10 @@ function planoPdf(c, r) {
         if (m > 12) { doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.text(`${n(q.w)} x ${n(q.h)}`, x + qw / 2, y + qh / 2 + 3.2, { align: 'center' }); } } });
     if (r.chapas.veio) { doc.setDrawColor(138, 90, 43); doc.setLineWidth(0.5); const yy = c.y + hh + 3; doc.line(14 + w - 40, yy, 14 + w - 4, yy); doc.line(14 + w - 7, yy - 1.5, 14 + w - 4, yy); doc.line(14 + w - 7, yy + 1.5, 14 + w - 4, yy); doc.setFontSize(7.5); doc.setTextColor(138, 90, 43); doc.text('sentido do veio', 14 + w - 42, yy + 1, { align: 'right' }); doc.setTextColor(0, 0, 0); c.y += 4; }
     c.y += hh + 4;
+    const sb = (ch.sobras || []).filter(q => Math.min(q.w, q.h) >= 60);
+    if (sb.length) c.p('Sobras desta chapa: ' + sb.map(q => `${n(Math.round(Math.max(q.w, q.h)))} x ${n(Math.round(Math.min(q.w, q.h)))} mm (${MOVEL.usoSobra(q.w, q.h)})`).join('; ') + '.', { fs: 8 });
   }));
+  c.p(r.p.opt.cor === 'Branco' ? 'MDF branco: pergunte se a loja vende meia chapa ou só o pedaço usado. Se comprar inteira, peça as sobras cortadas nas medidas acima.' : 'MDF ' + r.p.opt.cor.toLowerCase() + ': a loja costuma vender só a chapa inteira. A sobra é sua: peça para cortar nas medidas acima e levar junto.', { fs: 8 });
 }
 
 // cursor de texto simples com quebra de página
