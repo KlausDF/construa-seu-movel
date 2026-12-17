@@ -389,7 +389,10 @@ function calcular(p) {
   const usin = forno ? (() => { const bx = Wi - (forno.x0 + forno.w); return { gx: r1(bx + (forno.w - o.grelha.L) / 2), px: r1(bx + 100) }; })() : null;
 
   // ---------- plano de corte (estimativa por faixas) ----------
-  const chapas = planoCorte(lista, veioDe(o));
+  const CHP = chapaDe(p);
+  const grandes = lista.filter(x => { const g = Math.max(x.cL, x.cC), m = Math.min(x.cL, x.cC), vv = veioDe(o) && !/^gab/.test(x.cod || ''); return g > CHP.L || m > CHP.C || (vv && x.cC > CHP.C && x.cL > CHP.C); });
+  if (grandes.length) al.push({ tipo: 'erro', id: 'chapa', txt: `${grandes.length > 1 ? grandes.length + ' peças são maiores' : 'Uma peça é maior'} que a chapa de ${mmChapa(CHP)}: ${grandes.map(x => `${x.id} ${x.nome} (${r1(x.cL / 10)} × ${r1(x.cC / 10)} cm)`).join('; ')}.`, fix: 'Dividir o móvel em módulos que cabem na chapa' });
+  const chapas = planoCorte(lista, veioDe(o), CHP, o.cor === 'Branco');
 
   const vistos = new Set(), alertas = al.filter(x => { x.txt = x.txt.replace(/(\d)\.(\d)/g, '$1,$2'); if (vistos.has(x.txt)) return false; vistos.add(x.txt); return true; });
   av.forEach((x, i) => av[i] = x.replace(/(\d)\.(\d)/g, '$1,$2'));
@@ -399,12 +402,25 @@ function calcular(p) {
 
 function nomeAndar(a, g) { const nc = g ? g.nc : a.n, nl = g ? g.nl : (a.lin || 1); return a.tipo === 'gavetas' ? (nc * nl === 1 ? '1 gaveta' : nc > 1 && nl > 1 ? `${nc * nl} gavetas (${nc} lado a lado × ${nl} empilhadas)` : nl > 1 ? `${nl} gavetas empilhadas` : nc ? `${nc} gavetas lado a lado` : 'gavetas') : a.tipo === 'forno' ? 'nicho do forno' : (a.tipo === 'portas' ? ((a._np || a.np || 0) === 1 ? '1 porta' : (a._np || a.np) ? (a._np || a.np) + ' portas' : 'portas') : 'vão aberto') + (a.pint ? `, ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : '') + (a.cab ? ', cabideiro' : ''); }
 
-// Plano de corte simples: faixas no sentido de 2750, chapa 2750 × 1850, serra 4 mm.
+// Plano de corte simples: faixas no sentido do comprimento da chapa (padrão 2750 × 1850), serra 4 mm.
+// O tamanho da chapa é do projeto (p.chapa = {L, C} em mm), porque cada loja vende um: 2750 × 1830 ou 2750 × 1850 são os mais comuns.
 // Com veio (MDF amadeirado), a peça não gira: o lado maior fica no sentido do veio da chapa (2750).
 const CHAPA = { L: 2750, C: 1850, k: 4 };
+const CHAPAS = [[2750, 1850], [2750, 1830], [2750, 1840], [2440, 1220]];
+const chapaDe = p => { const c = p && p.chapa; return c && c.L >= 1000 && c.C >= 600 ? { L: Math.max(c.L, c.C), C: Math.min(c.L, c.C), k: CHAPA.k } : CHAPA; };
+const mmChapa = ch => `${ch.L} × ${ch.C} mm`;
+// o que dá para fazer com um pedaço que sobra (medidas em mm)
+function usoSobra(w, h) {
+  const g = Math.max(w, h), m = Math.min(w, h);
+  if (g >= 600 && m >= 300) return 'prateleira extra, nicho de parede, gaveta a mais ou tampo de banqueta';
+  if (g >= 300 && m >= 300) return 'nicho pequeno, caixa organizadora ou prateleira de canto';
+  if (g >= 600 && m >= 100) return 'prateleira de temperos, rodapé, travessa de reforço ou suporte de parede';
+  if (g >= 200 && m >= 60) return 'gabaritos de montagem, calços e tacos de apoio';
+  return 'calços';
+}
 const veioDe = o => o.veio != null ? !!o.veio : o.cor === 'Amadeirado';
-function planoCorte(lista, veio) {
-  const CH = CHAPA, out = [];
+function planoCorte(lista, veio, CH, meiaOk) {
+  CH = CH || CHAPA; const out = [];
   const porEsp = {};
   lista.forEach(x => { x.veio = !!veio && !/^gab/.test(x.cod || ''); for (let i = 0; i < x.qtd; i++) (porEsp[x.esp] = porEsp[x.esp] || []).push({ id: x.id, nome: x.nome, a: x.cL, b: x.cC, veio: x.veio }); });
   Object.keys(porEsp).sort((a, b) => b - a).forEach(e => {
@@ -428,14 +444,19 @@ function planoCorte(lista, veio) {
       f.x = c.usado; c.faixas.push(f); c.usado += f.w + CH.k;
     });
     chs.forEach(c => {
-      c.meia = c.usado <= CH.L / 2;
+      c.meia = meiaOk !== false && c.usado <= CH.L / 2;
+      // sobras: o que fica livre em cada faixa (acima das peças) e no fim da chapa
+      const Lc = c.meia ? CH.L / 2 : CH.L, sb = [];
+      c.faixas.forEach(f => { const h = CH.C - f.usado; if (h >= 60 && f.w >= 60) sb.push({ x: f.x, y: f.usado, w: f.w, h }); });
+      if (Lc - c.usado >= 60) sb.push({ x: c.usado, y: 0, w: Lc - c.usado, h: CH.C });
+      c.sobras = sb.map(q => Object.assign(q, { uso: usoSobra(q.w, q.h) })).sort((a, b) => b.w * b.h - a.w * a.h);
       c.pecas = []; c.faixas.forEach(f => f.ps.forEach(p => c.pecas.push({ id: p.id, nome: p.nome, x: f.x, y: p.py, w: p.w, h: p.h, veio: p.veio })));
       const area = c.pecas.reduce((s, p) => s + p.w * p.h, 0);
       c.aprov = Math.round(100 * area / (CH.L * CH.C / (c.meia ? 2 : 1)));
     });
     out.push({ esp: +e, chapas: chs });
   });
-  out.veio = !!veio;
+  out.veio = !!veio; out.ch = CH;
   return out;
 }
 // rolos de fita: os mais comuns são de 20 m e 50 m. Escolhe a combinação que sobra menos.
@@ -662,7 +683,7 @@ function calcProjeto(p) {
   const ids = cod => [...new Set(rs.map(r => r.idDe(cod)).filter(Boolean))].join(', ');
   const soma = k => rs.reduce((s, r) => s + (r[k] || 0) * r.mod.qtd, 0);
   const R = Object.assign({}, rs[0], {
-    p, mods: rs, pecas, ferragens: F, fita, chapas: planoCorte(pecas, veioDe(p.opt)), alertas: al, avisos: av,
+    p, mods: rs, pecas, ferragens: F, fita, chapas: planoCorte(pecas, veioDe(p.opt), chapaDe(p), p.opt.cor === 'Branco'), alertas: al, avisos: av,
     kg: r1(soma('kg')), total: r1(soma('total')), nGav: soma('nGav'), nPor: soma('nPor'), nDiv: soma('nDiv'),
     gav: rs.flatMap(r => r.gav), gavs: rs.flatMap(r => r.gavs), portas: rs.flatMap(r => r.portas || []).concat(altas), altas, pints: rs.flatMap(r => r.pints || []), cabs: rs.flatMap(r => r.cabs || []),
     forno: (rs.find(r => r.forno) || {}).forno, idDe: ids, nMods, niveis, nPil, layout
@@ -726,17 +747,18 @@ function verificar(R) {
       ok(+nv === 0 || rs.every(x => !x.rp && !x.p.opt.rodizio.usa), `andar ${+nv + 1}: nenhum módulo de cima tem rodapé ou rodízio (ele apoia no módulo de baixo)`);
       if (+nv === 0) ok(rs.every(x => !!x.rp === !!rs[0].rp && x.hRod === rs[0].hRod), `andar 1: todos os módulos de baixo com a mesma base (${rs[0].rp ? 'rodapé de ' + rs[0].hRod : rs[0].hRod ? 'rodízio' : 'direto no chão'})`); });
   }
+  const CHV = (R.chapas && R.chapas.ch) || CHAPA;
   const S1 = ['lat', 'tampo', 'base', 'prat', 'pint', 'dcol', 'porta', 'frente', 'gfi', 'gil', 'gtf', 'git', 'gpr'], S4 = ['porta', 'frente', 'gfi'];
   R.pecas.forEach(x => {
     const ruim = !(x.L > 0 && x.C > 0 && x.cL > 0 && x.cC > 0 && isFinite(x.L + x.C + x.cL + x.cC + x.qtd));
-    ok(!ruim && Math.max(x.cL, x.cC) <= 2750 && Math.min(x.cL, x.cC) <= 1850, `${x.id} ${x.nome}: ${x.L} × ${x.C} cabe na chapa de 2750 × 1850`);
+    ok(!ruim && Math.max(x.cL, x.cC) <= CHV.L && Math.min(x.cL, x.cC) <= CHV.C, `${x.id} ${x.nome}: ${x.L} × ${x.C} cabe na chapa de ${mmChapa(CHV)}`);
     if (S4.includes(x.cod)) ok(x.mais === 2 && x.menos === 2, `${x.id} ${x.nome}: fita nos 4 lados (${x.fitaTxt})`);
     else if (S1.includes(x.cod) && !(x.cod === 'tampo' && R.p.opt.travessas)) ok(x.mais + x.menos >= 1, `${x.id} ${x.nome}: borda da frente com fita (${x.fitaTxt})`);
   });
   const tot = R.pecas.reduce((s, x) => s + x.qtd, 0), pl = (R.chapas || []).reduce((s, e) => s + e.chapas.reduce((a, c) => a + c.faixas.reduce((b, f) => b + f.ps.length, 0), 0), 0);
   ok(tot === pl, `plano de corte: ${pl} de ${tot} peças colocadas nas chapas`);
   (R.chapas || []).forEach(e => e.chapas.forEach((c, i) => {
-    const fora = c.pecas.filter(q => q.x < 0 || q.y < 0 || q.x + q.w > CHAPA.L + 0.01 || q.y + q.h > CHAPA.C + 0.01);
+    const fora = c.pecas.filter(q => q.x < 0 || q.y < 0 || q.x + q.w > CHV.L + 0.01 || q.y + q.h > CHV.C + 0.01);
     ok(!fora.length, `plano de corte: chapa ${i + 1} de ${e.esp} mm sem peça para fora da chapa${fora.length ? ' (' + fora.map(q => q.id).join(', ') + ')' : ''}`);
     let bate = ''; c.pecas.forEach((q, j) => c.pecas.slice(j + 1).forEach(u => { if (q.x < u.x + u.w - 0.01 && u.x < q.x + q.w - 0.01 && q.y < u.y + u.h - 0.01 && u.y < q.y + q.h - 0.01) bate = q.id + ' e ' + u.id; }));
     ok(!bate, `plano de corte: chapa ${i + 1} de ${e.esp} mm sem peças uma sobre a outra${bate ? ' (' + bate + ')' : ''}`);
@@ -744,6 +766,6 @@ function verificar(R) {
   }));
   return { total: res.length, falhas: res.filter(x => !x.ok), itens: res };
 }
-const API = { verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
+const API = { usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);
