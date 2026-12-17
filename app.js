@@ -282,6 +282,9 @@ try { const v = localStorage.getItem('csm_3d'); ver3d = v === '1' || (v === null
 document.addEventListener('click', e => { const b = e.target.closest('[data-v3d]'); if (b) { ver3d = b.dataset.v3d === '1'; try { localStorage.setItem('csm_3d', ver3d ? '1' : '0'); } catch (er) { } render(); return; }
   if (e.target.closest('[data-enq]')) DESENHO3D.enquadrar(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-vport]'); if (b) { portasAbertas = b.dataset.vport === '1'; render(); } });
+// vista explodida do 3D (ideia do MarcenaPro): as peças se afastam do centro para ver como o móvel se encaixa
+let explodido = false;
+document.addEventListener('click', e => { const b = e.target.closest('[data-vexp]'); if (b) { explodido = !explodido; render(); } });
 let drawMini = false; try { drawMini = localStorage.getItem('csm_drawmini') === '1'; } catch (e) { }
 // tela cheia do 3D (Klaus 17/12: no celular o 3D ficava pequeno e cortado)
 let cheia3d = false;
@@ -305,8 +308,8 @@ function render() {
   const chipJ = (CLIENTE || JANELA) ? '' : '<button class="chip outraj" data-janela="1" title="Abre o desenho numa janela separada, para pôr no outro monitor. Ele muda junto, a cada alteração.">⧉ Abrir em outra janela</button>';
   const chipsP = (temFrente || DESENHO.DES.abertas) ? `<button class="chip ${DESENHO.DES.abertas ? '' : 'on'}" data-vport="0">${ver3d ? 'Fechado' : 'Portas fechadas'}</button><button class="chip ${DESENHO.DES.abertas ? 'on' : ''}" data-vport="1">${ver3d ? 'Aberto' : 'Portas abertas (ver por dentro)'}</button>` : '';
   if (ver3d) {
-    $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}<button class="chip" data-enq="1">⛶ Enquadrar</button><button class="chip cheia" data-cheia="1">${cheia3d ? '✕ Sair da tela cheia' : '⤢ Tela cheia'}</button>${chipJ}</div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div><p class="hint" style="margin:6px 4px 0">Arraste para girar · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
-    DESENHO3D.mostrar($('#v3d'), R, !!portasAbertas).catch(() => { $('#v3d').innerHTML = '<p class="hint" style="padding:30px;text-align:center">Não foi possível abrir o 3D neste aparelho. Use as medidas 2D.</p>'; });
+    $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}<button class="chip ${explodido ? 'on' : ''}" data-vexp="1" title="Afasta as peças para ver como o móvel se encaixa">${explodido ? '✕ Juntar as peças' : '💥 Vista explodida'}</button><button class="chip" data-enq="1">⛶ Enquadrar</button><button class="chip cheia" data-cheia="1">${cheia3d ? '✕ Sair da tela cheia' : '⤢ Tela cheia'}</button>${chipJ}</div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div><p class="hint" style="margin:6px 4px 0">Arraste para girar · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
+    DESENHO3D.mostrar($('#v3d'), R, !!portasAbertas, explodido).catch(() => { $('#v3d').innerHTML = '<p class="hint" style="padding:30px;text-align:center">Não foi possível abrir o 3D neste aparelho. Use as medidas 2D.</p>'; });
   } else $('#draw').insertAdjacentHTML('afterbegin', `<div class="vbar">${chips3 + (chipsP ? '<span class="vsep"></span>' : '')}${chipsP}${chipJ}</div>`);
   $('#draw').classList.toggle('is3d', !!ver3d); document.body.classList.toggle('cheio3d', !!(ver3d && cheia3d));
   $('#draw').insertAdjacentHTML('beforeend', '<div class="puxa" role="button" aria-label="Recolher ou abrir o desenho"></div>'); puxaDesenho(drawMini); if (CLIENTE || JANELA) $('#draw').classList.remove('mini');
@@ -385,7 +388,7 @@ function atualizar(houveMudanca) {
   const auto = travaMedidas(); $('#L').value = p.L / 10; $('#A').value = p.A / 10;
   ['L', 'A'].forEach(k => { $('#' + k).disabled = !!auto[k]; $('#' + k).title = auto[k] || ''; });
   const novo = MOVEL.calcular(p);
-  if (houveMudanca && anterior) { const d = MOVEL.diferencas(anterior, novo); if (d.length) { mudou = d; if ($('#toast').style.display !== 'block') toast(`${d.length} ${d.length > 1 ? 'itens mudaram' : 'item mudou'} de medida ou quantidade: veja "O que mudou". Móvel por fora: ${nf(p.L / 10)} × ${nf(p.A / 10)} × ${nf(p.P / 10)} cm.`); } }
+  if (houveMudanca && anterior) { const d = MOVEL.diferencas(anterior, novo); if (d.length) { mudou = d; if (!CLIENTE && $('#toast').style.display !== 'block') toast(`${d.length} ${d.length > 1 ? 'itens mudaram' : 'item mudou'} de medida ou quantidade: veja "O que mudou". Móvel por fora: ${nf(p.L / 10)} × ${nf(p.A / 10)} × ${nf(p.P / 10)} cm.`); } }
   anterior = r = novo;
   guardarMod(); R = multi() ? MOVEL.calcProjeto(p) : r;
   TESTE = R.alertas.length ? null : MOVEL.verificar(R);
@@ -411,10 +414,7 @@ $('#form').addEventListener('input', e => {
 $('#form').addEventListener('change', e => {
   const i = e.target, v = parseFloat(String(i.value).replace(',', '.'));
   if (i.dataset.loja) { const k = i.dataset.loja, l = lojas().find(x => x.id === i.value); abertos.add('lojas'); mudar(() => lojaAplicar(k, l)); if (l) toast(`Loja ${l.nome}: medidas aplicadas no móvel todo. Veja em "O que mudou".`); return; }
-  if (i.dataset.cor) { const k = i.dataset.cor, o = p.opt; abertos.add('cor'); mudar(() => { o.cor2 = o.cor2 || { usa: false, cor: 'Amadeirado', marca: '', nome: '', tamp: true, rod: false }; const val = i.type === 'checkbox' ? i.checked : i.value.trim();
-    if (k === 'marca') o.corMarca = val; else if (k === 'nome') { o.corNome = val; const f = (MOVEL.MARCAS[o.corMarca] || []).find(([n]) => n === val); if (f) o.cor = f[1]; }
-    else if (k === 'marca2') o.cor2.marca = val; else if (k === 'nome2') { o.cor2.nome = val; const f = (MOVEL.MARCAS[o.cor2.marca] || []).find(([n]) => n === val); if (f) o.cor2.cor = f[1]; }
-    else if (k === 'tamp') o.cor2.tamp = val; else if (k === 'rod') o.cor2.rod = val; }); return; }
+  if (i.dataset.cor) { corMuda(i); return; }
   if (i.dataset.edt === 'corrMarca') { mudar(() => { p.opt.corredica.marca = i.value.trim(); }); return; }
   if (i.dataset.modnome !== undefined) { p.modulos[p.mi || 0].nome = i.value || 'Módulo ' + ((p.mi || 0) + 1); atualizar(false); return; }
   if (i.dataset.aereo) { mudar(() => aereoTodos(i.checked)); toast(i.checked ? 'Agora é aéreo: fundo de 15 mm, sem rodapé, preso na parede.' : 'Agora o móvel fica no chão. Escolha a base em Base do móvel.'); return; }
@@ -492,8 +492,7 @@ $('#form').addEventListener('click', e => {
   const d = b.dataset, o = p.opt;
   if (d.fmin !== undefined || d.fpad !== undefined) { const v0 = d.fmin !== undefined ? FORNO_MIN : 100; mudar(() => ajustarForno(+(d.fmin !== undefined ? d.fmin : d.fpad), v0, v0, false)); return; }
   if (d.tg) { abertos.has(d.tg) ? abertos.delete(d.tg) : abertos.add(d.tg); htmlOpcoes(); return; }
-  if (d.cor2 !== undefined) { abertos.add('cor'); mudar(() => { const o = p.opt; o.cor2 = o.cor2 || { usa: false, cor: 'Amadeirado', marca: '', nome: '', tamp: true, rod: false }; o.cor2.usa = d.cor2 === '1'; }); return; }
-  if (d.cor2t) { abertos.add('cor'); mudar(() => { const o = p.opt, c2 = o.cor2; c2.cor = d.cor2t; const l = MOVEL.MARCAS[c2.marca] || []; if (c2.nome && l.some(([n, tp]) => n === c2.nome && tp !== d.cor2t)) c2.nome = ''; }); return; }
+  if (corClique(d)) return;
   if (d.sg) { const x = OPCOES().find(x => x.id === d.sg); abertos.add(d.sg); mudar(() => x.set(d.v)); return; }
   if (d.sg2) { const x = OPCOES().find(x => x.id === d.sg2); mudar(() => x.set2(d.v)); return; }
   if (d.ed) { mudar(() => ({ rodh: () => { o.rodizio.h = +d.v; o.rodizio.roda = { 55: 40, 70: 50, 100: 75 }[d.v] || o.rodizio.roda; }, rodcap: () => o.rodizio.cap = +d.v, rprec: () => o.rodape.recuo = +d.v, tsob: () => { const a = sobEf(); o.tamp.sobra = +d.v; ajustaSob(a); }, tesp: () => o.tamp.esp = +d.v, corrT: () => { o.corredica = Object.assign(JSON.parse(JSON.stringify(MOVEL.CORR_FICHAS[d.v])), { ficha: d.v, amort: o.corredica.amort, marca: o.corredica.marca }); } })[d.ed]()); return; }
@@ -809,15 +808,39 @@ function abrirCliente(x) {
 function textoGPT() { return TEXTOS.textoIA(r).split('\n').filter(l => !/^Use a imagem em anexo/.test(l)).join('\n'); }
 function copiarSync(t) { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } ta.remove(); return ok; }
 document.addEventListener('click', e => { if (!e.target.closest('[data-gpt]')) return; const t = textoGPT(); const ok = copiarSync(t); if (!ok) try { navigator.clipboard.writeText(t); } catch (er) { } });
+function corMuda(i) { const k = i.dataset.cor, o = p.opt; abertos.add('cor'); mudar(() => { o.cor2 = o.cor2 || { usa: false, cor: 'Amadeirado', marca: '', nome: '', tamp: true, rod: false }; const val = i.type === 'checkbox' ? i.checked : i.value.trim();
+    if (k === 'marca') o.corMarca = val; else if (k === 'nome') { o.corNome = val; const f = (MOVEL.MARCAS[o.corMarca] || []).find(([n]) => n === val); if (f) o.cor = f[1]; }
+    else if (k === 'marca2') o.cor2.marca = val; else if (k === 'nome2') { o.cor2.nome = val; const f = (MOVEL.MARCAS[o.cor2.marca] || []).find(([n]) => n === val); if (f) o.cor2.cor = f[1]; }
+    else if (k === 'tamp') o.cor2.tamp = val; else if (k === 'rod') o.cor2.rod = val; }); }
+function corClique(d) {
+  if (d.cor2 !== undefined) { abertos.add('cor'); mudar(() => { const o = p.opt; o.cor2 = o.cor2 || { usa: false, cor: 'Amadeirado', marca: '', nome: '', tamp: true, rod: false }; o.cor2.usa = d.cor2 === '1'; }); return true; }
+  if (d.cor2t) { abertos.add('cor'); mudar(() => { const o = p.opt, c2 = o.cor2; c2.cor = d.cor2t; const l = MOVEL.MARCAS[c2.marca] || []; if (c2.nome && l.some(([n, tp]) => n === c2.nome && tp !== d.cor2t)) c2.nome = ''; }); return true; }
+  return false;
+}
+// o cliente escolhe a cor no link dele (Klaus 17/12, ideia do MarcenaPro): só a cor muda, e ela vai junto na mensagem de aprovação
+const corFrase = o => (C => C.duas ? `caixa em ${C.caixa.txt} e frentes em ${C.frente.txt}` : C.caixa.txt)(MOVEL.coresDe(o));
+const corChave = o => JSON.stringify([o.cor, o.corMarca || '', o.corNome || '', o.cor2 && o.cor2.usa ? o.cor2 : 0]);
+$('#cliente').addEventListener('change', e => { if (e.target.dataset.cor) corMuda(e.target); });
+$('#cliente').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (corClique(d)) return;
+  if (d.clit) { mudar(() => OPCOES().find(x => x.id === 'cor').set(d.clit)); return; }
+  if (d.clireset) { mudar(() => { ['cor', 'corMarca', 'corNome', 'cor2'].forEach(k => { const v = PROJ_CLI.opt[k]; if (v === undefined) delete p.opt[k]; else p.opt[k] = JSON.parse(JSON.stringify(v)); }); }); } });
 function htmlCliente() {
   const cod = PDFS.codigo(p), e = TEXTOS.esforco(R), o = p.opt, pr = (p.prof && p.prof.nome) || '', cl = (p.cli && p.cli.nome) || '';
   const med = R.mods ? '' : `<tr><th>Medidas</th><td>${nf(p.L / 10)} cm de largura × ${nf(p.A / 10)} cm de altura × ${nf(p.P / 10)} cm de fundo</td></tr>`;
-  const ok = `Olá${pr ? ' ' + pr.split(' ')[0] : ''}! Aprovo o projeto "${p.nome}" (código ${cod}, versão v${p.versao}).`;
-  const muda = `Olá${pr ? ' ' + pr.split(' ')[0] : ''}! Sobre o projeto "${p.nome}" (código ${cod}, versão v${p.versao}), gostaria de mudar: `;
+  const trocou = PROJ_CLI && corChave(o) !== corChave(PROJ_CLI.opt), frCor = trocou ? ` Escolhi a cor: ${corFrase(o)}.` : '';
+  const ok = `Olá${pr ? ' ' + pr.split(' ')[0] : ''}! Aprovo o projeto "${p.nome}" (código ${cod}, versão v${p.versao}).${frCor}`;
+  const muda = `Olá${pr ? ' ' + pr.split(' ')[0] : ''}! Sobre o projeto "${p.nome}" (código ${cod}, versão v${p.versao}),${frCor} gostaria de mudar: `;
+  const tipos = MOVEL.TIPOS_COR.map(k => `<button data-clit="${k}" class="${o.cor === k ? 'on' : ''}">${k}</button>`).join('');
+  const secCor = `<div class="clicor"><h3 style="margin:14px 0 4px">🎨 Escolha a cor do MDF</h3><p class="hint">Experimente: o desenho e o 3D mudam na hora. Só a cor muda; as medidas continuam as do projeto. ${trocou ? `<b>Você escolheu: ${esc(corFrase(o))}.</b> A cor vai junto na mensagem de aprovação.` : `Cor do projeto: ${esc(corFrase(o))}.`}</p>
+    <label>${o.cor2 && o.cor2.usa ? 'Cor da caixa' : 'Tipo de cor'}</label><div class="seg">${tipos}</div>${htmlCor(o)}
+    ${trocou ? `<div class="acts" style="margin-top:8px"><button data-clireset="1">Voltar à cor do projeto</button></div>` : ''}
+    <p class="hint">A cor da tela é aproximada. ${esc(pr || 'O profissional')} confirma se a loja tem a cor e se o preço muda.</p></div>`;
   $('#cliente').innerHTML = `<div class="card"><h2>${esc(p.nome)}</h2>
     <p class="hint">Projeto para aprovação · código ${esc(cod)} · versão v${p.versao}${cl ? ' · para ' + esc(cl) : ''}${pr ? ' · feito por ' + esc(pr) : ''}</p>
     <table><tbody>${med}<tr><th>Material</th><td>${esc(MOVEL.coresDe(o).duas ? `MDF ${o.t} mm: caixa em ${MOVEL.coresDe(o).caixa.txt} e frentes em ${MOVEL.coresDe(o).frente.txt}, bordas com fita da mesma cor de cada peça` : `MDF ${MOVEL.coresDe(o).caixa.txt} de ${o.t} mm, bordas com fita da mesma cor`)}</td></tr>
     <tr><th>Como é</th><td>${esc(PDFS.descricao(R))}</td></tr></tbody></table>
+    ${secCor}
     <p class="hint">No desenho acima, toque em "3D" para ver o móvel de todos os lados (gire com o dedo) e em "Aberto" ou "Portas abertas" para ver por dentro. As cores da tela são aproximadas: confira a amostra do MDF na loja.</p>
     <div class="acts"><a class="btn pri" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, ok)}">✅ Aprovar este projeto</a><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, muda)}">✏️ Pedir uma mudança</a></div>
     <p class="hint">Os botões abrem o WhatsApp com a mensagem pronta${p.prof && soDig(p.prof.tel) ? ' para ' + esc(pr || 'o profissional') : ''}.</p></div>

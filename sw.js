@@ -1,5 +1,5 @@
 // Funciona sem internet: guarda os arquivos do app no aparelho.
-const V = 'csm-v1-2026-12-18a';
+const V = 'csm-v1-2026-12-18b';
 const ARQ = ['./', 'index.html', 'app.js', 'calc.js', 'modelos.js', 'textos.js', 'desenho.js', 'desenho3d.js', 'lib/three.min.js', 'pdf.js', 'tour.js', 'manifest.webmanifest',
   'lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js', 'lib/qrcode.js', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ARQ)).then(() => self.skipWaiting())); });
