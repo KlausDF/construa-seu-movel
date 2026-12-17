@@ -486,7 +486,7 @@ function dialogo(html) { $('#dlgBody').innerHTML = html; $('#dlg').showModal(); 
 $('#dlgFechar').onclick = () => $('#dlg').close();
 $('#bProjetos').onclick = () => {
   const t = Object.values(todos()).sort((a, b) => (b.atualizado || 0) - (a.atualizado || 0));
-  dialogo('<h3 style="margin-top:0">Meus projetos</h3><p class="hint">Ficam salvos neste navegador, neste aparelho. Para levar a outro aparelho ou mandar a alguém, use o link ou o arquivo.</p><div class="acts"><button data-act="link">Copiar link deste projeto</button><button data-act="exp">Salvar arquivo do projeto</button><button data-act="imp">Abrir arquivo de projeto</button></div>' + (t.length ? t.map(x => `<div class="proj"><span><b>${esc(x.nome)}</b><br><small>v${x.versao} · ${esc(x.status)}</small></span><button data-abrir="${x.id}">Abrir</button><button data-dup="${x.id}">Copiar</button><button data-del="${x.id}">Apagar</button></div>`).join('') : '<p>Nenhum projeto salvo ainda.</p>'));
+  dialogo('<h3 style="margin-top:0">Meus projetos</h3><p class="hint">Ficam salvos neste navegador, neste aparelho. Para levar a outro aparelho ou mandar a alguém, use o link ou o arquivo.</p><div class="acts"><button data-act="link">Copiar link do projeto aberto</button><button data-act="exp">Salvar arquivo do projeto aberto</button><button data-act="imp">Abrir arquivo de projeto</button></div>' + (t.length ? t.map(x => `<div class="proj"><span><b>${esc(x.nome)}</b><br><small>v${x.versao} · ${esc(x.status)}</small></span><button data-abrir="${x.id}">Abrir</button><button data-arq="${x.id}">Arquivo</button><button data-dup="${x.id}">Copiar</button><button data-del="${x.id}">Apagar</button></div>`).join('') : '<p>Nenhum projeto salvo ainda.</p>'));
 };
 $('#dlgBody').addEventListener('click', e => {
   const mb = e.target.closest('[data-mod]'); if (mb) { $('#dlg').close(); iniciar(MODELOS.criar(mb.dataset.mod)); toast('Modelo aberto. Agora ajuste as medidas.'); return; }
@@ -495,6 +495,7 @@ $('#dlgBody').addEventListener('click', e => {
   if (d.act === 'exp') return exportar();
   if (d.act === 'imp') return importar();
   if (d.abrir) { p = t[d.abrir]; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
+  if (d.arq) { exportar(t[d.arq]); toast('Arquivo salvo em Downloads: ' + t[d.arq].nome); return; }
   if (d.dup) { const x = JSON.parse(JSON.stringify(t[d.dup])); x.id = novoId(); x.nome += ' (cópia)'; x.status = 'rascunho'; x.versao = 1; x.historico = []; p = x; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
   if (d.del) { if (e.target.textContent !== 'Confirmar') { e.target.textContent = 'Confirmar'; return; } delete t[d.del]; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { } $('#bProjetos').click(); }
 });
@@ -526,7 +527,7 @@ async function copiarLink() {
   try { await navigator.clipboard.writeText(url); toast('Link copiado. Quem abrir vê uma cópia deste projeto.'); }
   catch (e) { dialogo('<h3>Link do projeto</h3><p class="hint">Copie e envie:</p><textarea style="width:100%;height:120px">' + esc(url) + '</textarea>'); }
 }
-function exportar() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pacote(p), null, 1)], { type: 'application/json' })); a.download = `projeto-${arq(p.nome)}-v${p.versao}.movel.json`; a.click(); }
+function exportar(x) { x = x || p; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pacote(x), null, 1)], { type: 'application/json' })); a.download = `projeto-${arq(x.nome)}-v${x.versao}.movel.json`; a.click(); }
 function importar() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { try { $('#dlg').close(); receber(JSON.parse(t), 'arquivo'); } catch (e) { toast('Não consegui abrir esse arquivo.'); } }); }; i.click(); }
 function lerHash() { const v = location.hash.match(/^#v=(.+)$/); if (v) return abrirCliente(v[1]); const m = location.hash.match(/^#p=(.+)$/); if (!m) return false; try { receber(JSON.parse(b64.de(m[1])), 'link'); history.replaceState(null, '', location.pathname); return true; } catch (e) { toast('O link do projeto está incompleto.'); return false; } }
 window.addEventListener('hashchange', lerHash);

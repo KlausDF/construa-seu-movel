@@ -58,7 +58,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
 .lock{background:#fff3cd;border:1px solid #e0a800;border-radius:10px;padding:10px;margin-bottom:12px;display:none}
 body.travado .lock{display:block}body.travado #form input,body.travado #form select,body.travado #form .andar button,body.travado #form .opt button,body.travado #form .seg button,body.travado #addAndar,body.travado .addc{pointer-events:none;opacity:.55}
 dialog{border:0;border-radius:14px;max-width:560px;width:92vw;padding:18px}dialog::backdrop{background:#0006}
-.proj{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.proj span{flex:1}
+.proj{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.proj span{flex:1 1 100%}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:9}
 @media(max-width:600px){table{font-size:13px}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 body.cliente #form,body.cliente #res,body.cliente .barra,body.cliente header button,body.cliente .puxa{display:none!important}
