@@ -375,11 +375,32 @@ function passos(r) {
     const sub = [`Este vão tem ${x.ys.length} prateleira${x.ys.length > 1 ? 's' : ''} ${id('pint')} de ${n(x.larg)} × ${n(x.prof)} mm. ${x.ys.length > 1 ? 'Elas ficam' : 'Ela fica'} a ${lst(rel)} mm do piso do vão (medido da peça de baixo do vão até a face de baixo da prateleira).`,
       `${lados[0].toUpperCase() + lados.slice(1)}, marque cada altura e risque com o esquadro de frente a trás.`];
     if (x.fixa) sub.push(`Embaixo de cada linha, encoste ${nC2} cadeirinhas com a face de cima na linha, a ${lst(MOVEL.pos(x.prof, nC2).map(z => z + frente))} mm da frente. Faça furo-piloto de 2,5 mm e parafuse.`, 'Apoie a prateleira sobre as cadeirinhas, com a borda com fita para a frente, e parafuse por baixo, com furo-piloto de 2,5 mm.');
-    else sub.push(`Em cada linha, marque 2 pontos: a ${lst(pz)} mm da frente.`, 'Enrole fita crepe na broca de 5 mm a 10 mm da ponta. Fure cada ponto bem reto, até a fita encostar.', 'Coloque os 4 pinos e apoie a prateleira, com a borda com fita para a frente.');
-    P.push({ t: `Prateleiras internas${tit}`, tp: `${10 + 10 * x.ys.length} min · 1 pessoa`, usa: x.fixa ? `${x.ys.length} prateleira${x.ys.length > 1 ? 's' : ''} ${id('pint')}, ${x.ys.length * 2 * nC2} cadeirinhas com parafusos, trena, esquadro, lápis, broca de 2,5 mm.` : `${x.ys.length} prateleira${x.ys.length > 1 ? 's' : ''} ${id('pint')}, ${4 * x.ys.length} pinos de 5 mm, broca de 5 mm, fita crepe, trena, esquadro, lápis.`,
+    else {
+      const furos = x.ys.map(y => Math.round((y - x.yb) / 32)), gid = (r.pecas.find(q => q.cod === 'gabp' && Math.abs(q.L - x.gabL) < 0.6) || {}).id || id('gabp'), noGav = x.yb > a.y0 + 0.5;
+      sub.length = 1;
+      sub.push(`Prepare o gabarito ${gid} uma vez só: risque uma linha no meio dele, de ponta a ponta. Escreva "BAIXO" numa ponta. A partir dessa ponta, marque um ponto na linha a cada 32 mm e numere 1, 2, 3... Fure cada ponto com broca de 5 mm, bem reto, atravessando a tira.`,
+        `${lados[0].toUpperCase() + lados.slice(1)}, risque 2 linhas em pé: a ${lst(pz)} mm da frente.`,
+        `Apoie o gabarito em pé no piso do vão${noGav ? ' (em cima da prateleira sobre o gaveteiro)' : ''}, com a ponta "BAIXO" para baixo e a linha do meio em cima da linha riscada. Segure firme ou prenda com fita crepe.`,
+        `Enrole fita crepe na broca de 5 mm a 10 mm da ponta. Fure pelos furos nº ${lst(furos)} do gabarito, até a fita encostar. Quer poder mudar a prateleira de lugar depois? Fure todos os furos.`,
+        'Faça o mesmo nas outras 3 linhas, sempre com o gabarito apoiado no piso do vão: assim os 4 furos de cada prateleira ficam na mesma altura, sem medir.',
+        'Coloque os 4 pinos e apoie a prateleira, com a borda com fita para a frente.');
+    }
+    P.push({ t: `Prateleiras internas${tit}`, tp: `${10 + 10 * x.ys.length} min · 1 pessoa`, usa: x.fixa ? `${x.ys.length} prateleira${x.ys.length > 1 ? 's' : ''} ${id('pint')}, ${x.ys.length * 2 * nC2} cadeirinhas com parafusos, trena, esquadro, lápis, broca de 2,5 mm.` : `${x.ys.length} prateleira${x.ys.length > 1 ? 's' : ''} ${id('pint')}, ${4 * x.ys.length} pinos de 5 mm, gabarito de furos ${(r.pecas.find(q => q.cod === 'gabp' && Math.abs(q.L - x.gabL) < 0.6) || {}).id || id('gabp')}, broca de 5 mm, fita crepe, trena, lápis.`,
       sub, at: 'Os 4 apoios de cada prateleira têm que ficar na mesma altura, senão ela balança.',
-      se: x.fixa ? 'Se a prateleira ficar torta, solte as cadeirinhas do lado mais alto, acerte na linha e parafuse de novo.' : 'Se a prateleira balançar, meça a altura dos 4 furos. Se um ficou errado, fure de novo 32 mm acima e mude os outros 3 iguais.',
+      se: x.fixa ? 'Se a prateleira ficar torta, solte as cadeirinhas do lado mais alto, acerte na linha e parafuse de novo.' : 'Se a prateleira balançar, confira se os 4 pinos estão no mesmo número de furo do gabarito. Se um furo ficou torto, use o furo de cima (32 mm acima) nos 4 lados.',
       conf: 'A prateleira fica firme e reta, sem balançar' + (r.nPor ? ', e a porta fecha sem bater nela.' : '.') });
+  });
+  (r.suportes || []).forEach(x => {
+    const pos = Array.from({ length: x.n }, (_, i) => x.larg * (i + 1) / (x.n + 1)), pid = (r.pecas.find(q => q.cod === x.cod && Math.abs(q.L - x.larg) < 0.6) || {}).id || id(x.cod);
+    P.push({ t: `Suportes no meio: ${x.nome.toLowerCase()} de ${n(x.larg / 10)} cm`, tp: `${5 + 3 * x.n * x.qtd} min · 1 pessoa`, usa: `${x.n * x.qtd} suportes de prateleira redondos com parafuso, furadeira, broca de 2,5 mm, lápis, trena.`,
+      sub: [`A prateleira ${pid} tem mais de 80 cm. Com peso (livros, louça), ela enverga no meio. Os suportes no fundo seguram o meio dela.`,
+        'Com a prateleira já no lugar, risque no fundo a linha da face de baixo dela. Depois tire a prateleira.',
+        `Na linha, marque ${x.n} pontos a ${lst(pos)} mm do lado esquerdo do vão.`,
+        'Em cada ponto, segure o suporte com o topo encostado na linha, faça furo-piloto de 2,5 mm no centro e parafuse.',
+        'Coloque a prateleira de volta: a parte de trás dela fica apoiada nos suportes.'],
+      at: r.p.opt.fundo.esp < 12 ? 'O fundo é fino: use parafuso 3,5 × 14 mm, para a ponta não sair do outro lado.' : 'Use parafuso 3,5 × 25 mm, que entra firme no fundo de 15 mm ou mais.',
+      se: 'Se a prateleira mudar de altura, mude os suportes junto. Se o suporte ficar baixo e a prateleira não encostar nele, solte e suba até encostar.',
+      conf: 'A prateleira encosta nos suportes e não enverga quando você aperta o meio dela.' });
   });
   (r.cabs || []).forEach(c => {
     const a = c.andar;

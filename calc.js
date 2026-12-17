@@ -33,6 +33,7 @@ function padrao() {
   };
 }
 
+const PRAT_LONGA = 800, PASSO_FURO = 32;   // prateleira acima de 80 cm leva suporte no meio, no fundo; furos dos pinos a cada 32 mm (sistema 32)
 const BASE_DOB = 35, ZONA_BASE = 75, FOLGA_BRACO = 25;   // ZONA_BASE: a base da dobradiça ocupa a lateral até uns 65–75 mm da frente; FOLGA_BRACO: quanto a dobradiça entra no vão
 const HC = 45, LINHA_C = 40, GAV_INT_H = 170, TIRA_G = 100;   // gaveteiro interno: altura de cada gaveta (auto) e largura das tiras de cima e de baixo   // corrediça telescópica de 45 mm de altura; centro dela a 40 mm do piso do vão de cada gaveta
 // dobradiça fora das faixas proibidas (prateleiras, junção de módulos): muda só as que batem, para o lado mais perto
@@ -184,7 +185,7 @@ function calcular(p) {
   // ---------- portas, prateleiras internas e cabideiro ----------
   // dobradiças por altura da porta (tabela dos fabricantes, ex. Salice): até 90 cm 2, até 160 cm 3, até 200 cm 4, acima 5
   const nDob = h => h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : 5;
-  const portas = [], pints = [], cabs = [], gis = [];
+  const portas = [], pints = [], cabs = [], gis = [], gabFeitos = {};
   const embP = o.frentes === 'embutidas', perfP = o.puxador.tipo === 'perfil' ? o.puxador.h : 0, eP = perfP ? 18 : t;
   andares.forEach((a, ai) => {
     if (a.tipo !== 'portas' && a.tipo !== 'vao') return;
@@ -234,8 +235,8 @@ function calcular(p) {
     if (ni && gTop >= a.hh - 100) al.push({ tipo: 'erro', id: 'pint', andar: ai, txt: 'O gaveteiro ocupa o vão todo: não sobra lugar para prateleiras.', fix: 'Usar 0 prateleiras' });
     else if (ni) {
       const yb = a.y0 + gTop, hb = a.hh - gTop;   // prateleiras só no espaço acima do gaveteiro
-      const prof = r1(Din - (a.tipo === 'portas' && embP ? eP + 3 : 0) - 10), larg = r1(a.pfix ? a.w : a.w - 2);
-      const vao = (hb - ni * t) / (ni + 1), ys = Array.from({ length: ni }, (_, i) => r1(yb + vao * (i + 1) + t * i));
+      const larg = r1(a.pfix ? a.w : a.w - 2), prof = r1(Din - (a.tipo === 'portas' && embP ? eP + 3 : 0) - (larg > PRAT_LONGA ? 3 : 10));   // longa: chega a 3 mm do fundo e apoia no suporte do meio
+      const vao = (hb - ni * t) / (ni + 1), grade = y => a.pfix ? y : r1(yb + Math.round((y - yb) / PASSO_FURO) * PASSO_FURO), ys = Array.from({ length: ni }, (_, i) => grade(yb + vao * (i + 1) + t * i));   // regulável: altura num furo do gabarito (a cada 32 mm do piso do vão)
       if (vao < 100) al.push({ tipo: 'erro', id: 'pint', andar: ai, txt: `Prateleiras internas demais: o espaço entre elas ficou com ${r1(vao / 10)} cm. O mínimo é 10 cm.`, fix: `Usar ${Math.max(0, Math.floor((hb - 100) / (100 + t)))} prateleiras` });
       pints.push({ andar: a, ai, ys, prof, larg, fixa: !!a.pfix, vao: r1(vao), yb });
       // dobradiça não pode cair na altura de uma prateleira (a base dela fica presa na lateral, na frente): mudar a dobradiça de lugar
@@ -244,10 +245,13 @@ function calcular(p) {
       pa.forEach(d => { d.dy = dobLivre(d.dy, d.hTot, d.y, faixas.concat(ys.map(y => [y, y + t]))); });
       // se a dobradiça não achou lugar, a prateleira sobe ou desce um pouco (até 6 cm)
       ys.forEach((y0, i) => { if (!bateP(y0)) return; const lo = i ? ys[i - 1] + t + 80 : yb + 80, hi = i < ys.length - 1 ? ys[i + 1] - t - 80 : a.y1 - t - 80;
-        for (let k = 5; k <= 60; k += 5) for (const s of [1, -1]) { const y = y0 + s * k; if (y >= lo && y <= hi && !bateP(y)) { ys[i] = r1(y); return; } } });
+        const pas = a.pfix ? 5 : PASSO_FURO; for (let k = pas; k <= (a.pfix ? 60 : 64); k += pas) for (const s of [1, -1]) { const y = y0 + s * k; if (y >= lo && y <= hi && !bateP(y)) { ys[i] = r1(y); return; } } });
       if (ys.some(bateP)) al.push({ tipo: 'erro', id: 'pint', andar: ai, txt: 'Uma dobradiça da porta cai na altura de uma prateleira e não há lugar para mudar nenhuma das duas.', fix: `Usar ${Math.max(0, ni - 1)} prateleiras` });
+      const gaps = ys.map((y, i) => y - (i ? ys[i - 1] + t : yb)).concat(yb + hb - (ys[ni - 1] + t));
+      if (vao >= 100 && Math.min(...gaps) < 100 - 0.01) al.push({ tipo: 'erro', id: 'pint', andar: ai, txt: `Com as prateleiras nos furos do gabarito (a cada 32 mm), um espaço ficou com ${r1(Math.min(...gaps) / 10)} cm. O mínimo é 10 cm.`, fix: `Usar ${Math.max(0, ni - 1)} prateleiras` });
       pcs.push(peca('Prateleira interna' + (a.pfix ? ' (fixa)' : ' (regulável)'), larg, prof, t, ni, 1, 0, { cod: 'pint' }));
-      if (larg > 900) av.push(`Prateleira interna de ${r1(larg / 10)} cm: acima de 90 cm ela pode envergar com peso. Pense em dividir em colunas.`);
+      // gabarito de furos: tira de MDF com um furo a cada 32 mm, apoiada no piso do vão; marca os furos dos pinos sem medir
+      if (!a.pfix) { const Lj = r1(Math.min(hb - 5, 2700)), k = 'furos|' + Lj; if (!gabFeitos[k]) { gabFeitos[k] = 1; pcs.push(peca('Gabarito de furos das prateleiras (ferramenta)', Lj, 50, t, 1, 0, 0, { cod: 'gabp' })); } pints[pints.length - 1].gabL = Lj; }
     } else if (faixas.length) pa.forEach(d => { d.dy = dobLivre(d.dy, d.hTot, d.y, faixas); });
     if (gPrat && pa.some(d => d.dy.some(c => d.y + c > gPrat.y - BASE_DOB && d.y + c < gPrat.y + t + BASE_DOB))) al.push({ tipo: 'erro', id: 'gh', andar: ai, txt: 'Uma dobradiça da porta cai na altura da prateleira sobre o gaveteiro.', fix: 'Gaveteiro com a altura automática' });
     if (a.cab) {
@@ -258,7 +262,6 @@ function calcular(p) {
   });
   // gabarito das corrediças: tiras de MDF que dão a altura de cada corrediça sem precisar medir.
   // 1ª: apoia no piso do vão e a corrediça de baixo apoia nela; entre corrediças: apoia na corrediça já presa e dá a de cima.
-  const gabFeitos = {};
   gav.forEach(g => {
     if (!g.cor) return;
     const rel = g.andar.interno ? t : g.recuo, Lg = r1(g.cor + rel), A = r1(LINHA_C - HC / 2), Bs = g.rows.slice(0, -1).map(h => r1(h - HC));
@@ -339,6 +342,12 @@ function calcular(p) {
     F.push({ item: 'Parafuso 3,5 × 14 mm', qtd: pc + compra(4 * nDobT), un: '', esp: 'Corrediças' + (nDobT ? ' e dobradiças' : '') + ', se não vierem com parafusos' });
   } else if (nDobT) F.push({ item: 'Parafuso 3,5 × 14 mm', qtd: compra(4 * nDobT), un: '', esp: 'Dobradiças, se não vierem com parafusos' });
   let nPino = 0; pints.forEach(x => { if (!x.fixa) nPino += 4 * x.ys.length; });
+  // prateleira com mais de 80 cm: suportes redondos parafusados no fundo, embaixo dela (2 até 110 cm, 3 acima)
+  const supN = w => w > 1100 ? 3 : 2, suportes = [];
+  pcs.filter(x => (x.cod === 'prat' || x.cod === 'pint' || x.cod === 'gpr') && x.L > PRAT_LONGA).forEach(x => suportes.push({ cod: x.cod, nome: x.nome, larg: x.L, qtd: x.qtd, n: supN(x.L) }));
+  const nSup = suportes.reduce((s, x) => s + x.n * x.qtd, 0);
+  suportes.forEach(x => av.push(`${x.nome} de ${r1(x.larg / 10)} cm: acima de 80 cm ela pode envergar com peso (livros, louça). O app já colocou ${x.n} suportes redondos no fundo, embaixo do meio dela${x.larg > 1200 ? '. Acima de 120 cm, pense também em dividir em colunas' : ''}.`));
+  if (nSup) F.push({ item: 'Suporte de prateleira redondo, com parafuso (branco, tipo botão)', qtd: compra(nSup), un: '', esp: `${suportes.map(x => `${x.n} por ${x.nome.toLowerCase()} de ${String(r1(x.larg / 10)).replace('.', ',')} cm`).join('; ')}; parafusado no fundo, embaixo da prateleira. Parafuso ${tf < 12 ? '3,5 × 14 mm (fundo fino: não pode atravessar)' : '3,5 × 25 mm'}` });
   if (nPino) F.push({ item: 'Pino de prateleira 5 mm', qtd: compra(nPino), un: '', esp: '4 por prateleira regulável; furo de 5 mm' });
   if (cabs.length) {
     const totC = cabs.reduce((s, c) => s + c.comp, 0);
@@ -399,7 +408,7 @@ function calcular(p) {
   const vistos = new Set(), alertas = al.filter(x => { x.txt = x.txt.replace(/(\d)\.(\d)/g, '$1,$2'); if (vistos.has(x.txt)) return false; vistos.add(x.txt); return true; });
   av.forEach((x, i) => av[i] = x.replace(/(\d)\.(\d)/g, '$1,$2'));
   const avisos = av.filter((x, i) => av.indexOf(x) === i);
-  return { p, W, D, H, Wi, Hi, Din, Dcx, t, tf, emb, portasExt, hRod, rp, recorte: rp ? recorte : null, paredeFix, tE, sob, andares, prats, colunas, nCol, divCol, cadDiv, cadFundo, cadPint, nGavInt, gis, pratsDiv, usin, portas, pints, cabs, nPor, eP, pecas: lista, gav, gavs, ferragens: F, fita, fix, cad, nTp, tGrid, kg: r1(kg), total, alertas, avisos, chapas, idDe, nGav, nDiv, forno };
+  return { p, W, D, H, Wi, Hi, Din, Dcx, t, tf, emb, portasExt, hRod, rp, recorte: rp ? recorte : null, paredeFix, tE, sob, andares, prats, colunas, nCol, divCol, cadDiv, cadFundo, cadPint, nGavInt, gis, pratsDiv, usin, portas, pints, suportes, cabs, nPor, eP, pecas: lista, gav, gavs, ferragens: F, fita, fix, cad, nTp, tGrid, kg: r1(kg), total, alertas, avisos, chapas, idDe, nGav, nDiv, forno };
 }
 
 function nomeAndar(a, g) { const nc = g ? g.nc : a.n, nl = g ? g.nl : (a.lin || 1); return a.tipo === 'gavetas' ? (nc * nl === 1 ? '1 gaveta' : nc > 1 && nl > 1 ? `${nc * nl} gavetas (${nc} lado a lado × ${nl} empilhadas)` : nl > 1 ? `${nl} gavetas empilhadas` : nc ? `${nc} gavetas lado a lado` : 'gavetas') : a.tipo === 'forno' ? 'nicho do forno' : (a.tipo === 'portas' ? ((a._np || a.np || 0) === 1 ? '1 porta' : (a._np || a.np) ? (a._np || a.np) + ' portas' : 'portas') : 'vão aberto') + (a.pint ? `, ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : '') + (a.cab ? ', cabideiro' : ''); }
@@ -691,7 +700,7 @@ function calcProjeto(p) {
   const R = Object.assign({}, rs[0], {
     p, mods: rs, pecas, ferragens: F, fita, chapas: planoCorte(pecas, veioDe(p.opt), chapaDe(p), p.opt.cor === 'Branco'), alertas: al, avisos: av,
     kg: r1(soma('kg')), total: r1(soma('total')), nGav: soma('nGav'), nPor: soma('nPor'), nDiv: soma('nDiv'),
-    gav: rs.flatMap(r => r.gav), gavs: rs.flatMap(r => r.gavs), portas: rs.flatMap(r => r.portas || []).concat(altas), altas, pints: rs.flatMap(r => r.pints || []), cabs: rs.flatMap(r => r.cabs || []),
+    gav: rs.flatMap(r => r.gav), gavs: rs.flatMap(r => r.gavs), portas: rs.flatMap(r => r.portas || []).concat(altas), altas, pints: rs.flatMap(r => r.pints || []), suportes: rs.flatMap(r => (r.suportes || []).map(x => Object.assign({}, x, { qtd: x.qtd * r.mod.qtd }))), cabs: rs.flatMap(r => r.cabs || []),
     forno: (rs.find(r => r.forno) || {}).forno, idDe: ids, nMods, niveis, nPil, layout
   });
   return R;
@@ -723,6 +732,13 @@ function verificar(R) {
     let sob = false; fr.forEach((a, i) => fr.forEach((b, j) => { if (j > i && a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) sob = true; }));
     if (fr.length > 1) ok(!sob, `${nm}${fr.length} portas e frentes não se encostam (fresta em volta de cada uma)`);
     (r.pints || []).forEach((x, i) => ok(x.prof <= r.Din + 0.01 && x.larg <= x.andar.w + 0.01, `${nm}prateleira interna ${i + 1} (${x.larg} × ${x.prof}) cabe no vão`));
+    (r.pints || []).filter(x => !x.fixa).forEach((x, i) => {
+      ok(x.ys.every(y => Math.abs(((y - x.yb) / PASSO_FURO) - Math.round((y - x.yb) / PASSO_FURO)) < 0.01), `${nm}prateleira regulável ${i + 1}: cada altura cai num furo do gabarito (a cada ${PASSO_FURO} mm do piso do vão)`);
+      ok(x.gabL > 0 && r.pecas.some(q => q.cod === 'gabp' && Math.abs(q.L - x.gabL) < 0.6) && x.ys.every(y => y - x.yb <= x.gabL), `${nm}prateleira regulável ${i + 1}: gabarito de furos na lista de corte e alto o bastante`);
+    });
+    const longas = r.pecas.filter(q => /^(prat|pint|gpr)$/.test(q.cod) && q.L > PRAT_LONGA);
+    if (longas.length) { const sup = (r.ferragens || []).find(f => /^Suporte de prateleira/.test(f.item)); ok(sup && sup.qtd >= longas.reduce((s2, q) => s2 + (q.L > 1100 ? 3 : 2) * (q.qtdMod || q.qtd), 0), `${nm}prateleiras com mais de 80 cm têm suportes no fundo`); }
+    if (longas.some(q => q.cod === 'pint')) ok((r.pints || []).filter(x => x.larg > PRAT_LONGA).every(x => r.Din - x.prof <= (r.p.opt.frentes === 'embutidas' ? r.eP + 6 : 3) + 0.01), `${nm}prateleira longa chega a 3 mm do fundo e apoia no suporte`);
     // colisões com as portas e dobradiças
     (r.gis || []).forEach((x, i) => {
       const a = x.andar, gv = (r.gavs || []).filter(d => d.g.andar === x.sg), fx0 = Math.min(...gv.map(d => d.fx)), fx1 = Math.max(...gv.map(d => d.fx + d.fw));

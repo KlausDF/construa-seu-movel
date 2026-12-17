@@ -30,6 +30,9 @@ function regras(nome, R, padrao) {
   const v = MOVEL.verificar(R); checks += v.total; v.falhas.forEach(f => falhas.push(nome + ': ' + f.txt));
   // R3: tem gaveta => tem gabarito de corrediça na lista de corte
   if (temGaveta(R)) ok(R.pecas.some(x => x.cod === 'gab' && /1ª corrediça/.test(x.nome)), nome + ': tem gaveta mas falta o "Gabarito da 1ª corrediça"');
+  // R3b: prateleira regulável => gabarito de furos; prateleira com mais de 80 cm => suportes redondos no fundo
+  if (R.pecas.some(x => x.cod === 'pint' && /regulável/.test(x.nome))) ok(R.pecas.some(x => x.cod === 'gabp'), nome + ': tem prateleira regulável mas falta o "Gabarito de furos das prateleiras"');
+  if (R.pecas.some(x => /^(prat|pint|gpr)$/.test(x.cod) && x.L > 800)) ok(R.ferragens.some(f => /^Suporte de prateleira/.test(f.item)), nome + ': prateleira com mais de 80 cm sem suportes no fundo');
   // R4: porta e frente com fita nos 4 lados; porta com no máximo 60 cm de largura
   R.pecas.filter(x => /^(porta|frente|gfi)$/.test(x.cod)).forEach(x => ok(x.mais === 2 && x.menos === 2, nome + ': ' + x.id + ' ' + x.nome + ' sem fita nos 4 lados'));
   R.pecas.filter(x => x.cod === 'porta').forEach(x => ok(Math.min(x.L, x.C) <= 600, nome + ': ' + x.id + ' porta com ' + Math.min(x.L, x.C) + ' mm de largura (máx. 600)'));

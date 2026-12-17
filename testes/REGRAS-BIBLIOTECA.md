@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 1 · 17/12/2026 09h35 (Brasília) · app 2026-12-17q**
+**Código REG-BIB · versão 2 · 17/12/2026 09h47 (Brasília) · app 2026-12-17q**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -10,6 +10,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - o "Gabarito da 1ª corrediça" (17,5 mm, apoia no piso do vão);
   - o "Gabarito entre corrediças" (altura da gaveta − 45 mm), quando há gavetas empilhadas;
   - o "Taco de recuo", quando a corrediça começa recuada (frente embutida ou gaveteiro interno).
+  - Todo móvel com prateleira regulável leva o "Gabarito de furos das prateleiras": uma tira de MDF de 5 cm, apoiada no piso do vão, com um furo de 5 mm a cada 32 mm. A altura de cada prateleira regulável sempre cai num desses furos.
 - **A2. Avisar o Klaus.** Ao entregar um móvel novo, a mensagem diz quais gabaritos entraram nele, ou que ele não leva gabarito porque não tem gaveta.
 - **A3. Nunca só aviso vermelho.** Todo alerta vermelho tem o botão "Corrigir para mim", e o conserto resolve de verdade, sem criar outro alerta.
 - **A4. Sempre em módulos.** Peça grande se resolve dividindo em módulos que cabem na chapa, no elevador e na escada.
@@ -35,9 +36,11 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - O fundo livre deve ser de pelo menos o comprimento da corrediça + 20 mm.
   - Fontes: catálogos Hettich KA-5632 e Accuride DZ3832.
 - **B5. Gaveta.** A gaveta tem pelo menos 20 cm de largura e 10 cm de altura. O ideal é até 60 cm de largura, e o máximo é 90 cm.
-- **B6. Prateleira.** Em MDF 15/18 mm, a prateleira deve ter até 90 cm de vão livre; acima disso o app avisa.
-  - Com livros ou louça, o recomendado pelas tabelas de flecha (sagulator e Woodbin) e pelo estudo da UnB é de 70 a 80 cm.
-  - **Proposta, ainda não aplicada:** baixar o aviso para 80 cm em estantes de livros.
+- **B6. Prateleira longa (Klaus, 17/12).** Acima de 80 cm, a prateleira enverga com peso (tabelas de flecha da Woodbin e estudo da UnB).
+  - O app coloca sozinho suportes de prateleira redondos, com parafuso (branco, tipo botão), parafusados no fundo, embaixo dela.
+  - São 2 suportes até 110 cm e 3 acima disso.
+  - A prateleira regulável longa chega a 3 mm do fundo, para apoiar no suporte.
+  - O manual tem o passo "Suportes no meio". Acima de 120 cm, o app sugere também dividir em colunas.
 - **B7. Prateleira com porta embutida.** A prateleira nunca é mais funda que o espaço por dentro menos a frente: ela não pode bater na porta.
 - **B8. Aéreo.**
   - O fundo tem 15 mm ou mais, embutido.
@@ -61,7 +64,8 @@ O teste roda para cada um dos 22 modelos, na chapa de 1850 e na de 1830, e em 15
 4. **C4.** Porta e frente têm fita nos 4 lados, e a porta tem no máximo 600 mm.
 5. **C5.** Nenhuma peça tem medida zero, negativa ou estreita demais.
 6. **C6.** Toda peça cabe na chapa de 2750 × 1830.
-7. **C7.** Todo alerta vermelho tem um conserto que existe no app. O teste lê os consertos do app.js.
+7. **C7b.** Se tem prateleira regulável, tem o gabarito de furos, e cada altura cai num furo. Se tem prateleira com mais de 80 cm, tem suportes no fundo.
+8. **C7.** Todo alerta vermelho tem um conserto que existe no app. O teste lê os consertos do app.js.
 
 ## D. Passo a passo para criar um móvel novo
 
