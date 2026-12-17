@@ -138,7 +138,8 @@ function htmlAndares() {
     }
     else corpo = `<div class="row"><div><label>Largura do forno</label><input data-a="${i}" data-k="fLcm" type="number" step="0.1" value="${a.fL / 10}"></div><div><label>Altura</label><input data-a="${i}" data-k="fAcm" type="number" step="0.1" value="${a.fA / 10}"></div><div><label>Fundo</label><input data-a="${i}" data-k="fPcm" type="number" step="0.1" value="${a.fP / 10}"></div></div>
       <div class="row"><div><label>Peso (kg)</label><input data-a="${i}" data-k="peso" type="number" value="${a.peso}"></div><div><label>Espaço nos lados e em cima (cm)</label><input data-a="${i}" data-k="folgacm" type="number" step="0.5" value="${a.folga / 10}"></div><div><label>Espaço atrás (cm)</label><input data-a="${i}" data-k="folgaTcm" type="number" step="0.5" min="0" value="${MOVEL.folgaTras(a) / 10}"></div></div>
-      <p class="hint">Forno de bancada: o normal é 10 cm livres nos lados, em cima e atrás (confira no manual do forno). A altura do nicho é calculada. Ao mudar o espaço atrás, a profundidade do móvel se ajusta sozinha (forno + espaço atrás + fundo${p.opt.tamp.usa ? ' + sobra do tampo' : ''}) e o app refaz as gavetas e as corrediças.</p>`;
+      <div class="seg" style="margin-top:6px"><button data-fmin="${i}">Mínimo possível: 5 cm em volta</button><button data-fpad="${i}">Padrão: 10 cm em volta</button></div>
+      <p class="hint">Forno de bancada: o normal é 10 cm livres nos lados, em cima e atrás (confira no manual do forno). Por segurança, o app nunca usa menos de 5 cm. Ao mudar os espaços, o móvel muda junto: a largura (forno + espaços dos lados), a altura (espaço de cima) e a profundidade (forno + espaço atrás + fundo${p.opt.tamp.usa ? ' + sobra do tampo' : ''}). O app refaz as gavetas e as corrediças.</p>`;
     const hh = r && r.andares[i] ? ` · ${nf(r.andares[i].hh / 10)} cm` : '';
     return `<div class="andar"><div class="top"><b>${i + 1}º</b><select data-a="${i}" data-k="tipo" aria-label="Tipo do andar ${i + 1}">
       <option value="gavetas" ${a.tipo === 'gavetas' ? 'selected' : ''}>Gavetas</option><option value="portas" ${a.tipo === 'portas' ? 'selected' : ''}>Portas</option><option value="forno" ${a.tipo === 'forno' ? 'selected' : ''}>Nicho de forno</option><option value="vao" ${a.tipo === 'vao' ? 'selected' : ''}>Vão aberto</option></select>
@@ -160,6 +161,20 @@ function htmlAndares() {
 }
 
 // Painel de opções. Itens comprados têm "Padrão" + botão Editar.
+// ---------- forno: as folgas mandam no tamanho do móvel (nunca menos de 5 cm) ----------
+const FORNO_MIN = 50;
+function ajustarForno(ai, lados, tras, abaixo) {
+  const a = p.andares[ai], f = r && r.forno, o = p.opt, t = o.t, tamp = o.tamp.usa ? o.tamp.sobra : 0, antes = [p.L, p.A, p.P];
+  if (lados != null && a.folgaT == null) a.folgaT = a.folga;   // o espaço atrás fica como estava
+  if (lados != null) { const d = lados - a.folga; a.folga = lados;
+    if (r && r.nCol > 1 && f && p.colL) { const nec = a.fL + 2 * lados; p.colL[f.col] = nec; p.L = Math.round(p.L + nec - f.w); }
+    else { p.L = a.fL + 2 * lados + 2 * t + 2 * tamp; p.A = Math.round(p.A + d); } }
+  if (tras != null) a.folgaT = tras;
+  p.P = MOVEL.profForno(p, a);
+  const cm = v => nf(v / 10), mudouT = antes[0] !== p.L || antes[1] !== p.A || antes[2] !== p.P;
+  if (!mudouT && !abaixo) return;
+  setTimeout(() => { $('#P').value = p.P / 10; $('#L').value = p.L / 10; $('#A').value = p.A / 10; toast((abaixo ? 'O mínimo é 5 cm: usei 5 cm. ' : '') + (mudouT ? `Móvel: ${cm(antes[0])} × ${cm(antes[1])} × ${cm(antes[2])} → ${cm(p.L)} × ${cm(p.A)} × ${cm(p.P)} cm. Gavetas e corrediças refeitas.` : 'O tamanho do móvel não mudou.')); }, 50);
+}
 // ---------- lojas e marcas ----------
 // Cada loja vende marcas diferentes, e cada marca tem medidas próprias. A loja guarda as medidas das peças compradas;
 // escolher a loja aplica essas medidas no projeto todo (todos os módulos) e o "O que mudou" mostra o efeito.
@@ -417,7 +432,7 @@ $('#form').addEventListener('change', e => {
       else if (k === 'np' || k === 'pint' || k === 'gi' || k === 'grec') { a[k] = +i.value; if (k === 'np' && a.np !== 1) delete a.lado; }
       else if (k === 'pfix' || k === 'cab' || k === 'gtira') a[k] = i.value === '1';
       else if (k === 'lado') a.lado = i.value;
-      else if (k === 'folgaTcm') { if (v >= 0) { a.folgaT = Math.round(v * 10); const P0 = p.P; p.P = MOVEL.profForno(p, a); if (p.P !== P0) setTimeout(() => { $('#P').value = p.P / 10; }, 0); if (p.P !== P0) setTimeout(() => toast(`Profundidade do móvel: ${nf(P0 / 10)} → ${nf(p.P / 10)} cm. Gavetas e corrediças refeitas.`), 50); } }
+      else if (k === 'folgaTcm' || k === 'folgacm') { if (v >= 0) { const mm = Math.round(v * 10), ok = Math.max(FORNO_MIN, mm); ajustarForno(+i.dataset.a, k === 'folgacm' ? ok : null, k === 'folgaTcm' ? ok : null, mm < FORNO_MIN); } }
       else if (k.endsWith('cm') && v > 0) a[k.slice(0, -2)] = Math.round(v * 10);
     });
     return;
@@ -430,6 +445,7 @@ $('#form').addEventListener('change', e => {
 $('#form').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset, o = p.opt;
+  if (d.fmin !== undefined || d.fpad !== undefined) { const v0 = d.fmin !== undefined ? FORNO_MIN : 100; mudar(() => ajustarForno(+(d.fmin !== undefined ? d.fmin : d.fpad), v0, v0, false)); return; }
   if (d.tg) { abertos.has(d.tg) ? abertos.delete(d.tg) : abertos.add(d.tg); htmlOpcoes(); return; }
   if (d.sg) { const x = OPCOES().find(x => x.id === d.sg); abertos.add(d.sg); mudar(() => x.set(d.v)); return; }
   if (d.sg2) { const x = OPCOES().find(x => x.id === d.sg2); mudar(() => x.set2(d.v)); return; }
