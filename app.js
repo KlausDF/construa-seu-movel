@@ -566,6 +566,8 @@ function abrirCliente(x) {
   p = Object.assign(MOVEL.padrao(), JSON.parse(JSON.stringify(PROJ_CLI))); pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); window.scrollTo(0, 0);
   return true;
 }
+function textoGPT() { return TEXTOS.textoIA(r).split('\n').filter(l => !/^Use a imagem em anexo/.test(l)).join('\n'); }
+document.addEventListener('click', e => { if (!e.target.closest('[data-gpt]')) return; try { navigator.clipboard.writeText(textoGPT()); } catch (er) { } });
 function htmlCliente() {
   const cod = PDFS.codigo(p), e = TEXTOS.esforco(R), o = p.opt, pr = (p.prof && p.prof.nome) || '', cl = (p.cli && p.cli.nome) || '';
   const med = R.mods ? '' : `<tr><th>Medidas</th><td>${nf(p.L / 10)} cm de largura × ${nf(p.A / 10)} cm de altura × ${nf(p.P / 10)} cm de fundo</td></tr>`;
@@ -577,7 +579,7 @@ function htmlCliente() {
     <tr><th>Como é</th><td>${esc(PDFS.descricao(R))}</td></tr></tbody></table>
     <p class="hint">No desenho acima, toque em "Portas abertas" para ver por dentro. As cores da tela são aproximadas: confira a amostra do MDF na loja.</p>
     <div class="acts"><a class="btn pri" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, ok)}">✅ Aprovar este projeto</a><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, muda)}">✏️ Pedir uma mudança</a></div>
-    ${R.mods ? '' : `<div class="acts" style="margin-top:4px"><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://chatgpt.com/?q=${encodeURIComponent(TEXTOS.textoIA(r).split('\n').filter(l => !/^Use a imagem em anexo/.test(l)).join('\n'))}">🖼️ Ver uma foto ilustrativa (ChatGPT)</a></div><p class="hint">Abre o ChatGPT grátis com a descrição do móvel já escrita. A foto é só uma ideia de como fica: vale o desenho acima.</p>`}
+    ${R.mods ? '' : `<div class="acts" style="margin-top:4px"><a class="btn" data-gpt="1" style="text-decoration:none" target="_blank" rel="noopener" href="https://chatgpt.com/?q=${encodeURIComponent(textoGPT())}">🖼️ Ver uma foto ilustrativa (ChatGPT)</a></div><p class="hint">Abre o ChatGPT grátis com a descrição do móvel já escrita. Se ele abrir vazio (acontece no iPhone), toque e segure na caixa de mensagem, escolha <b>Colar</b> e envie: o texto já fica copiado. A foto é só uma ideia de como fica: vale o desenho acima.</p>`}
     <p class="hint">Os botões abrem o WhatsApp com a mensagem pronta${p.prof && soDig(p.prof.tel) ? ' para ' + esc(pr || 'o profissional') : ''}.</p></div>
     <p class="hint" style="text-align:center;font-size:12px;margin:6px 0 20px">Projeto feito com o app Construa seu Móvel em MDF</p>`;
 }
