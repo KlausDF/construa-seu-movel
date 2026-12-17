@@ -103,7 +103,7 @@ function atencao(r) {
   }
   if (r.nPor) rows.push(['Dobradiça', `Caneco de 35 mm, ${[...new Set(r.portas.map(d => d.dob))].join(' e ')}, com amortecedor`, 'O tipo (reta, curva ou supercurva) e o caneco de 35 mm.', '1. Compare com a tabela de ferragens: reta = porta por fora na lateral; curva = porta sobre divisória; supercurva = porta embutida. 2. Se o caneco não for 35 mm, peça a furação do tamanho certo. 3. Não troque o tipo sem refazer no app (Frentes > Editar).']);
   if ((r.pints || []).some(x => !x.fixa)) rows.push(['Pino de prateleira', 'Pino de 5 mm', 'A grossura do pino.', '1. Meça o pino. 2. Use broca da mesma medida do pino. 3. Nada muda no corte.']);
-  rows.push(['Fita de borda', `${o.cor}, ${o.fitaLarg} × ${n(o.fita)} mm`, 'A espessura da fita.', '1. Pergunte à loja a espessura da fita. 2. No app, Fita > Editar. 3. As medidas de corte mudam. 4. Gere o pedido novo.']);
+  rows.push(['Fita de borda', `${MOVEL.coresDe(o).duas ? MOVEL.coresDe(o).caixa.txt + ' e ' + MOVEL.coresDe(o).frente.txt : MOVEL.coresDe(o).caixa.txt}, ${o.fitaLarg} × ${n(o.fita)} mm`, 'A espessura da fita.', '1. Pergunte à loja a espessura da fita. 2. No app, Fita > Editar. 3. As medidas de corte mudam. 4. Gere o pedido novo.']);
   return rows;
 }
 
@@ -493,7 +493,7 @@ function textoIA(r) {
     const linhas = cols.map((k, c) => `Coluna ${c + 1} (${c === 0 ? 'esquerda' : c === cols.length - 1 ? 'direita' : 'do meio'}, ${Math.round(k.w / r.Wi * 100)}% da largura), de cima para baixo: ${k.andares.slice().reverse().map((a, i) => (i + 1) + ') ' + desc(a)).join('; ')}.`);
     return [
       'Use a imagem em anexo como referência exata da estrutura (baixe em "Baixar imagem de referência" no app).',
-      `Crie uma foto realista de um móvel de MDF ${o.cor.toLowerCase()}, ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura × ${n(p.P / 10)} cm de profundidade.`,
+      `Crie uma foto realista de um móvel de MDF ${(C => C.duas ? `com a caixa em ${C.caixa.nome || C.caixa.tipo} e as frentes (portas e gavetas) em ${C.frente.nome || C.frente.tipo}`.toLowerCase() : (C.caixa.nome || C.caixa.tipo).toLowerCase())(MOVEL.coresDe(o))}, ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura × ${n(p.P / 10)} cm de profundidade.`,
       `O móvel é dividido em ${cols.length} colunas em pé por divisórias inteiras, do chão da caixa até o tampo. Cada coluna tem os seus próprios andares, com as alturas abaixo.`,
       ...linhas,
       o.tamp.usa ? `Em cima, um tampo de MDF ${o.tamp.sobra ? 'que passa ' + n(o.tamp.sobra / 10) + ' cm dos lados e da frente' : 'rente à caixa'}.` : '',
@@ -511,7 +511,7 @@ function textoIA(r) {
   const claro = /branco|off|cinza claro|bege/i.test(o.cor);
   return [
     'Use a imagem em anexo como referência exata da estrutura (baixe em "Baixar imagem de referência" no app).',
-    `Crie uma foto realista de um móvel de MDF ${o.cor.toLowerCase()}, ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura × ${n(p.P / 10)} cm de profundidade.`,
+    `Crie uma foto realista de um móvel de MDF ${(C => C.duas ? `com a caixa em ${C.caixa.nome || C.caixa.tipo} e as frentes (portas e gavetas) em ${C.frente.nome || C.frente.tipo}`.toLowerCase() : (C.caixa.nome || C.caixa.tipo).toLowerCase())(MOVEL.coresDe(o))}, ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura × ${n(p.P / 10)} cm de profundidade.`,
     `De cima para baixo, o móvel tem exatamente ${faixas.length} faixa${faixas.length > 1 ? 's' : ''}: ${faixas.map((f, i) => (i + 1) + ') ' + f).join('; ')}.`,
     o.tamp.usa ? `Em cima, um tampo de MDF ${o.tamp.sobra ? 'que passa ' + n(o.tamp.sobra / 10) + ' cm dos lados e da frente' : 'rente à caixa'}.` : '',
     o.rodizio.usa ? `O móvel fica sobre 4 rodízios pequenos (${n(o.rodizio.h / 10)} cm).` : '',

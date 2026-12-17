@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 5 · 17/12/2026 14h15 (Brasília) · app 2026-12-17r**
+**Código REG-BIB · versão 6 · 17/12/2026 16h50 (Brasília) · app 2026-12-17x**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -62,6 +62,8 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - Corrediça: telescópica (12,7 mm por lado, 45 mm de altura) ou oculta. A oculta genérica deixa a gaveta 10 mm mais estreita que o vão, 10 mm mais curta que a corrediça e com o fundo 13 mm acima da borda. A Blum Tandem usa o comprimento da corrediça. Fontes: [Blum Tandem (Popular Woodworking)](https://popularwoodworking.com/editors-blog/sizing-parts-for-drawers-on-blum-tandem-slides), [Salice Progressa](https://www.salice.com/downloads/4491/6536/Salice-Progressa-technical-information-POR.pdf).
   - Lojas: cada loja salva as medidas das peças que vende (chapa, fita, corrediça, perfil, rodízio). A loja das chapas e a das ferragens podem ser diferentes. Trocar a loja refaz o móvel todo e mostra "O que mudou".
   - Todo móvel novo deve funcionar com qualquer ficha: o teste sorteia telescópica, oculta genérica e Blum Tandem.
+
+- **B12. Marca e cor do MDF (Klaus, 17/12).** Cada projeto tem tipo, marca (Duratex, Arauco, Berneck, Guararapes ou outra) e nome da cor do mostruário. Com duas cores: portas e frentes de gaveta na cor das frentes; tamponamento e rodapé à escolha; o resto na cor da caixa. Cada cor tem chapas, plano de corte e fita separados (`MOVEL.coresDe`, `planoCor`, `fitaC`). O teste R7 confere.
 
 ## C. O que o teste automático confere (TB-BIB)
 
