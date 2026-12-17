@@ -14,7 +14,9 @@ const multi = () => MOVEL.ehMulti(p);
 function guardarMod() { if (!p.modulos) return; const m = p.modulos[p.mi || 0]; CAMPOS.forEach(k => { if (p[k] === undefined) delete m[k]; else m[k] = JSON.parse(JSON.stringify(p[k])); }); }
 function carregarMod(k) { const m = p.modulos[k]; p.mi = k; CAMPOS.forEach(c => { if (m[c] === undefined) delete p[c]; else p[c] = JSON.parse(JSON.stringify(m[c])); }); }
 let CLIENTE = false;
-function salvar() { if (CLIENTE) return; guardarMod(); try { const t = todos(), ant = t[p.id], sem = x => JSON.stringify(Object.assign({}, x, { atualizado: 0 })); if (!ant || sem(ant) !== sem(p)) p.atualizado = Date.now(); else p.atualizado = ant.atualizado; t[p.id] = p; localStorage.setItem(KEY, JSON.stringify(t)); localStorage.setItem(KEY_AT, p.id); } catch (e) { } }
+// janela só do desenho (Klaus 17/12: no computador, um monitor com o desenho e o outro com os dados)
+const JANELA = /[?&]janela=1/.test(location.search);
+function salvar() { if (CLIENTE || JANELA) return; guardarMod(); try { const t = todos(), ant = t[p.id], sem = x => JSON.stringify(Object.assign({}, x, { atualizado: 0 })); if (!ant || sem(ant) !== sem(p)) p.atualizado = Date.now(); else p.atualizado = ant.atualizado; t[p.id] = p; localStorage.setItem(KEY, JSON.stringify(t)); localStorage.setItem(KEY_AT, p.id); } catch (e) { } }
 function novoId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function carregar() {
   const t = todos(); let id = null; try { id = localStorage.getItem(KEY_AT); } catch (e) { }
@@ -300,13 +302,14 @@ function render() {
   const temPorta = (R && R.portas && R.portas.length) || (r.portas && r.portas.length) || (R && R.altas && R.altas.length);
   const temFrente = temPorta || (R && R.gavs && R.gavs.length);
   const chips3 = `<button class="chip ${ver3d ? '' : 'on'}" data-v3d="0">Medidas 2D</button><button class="chip ${ver3d ? 'on' : ''}" data-v3d="1">3D</button>`;
+  const chipJ = (CLIENTE || JANELA) ? '' : '<button class="chip outraj" data-janela="1" title="Abre o desenho numa janela separada, para pôr no outro monitor. Ele muda junto, a cada alteração.">⧉ Abrir em outra janela</button>';
   const chipsP = (temFrente || DESENHO.DES.abertas) ? `<button class="chip ${DESENHO.DES.abertas ? '' : 'on'}" data-vport="0">${ver3d ? 'Fechado' : 'Portas fechadas'}</button><button class="chip ${DESENHO.DES.abertas ? 'on' : ''}" data-vport="1">${ver3d ? 'Aberto' : 'Portas abertas (ver por dentro)'}</button>` : '';
   if (ver3d) {
-    $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}<button class="chip" data-enq="1">⛶ Enquadrar</button><button class="chip cheia" data-cheia="1">${cheia3d ? '✕ Sair da tela cheia' : '⤢ Tela cheia'}</button></div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div><p class="hint" style="margin:6px 4px 0">Arraste para girar · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
+    $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}<button class="chip" data-enq="1">⛶ Enquadrar</button><button class="chip cheia" data-cheia="1">${cheia3d ? '✕ Sair da tela cheia' : '⤢ Tela cheia'}</button>${chipJ}</div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div><p class="hint" style="margin:6px 4px 0">Arraste para girar · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
     DESENHO3D.mostrar($('#v3d'), R, !!portasAbertas).catch(() => { $('#v3d').innerHTML = '<p class="hint" style="padding:30px;text-align:center">Não foi possível abrir o 3D neste aparelho. Use as medidas 2D.</p>'; });
-  } else $('#draw').insertAdjacentHTML('afterbegin', `<div class="vbar">${chips3 + (chipsP ? '<span class="vsep"></span>' : '')}${chipsP}</div>`);
+  } else $('#draw').insertAdjacentHTML('afterbegin', `<div class="vbar">${chips3 + (chipsP ? '<span class="vsep"></span>' : '')}${chipsP}${chipJ}</div>`);
   $('#draw').classList.toggle('is3d', !!ver3d); document.body.classList.toggle('cheio3d', !!(ver3d && cheia3d));
-  $('#draw').insertAdjacentHTML('beforeend', '<div class="puxa" role="button" aria-label="Recolher ou abrir o desenho"></div>'); puxaDesenho(drawMini); if (CLIENTE) $('#draw').classList.remove('mini');
+  $('#draw').insertAdjacentHTML('beforeend', '<div class="puxa" role="button" aria-label="Recolher ou abrir o desenho"></div>'); puxaDesenho(drawMini); if (CLIENTE || JANELA) $('#draw').classList.remove('mini');
   let h = '';
   if (mudou.length) h += `<div class="al mud"><b>O que mudou</b><ul style="margin:4px 0 0;padding-left:20px">${mudou.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
   r.alertas.forEach(a => h += `<div class="al erro">${esc(a.txt)}${a.fix ? ` <button class="lnk" data-fix="${a.id}" data-ai="${a.andar === undefined ? '' : a.andar}" data-col="${a.col === undefined || a.col === true ? '' : a.col}" data-colrep="${a.col === true ? 1 : ''}">Corrigir para mim: ${esc(a.fix)}</button>` : ''}</div>`);
@@ -386,7 +389,8 @@ function atualizar(houveMudanca) {
   guardarMod(); R = multi() ? MOVEL.calcProjeto(p) : r;
   TESTE = R.alertas.length ? null : MOVEL.verificar(R);
   if (TESTE && TESTE.falhas.length) TESTE.falhas.slice(0, 3).forEach(f => R.alertas.push({ tipo: 'erro', id: 'teste', txt: 'Teste automático: ' + f.txt + '. Revise as medidas antes de gerar os PDFs.', fix: null }));
-  htmlAndares(); htmlOpcoes(); render(); salvar(); if (!CLIENTE) setTimeout(linkCliente, 0);
+  htmlAndares(); htmlOpcoes(); render(); salvar(); if (!CLIENTE && !JANELA) setTimeout(linkCliente, 0);
+  if (JANELA) janelaTopo();
 }
 
 // medidas que o app calcula sozinho (largura pela parede, altura do maleiro pelo pé-direito)
@@ -807,8 +811,34 @@ document.addEventListener('click', async e => {
 
 let primeira = false;
 try { primeira = !localStorage.getItem(KEY); } catch (e) { }
+// ---------- janela do desenho: acompanha o app pelo armazenamento do navegador ----------
+let JWIN = null;
+document.addEventListener('click', e => { if (!e.target.closest('[data-janela]')) return; salvar();
+  JWIN = window.open(location.pathname + '?janela=1', 'csm_desenho', 'width=1000,height=800');
+  if (JWIN) { try { JWIN.focus(); } catch (er) { } toast('O desenho abriu em outra janela. Arraste-a para o outro monitor: ela muda junto, a cada alteração.'); }
+  else toast('O navegador bloqueou a janela nova. Permita janelas pop-up para este site e tente de novo.'); });
+function janelaTopo() {
+  let t = $('#jtopo'); if (!t) { t = document.createElement('div'); t.id = 'jtopo'; $('#draw').before(t); }
+  const m = multi() ? ` · módulo ${(p.mi || 0) + 1} de ${p.modulos.length}` : '';
+  t.innerHTML = `<b>${esc(p.nome || 'Móvel')}</b> · ${nf(p.L / 10)} × ${nf(p.A / 10)} × ${nf(p.P / 10)} cm${m} <span class="jvivo">● ao vivo</span>${R.alertas.length ? ` <span class="jal">${R.alertas.length} aviso${R.alertas.length > 1 ? 's' : ''} em vermelho no app</span>` : ''}`;
+  document.title = 'Desenho · ' + (p.nome || 'Móvel');
+}
+function janelaRecarregar() {
+  const t = todos(); let id = null; try { id = localStorage.getItem(KEY_AT); } catch (e) { }
+  const x = id && t[id]; if (!x) return;
+  const mudouProj = !p || p.id !== x.id; p = x; if (mudouProj) { anterior = null; mudou = []; }
+  if (p.modulos) carregarMod(p.mi || 0);
+  atualizar(!mudouProj);
+}
+if (JANELA) {
+  document.body.classList.add('janela');
+  p = carregar(); if (p.modulos) carregarMod(p.mi || 0); preencher(); atualizar(false);
+  let hj = 0; window.addEventListener('storage', e => { if (e.key !== KEY && e.key !== KEY_AT) return; clearTimeout(hj); hj = setTimeout(janelaRecarregar, 120); });
+  window.addEventListener('resize', () => { clearTimeout(hj); hj = setTimeout(render, 150); });
+} else {
 p = carregar(); preencher(); atualizar(false);
 if (!lerHash() && primeira) escolherModelo(true);
 else setTimeout(lembrarCopia, 1500);
+}
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 }
