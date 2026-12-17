@@ -555,7 +555,7 @@ function htmlCliente() {
     <p class="hint">No desenho acima, toque em "Portas abertas" para ver por dentro. As cores da tela são aproximadas: confira a amostra do MDF na loja.</p>
     <div class="acts"><a class="btn pri" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, ok)}">✅ Aprovar este projeto</a><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, muda)}">✏️ Pedir uma mudança</a></div>
     <p class="hint">Os botões abrem o WhatsApp com a mensagem pronta${p.prof && soDig(p.prof.tel) ? ' para ' + esc(pr || 'o profissional') : ''}.</p></div>
-    <div class="card"><p class="hint" style="margin:0">Quer projetar o seu móvel? <a href="${location.pathname}">Abra o app Construa seu Móvel</a>: é grátis e sem cadastro.<br><button class="lnk" data-cliedit="1">Sou o marceneiro: abrir uma cópia para editar</button></p></div>`;
+    <p class="hint" style="text-align:center;font-size:12px;margin:6px 0 20px">Projeto feito com o app Construa seu Móvel em MDF</p>`;
 }
 document.addEventListener('click', async e => {
   if (e.target.closest('[data-cliedit]')) { CLIENTE = false; document.body.classList.remove('cliente'); history.replaceState(null, '', location.pathname); receber(PROJ_CLI, 'cópia do link do cliente'); return; }
