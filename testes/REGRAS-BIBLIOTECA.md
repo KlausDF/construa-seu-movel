@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 3 · 17/12/2026 10h03 (Brasília) · app 2026-12-17q**
+**Código REG-BIB · versão 4 · 17/12/2026 10h31 (Brasília) · app 2026-12-17q**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -16,6 +16,8 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 - **A3. Nunca só aviso vermelho.** Todo alerta vermelho tem o botão "Corrigir para mim", e o conserto resolve de verdade, sem criar outro alerta.
 - **A4. Sempre em módulos.** Peça grande se resolve dividindo em módulos que cabem na chapa, no elevador e na escada.
 - **A5. Fita onde aparece.** Toda borda aparente leva fita, e portas e frentes de gaveta levam fita nos 4 lados.
+- **A7. A altura nunca muda sozinha (Klaus, 17/12).** Quando mudam os espaços, as folgas ou as peças de dentro, a altura do móvel fica igual em todos os móveis. Quem absorve a diferença é a gaveta ou o vão do andar automático. Largura e profundidade podem se ajustar (ex.: espaço do forno). A altura só muda quando a pessoa digita outra altura ou aperta um "corrigir para mim" que diz isso.
+- **A8. Forno: espaço mínimo de 5 cm** nos lados, em cima e atrás, com os botões "Mínimo possível" e "Padrão".
 - **A6. Documentos com código.** Todo documento leva código, versão, data e hora de Brasília e a versão do app.
 
 ## B. Medidas e limites (com fonte)

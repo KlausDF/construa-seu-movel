@@ -139,7 +139,7 @@ function htmlAndares() {
     else corpo = `<div class="row"><div><label>Largura do forno</label><input data-a="${i}" data-k="fLcm" type="number" step="0.1" value="${a.fL / 10}"></div><div><label>Altura</label><input data-a="${i}" data-k="fAcm" type="number" step="0.1" value="${a.fA / 10}"></div><div><label>Fundo</label><input data-a="${i}" data-k="fPcm" type="number" step="0.1" value="${a.fP / 10}"></div></div>
       <div class="row"><div><label>Peso (kg)</label><input data-a="${i}" data-k="peso" type="number" value="${a.peso}"></div><div><label>Espaço nos lados e em cima (cm)</label><input data-a="${i}" data-k="folgacm" type="number" step="0.5" value="${a.folga / 10}"></div><div><label>Espaço atrás (cm)</label><input data-a="${i}" data-k="folgaTcm" type="number" step="0.5" min="0" value="${MOVEL.folgaTras(a) / 10}"></div></div>
       <div class="seg" style="margin-top:6px"><button data-fmin="${i}">Mínimo possível: 5 cm em volta</button><button data-fpad="${i}">Padrão: 10 cm em volta</button></div>
-      <p class="hint">Forno de bancada: o normal é 10 cm livres nos lados, em cima e atrás (confira no manual do forno). Por segurança, o app nunca usa menos de 5 cm. Ao mudar os espaços, o móvel muda junto: a largura (forno + espaços dos lados), a altura (espaço de cima) e a profundidade (forno + espaço atrás + fundo${p.opt.tamp.usa ? ' + sobra do tampo' : ''}). O app refaz as gavetas e as corrediças.</p>`;
+      <p class="hint">Forno de bancada: o normal é 10 cm livres nos lados, em cima e atrás (confira no manual do forno). Por segurança, o app nunca usa menos de 5 cm. Ao mudar os espaços, o móvel muda junto: a largura (forno + espaços dos lados) e a profundidade (forno + espaço atrás + fundo${p.opt.tamp.usa ? ' + sobra do tampo' : ''}). A altura do móvel nunca muda: o espaço de cima aumenta ou diminui a gaveta ou o vão do andar automático. O app refaz as gavetas e as corrediças.</p>`;
     const hh = r && r.andares[i] ? ` · ${nf(r.andares[i].hh / 10)} cm` : '';
     return `<div class="andar"><div class="top"><b>${i + 1}º</b><select data-a="${i}" data-k="tipo" aria-label="Tipo do andar ${i + 1}">
       <option value="gavetas" ${a.tipo === 'gavetas' ? 'selected' : ''}>Gavetas</option><option value="portas" ${a.tipo === 'portas' ? 'selected' : ''}>Portas</option><option value="forno" ${a.tipo === 'forno' ? 'selected' : ''}>Nicho de forno</option><option value="vao" ${a.tipo === 'vao' ? 'selected' : ''}>Vão aberto</option></select>
@@ -166,9 +166,9 @@ const FORNO_MIN = 50;
 function ajustarForno(ai, lados, tras, abaixo) {
   const a = p.andares[ai], f = r && r.forno, o = p.opt, t = o.t, tamp = o.tamp.usa ? o.tamp.sobra : 0, antes = [p.L, p.A, p.P];
   if (lados != null && a.folgaT == null) a.folgaT = a.folga;   // o espaço atrás fica como estava
-  if (lados != null) { const d = lados - a.folga; a.folga = lados;
+  if (lados != null) { a.folga = lados;
     if (r && r.nCol > 1 && f && p.colL) { const nec = a.fL + 2 * lados; p.colL[f.col] = nec; p.L = Math.round(p.L + nec - f.w); }
-    else { p.L = a.fL + 2 * lados + 2 * t + 2 * tamp; p.A = Math.round(p.A + d); } }
+    else p.L = a.fL + 2 * lados + 2 * t + 2 * tamp; }   // regra do Klaus: a altura do móvel nunca muda; a gaveta ou o vão ao lado absorve a diferença
   if (tras != null) a.folgaT = tras;
   p.P = MOVEL.profForno(p, a);
   const cm = v => nf(v / 10), mudouT = antes[0] !== p.L || antes[1] !== p.A || antes[2] !== p.P;
