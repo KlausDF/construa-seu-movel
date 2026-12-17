@@ -109,6 +109,14 @@ body.cliente #bTour{display:none}
 @media(max-width:900px){.v3d{height:56vh;margin-bottom:0}#draw.is3d{max-height:none;overflow:visible}.vbar .chip{padding:5px 10px;font-size:13px}.vbar{gap:4px}}
 .vbar .cheia{display:none}@media(max-width:900px){.vbar .cheia{display:inline-block}}
 body.cheio3d{overflow:hidden}body.cheio3d #draw{position:fixed!important;inset:0;z-index:60;margin:0;border-radius:0;max-height:none;overflow:hidden;padding:8px}body.cheio3d .v3d{height:calc(100vh - 70px);height:calc(100dvh - 70px)}body.cheio3d #draw .puxa,body.cheio3d #draw>.hint,body.cheio3d .abas{display:none!important}
+/* janela só do desenho (computador, 2 monitores) */
+.vbar .outraj{display:none}@media(min-width:901px){.vbar .outraj{display:inline-block}}
+body.janela header,body.janela #form,body.janela #res,body.janela #cliente,body.janela .barra,body.janela .abas,body.janela .toast,body.janela .vbar .cheia,body.janela #draw .puxa{display:none!important}
+body.janela main{display:block!important;padding:8px!important;max-width:none!important}
+body.janela #draw{position:static!important;max-height:none!important;overflow:visible!important;margin:0}
+body.janela #draw svg{max-height:calc(100vh - 130px)!important}
+body.janela .v3d{height:calc(100vh - 135px)!important}
+#jtopo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px;margin:0 4px 8px}#jtopo .jvivo{color:#1e7b3c;font-size:13px;font-weight:600}#jtopo .jal{background:#fde2e2;color:#9b1c1c;border-radius:6px;padding:2px 8px;font-size:13px}
 </style>
 </head>
 <body>
@@ -190,14 +198,14 @@ body.cheio3d{overflow:hidden}body.cheio3d #draw{position:fixed!important;inset:0
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="calc.js?v=17x"></script>
-<script src="modelos.js?v=17x"></script>
-<script src="textos.js?v=17x"></script>
-<script src="desenho.js?v=17x"></script>
-<script src="desenho3d.js?v=17x"></script>
+<script src="calc.js?v=17y"></script>
+<script src="modelos.js?v=17y"></script>
+<script src="textos.js?v=17y"></script>
+<script src="desenho.js?v=17y"></script>
+<script src="desenho3d.js?v=17y"></script>
 <script>window.APP_LINK = "https://klausdf.github.io/construa-seu-movel/";</script>
-<script src="pdf.js?v=17x"></script>
-<script src="app.js?v=17x"></script>
-<script src="tour.js?v=17x"></script>
+<script src="pdf.js?v=17y"></script>
+<script src="app.js?v=17y"></script>
+<script src="tour.js?v=17y"></script>
 </body>
 </html>

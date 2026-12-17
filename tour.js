@@ -60,7 +60,7 @@
   const bt = $('#bTour'); if (bt) bt.onclick = tour;
   // 1ª vez: o tour começa quando a pessoa fecha a janela dos modelos (ou logo, se ela não abriu)
   let feito = true; try { feito = !!localStorage.getItem('csm_tour_v1'); } catch (e) { }
-  if (!feito && !document.body.classList.contains('cliente')) {
+  if (!feito && !document.body.classList.contains('cliente') && !document.body.classList.contains('janela')) {
     const dlg = $('#dlg');
     if (dlg && dlg.open) dlg.addEventListener('close', () => setTimeout(tour, 300), { once: true }); else setTimeout(tour, 600);
   }
