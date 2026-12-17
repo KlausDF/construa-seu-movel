@@ -506,7 +506,7 @@ function escolherModelo(primeira) {
   const card = m => { const x = MODELOS.criar(m.id), rr = x.modulos ? MOVEL.calcProjeto(x) : MOVEL.calcular(x), e = TEXTOS.esforco(rr);
     return `<button class="mod" data-mod="${m.id}" data-nivel="${e.nivel}">${miniatura(x)}<b>${esc(m.nome)}</b><span class="nvl ${e.nivel}">${e.txt.replace('cerca de ', '')}</span><br><span>${esc(m.desc)}</span></button>`; };
   dialogo(`<h3 style="margin-top:0">${primeira ? 'Bem-vindo! Escolha um modelo para começar' : 'Novo móvel: escolha um modelo'}</h3>
-  <p class="hint">Depois é só mudar as medidas e as opções. O app faz todas as contas, os desenhos e os documentos. O nível e o tempo são para quem monta pela primeira vez.</p>
+  <p class="hint">Depois é só mudar as medidas e as opções. O app faz todas as contas, os desenhos e os documentos. O tempo de montagem vai de quem já monta móveis até quem monta pela primeira vez.</p>
   <div class="filtro"><button class="on" data-nv="">Todos</button><button data-nv="Fácil">Fácil</button><button data-nv="Médio">Médio</button><button data-nv="Difícil">Difícil</button></div>
   ${MODELOS.CATS.map(c => `<div class="catb"><h4 class="cat">${c}</h4><div class="mods">${MODELOS.lista.filter(m => m.cat === c).map(card).join('')}</div></div>`).join('')}`);
 }
@@ -551,7 +551,7 @@ function htmlCliente() {
   $('#cliente').innerHTML = `<div class="card"><h2>${esc(p.nome)}</h2>
     <p class="hint">Projeto para aprovação · código ${esc(cod)} · versão v${p.versao}${cl ? ' · para ' + esc(cl) : ''}${pr ? ' · feito por ' + esc(pr) : ''}</p>
     <table><tbody>${med}<tr><th>Material</th><td>MDF ${esc(o.cor.toLowerCase())} de ${o.t} mm, bordas com fita ${esc(o.cor.toLowerCase().replace(/o$/, "a"))}</td></tr>
-    <tr><th>Como é</th><td>${esc(PDFS.descricao(R))}</td></tr><tr><th>Montagem</th><td>${esc(e.txt)}</td></tr></tbody></table>
+    <tr><th>Como é</th><td>${esc(PDFS.descricao(R))}</td></tr></tbody></table>
     <p class="hint">No desenho acima, toque em "Portas abertas" para ver por dentro. As cores da tela são aproximadas: confira a amostra do MDF na loja.</p>
     <div class="acts"><a class="btn pri" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, ok)}">✅ Aprovar este projeto</a><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, muda)}">✏️ Pedir uma mudança</a></div>
     <p class="hint">Os botões abrem o WhatsApp com a mensagem pronta${p.prof && soDig(p.prof.tel) ? ' para ' + esc(pr || 'o profissional') : ''}.</p></div>

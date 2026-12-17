@@ -495,9 +495,10 @@ function esforco(r) {
   const h = Math.max(1, Math.round(min / 30) / 2);
   const dias = h > 8 ? Math.ceil(h / 7) : 1;
   const alto = ms.some(m => m.p.A > 1500) || nMods > 1 || r.p.opt.parede;
+  const hp = Math.max(1, Math.round(h * 0.45 * 2) / 2);   // quem já monta: cerca de 45% do tempo de quem monta a 1ª vez (Klaus: forno = 3 a 4 h)
   const tempo = dias > 1 ? `cerca de ${n(h)} h (${dias} dias)` : `cerca de ${n(h)} h`;
-  return { nivel, horas: h, dias, pessoas: alto ? 2 : 1, txt: `${nivel} · ${tempo}`,
-    frase: `Nível ${nivel.toLowerCase()}. Para quem monta pela primeira vez, leva ${tempo}${dias > 1 ? '' : ''}, com ${alto ? '2 pessoas (uma segura enquanto a outra parafusa)' : '1 pessoa (e ajuda de outra para virar o móvel)'}. Quem já montou faz em cerca de metade do tempo.` };
+  return { nivel, horas: h, horasPro: hp, dias, pessoas: alto ? 2 : 1, txt: `${nivel} · ${n(hp)} a ${n(h)} h`,
+    frase: `Nível ${nivel.toLowerCase()}. Quem já monta móveis leva cerca de ${n(hp)} h. Quem monta pela primeira vez leva ${tempo}, com ${alto ? '2 pessoas (uma segura enquanto a outra parafusa)' : '1 pessoa (e ajuda de outra para virar o móvel)'}.` };
 }
 
 root.TEXTOS = { SEGURANCA, TEMPO, GLOSSARIO, TECNICAS, ORGANIZAR, LER, DUVIDA_GERAL, PROBLEMAS, DUVIDA_LOJA, DIVERGENCIA, atencao, passos, conferenciaFinal, textoIA, esforco, n };
