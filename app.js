@@ -567,7 +567,8 @@ function abrirCliente(x) {
   return true;
 }
 function textoGPT() { return TEXTOS.textoIA(r).split('\n').filter(l => !/^Use a imagem em anexo/.test(l)).join('\n'); }
-document.addEventListener('click', e => { if (!e.target.closest('[data-gpt]')) return; try { navigator.clipboard.writeText(textoGPT()); } catch (er) { } });
+function copiarSync(t) { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } ta.remove(); return ok; }
+document.addEventListener('click', e => { if (!e.target.closest('[data-gpt]')) return; const t = textoGPT(); const ok = copiarSync(t); if (!ok) try { navigator.clipboard.writeText(t); } catch (er) { } });
 function htmlCliente() {
   const cod = PDFS.codigo(p), e = TEXTOS.esforco(R), o = p.opt, pr = (p.prof && p.prof.nome) || '', cl = (p.cli && p.cli.nome) || '';
   const med = R.mods ? '' : `<tr><th>Medidas</th><td>${nf(p.L / 10)} cm de largura × ${nf(p.A / 10)} cm de altura × ${nf(p.P / 10)} cm de fundo</td></tr>`;
