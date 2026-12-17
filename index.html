@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Construa seu Móvel em MDF</title>
+<meta name="description" content="Projete seu móvel de MDF de graça: o app calcula as peças, a fita, as ferragens e gera o pedido para a loja e o manual de montagem.">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f2a44"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Inter+Tight:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1f2a44;--navy2:#2c3a5c;--bg:#f4f5f8;--card:#fff;--ink:#1c1f26;--mut:#646b78;--line:#dde1e8;--acc:#ef6c00;--red:#b42318;--ok:#1e7b3c;--blue:#1565c0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font:700 20px/1.1 'Inter Tight',Inter,sans-serif;margin:0;flex:1}
+header small{display:block;font:400 12px Inter;opacity:.75}
+button,.btn{font:600 15px Inter,sans-serif;border:0;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;background:#e8ebf1;color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}
+button.pri,.btn.pri{background:var(--acc);color:#fff}button.nav{background:var(--navy2);color:#fff}button.lnk{background:none;color:var(--blue);padding:4px 6px;min-height:32px}
+button:disabled{opacity:.5;cursor:default}
+main{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);grid-template-areas:"form draw" "form res";align-items:start;gap:0 18px;max-width:1400px;margin:0 auto;padding:18px 18px 90px}
+#form{grid-area:form}#draw{grid-area:draw;margin-bottom:14px}#res{grid-area:res}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"draw" "form" "res";padding:10px 10px 90px}#draw{position:sticky;top:56px;z-index:3;box-shadow:0 6px 14px #0002;max-height:46vh;overflow:auto;padding-bottom:0;transition:max-height .2s}#draw svg{max-height:30vh}#draw .hint{display:none}#draw.mini{max-height:none;overflow:hidden;padding-top:0}#draw.mini>:not(.puxa){display:none}#draw.mini .puxa{margin-top:0}.puxa{display:flex!important;position:sticky;bottom:0;justify-content:center;align-items:center;gap:6px;background:#1e2a44;color:#fff;font-size:14px;padding:8px;margin:6px -12px 0;cursor:pointer;touch-action:none;user-select:none}.puxa:before{content:'';width:40px;height:4px;border-radius:2px;background:#fff8;position:absolute;top:3px}}
+.puxa{display:none}
+.docs .doc{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.docs .doc b{display:block}.docs .doc span{font-size:13px;color:var(--mut)}
+.docs .todos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.barra{display:none}
+@media(max-width:900px){.barra{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;padding:10px;background:#fff;border-top:1px solid var(--line);z-index:6}.barra button{flex:1}}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.mod{border:1px solid var(--line);border-radius:12px;padding:8px;background:#fafbfc;text-align:left;font-weight:400;display:block;width:100%;min-height:0}
+.mod svg{width:100%;height:110px;display:block;background:#fff;border-radius:8px}.mod b{display:block;margin-top:6px}.mod span{font-size:13px;color:var(--mut)}
+@media(max-width:600px){header{padding:8px 10px;gap:6px}header small{display:none}header h1{font-size:16px}#bDesfazer{display:none}header button{padding:6px 10px;min-height:40px;font-size:14px}}
+.ajuda{font-size:13px;color:#33507a;background:#eaf1fb;border-radius:8px;padding:6px 8px;margin-bottom:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{font:700 17px Inter;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2 .num{background:var(--navy);color:#fff;border-radius:50%;width:26px;height:26px;display:inline-grid;place-items:center;font-size:14px}
+label{display:block;font-size:14px;color:var(--mut);margin:8px 0 3px}
+input,select{font:16px Inter;width:100%;padding:9px 10px;border:1px solid #c9ced8;border-radius:9px;background:#fff;color:var(--ink);min-height:44px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+.andar{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;background:#fafbfc}
+.andar .top{display:flex;gap:6px;align-items:center}.cat{margin:14px 0 4px;color:#1e2a44;font-size:15px;border-bottom:2px solid #f59e0b;padding-bottom:3px}.modbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}.chip{border:1px solid var(--line);border-radius:18px;padding:6px 12px;background:#fff;cursor:pointer}.chip.on{background:#1e2a44;color:#fff;border-color:#1e2a44}.coluna{border-left:4px solid #f59e0b;padding-left:10px;margin:14px 0}.colh{font-weight:700;color:#1e2a44;margin:4px 0}.addc{margin-top:4px}.colsel{margin-bottom:6px}.parede{border:1px solid #f59e0b;background:#fffbeb;border-radius:10px;padding:8px 10px;margin:6px 0 10px}.vbar{display:flex;gap:6px;justify-content:center;margin:0 0 6px}.vbar .chip{font-size:13px;padding:5px 10px}.chk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#eef4ff;border:1px solid #c9d8f5;border-radius:10px;padding:8px 10px;margin:0 0 10px;cursor:pointer}.chk input{width:22px;height:22px}.torres{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.torre{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:6px;min-width:110px}.torre b{font-size:13px;color:#1e2a44;text-align:center}.parede h4{margin:0 0 4px;color:#1e2a44}.andar .top select{flex:1}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.opt:first-of-type{border-top:0}.opt b{font-size:15px}.opt .val{font-size:14px;color:var(--mut)}
+.opt .ed{grid-column:1/-1;display:none;background:#f3f6fb;border-radius:9px;padding:8px}.opt.aberto .ed{display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{padding:8px 12px;min-height:40px;font-weight:500}.seg button.on{background:var(--navy);color:#fff}
+#draw{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}
+#draw svg{width:100%;height:auto;max-height:420px;display:block}
+.al{border-radius:10px;padding:10px 12px;margin:8px 0;font-size:15px}
+.al.erro{background:#fdecea;border:1px solid #f1b0aa}.al.aviso{background:#fff6e0;border:1px solid #f0cf7a}.al.ok{background:#e9f6ec;border:1px solid #a6d8b2}
+.al.mud{background:#eaf1fb;border:1px solid #a9c4ec}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.tabs button.on{background:var(--navy);color:#fff}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}th{background:#f0f2f6;font-weight:600}
+.scroll{overflow-x:auto}
+.lock{background:#fff3cd;border:1px solid #e0a800;border-radius:10px;padding:10px;margin-bottom:12px;display:none}
+body.travado .lock{display:block}body.travado #form input,body.travado #form select,body.travado #form .andar button,body.travado #form .opt button,body.travado #form .seg button,body.travado #addAndar,body.travado .addc{pointer-events:none;opacity:.55}
+dialog{border:0;border-radius:14px;max-width:560px;width:92vw;padding:18px}dialog::backdrop{background:#0006}
+.proj{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.proj span{flex:1}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:9}
+@media(max-width:600px){table{font-size:13px}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+body.cliente #form,body.cliente #res,body.cliente .barra,body.cliente header button,body.cliente .puxa{display:none!important}
+body.cliente main{grid-template-columns:minmax(0,1fr);grid-template-areas:"draw" "cli";max-width:900px}
+body.cliente #draw{position:static;max-height:none;overflow:visible}
+#cliente{grid-area:cli;display:none}body.cliente #cliente{display:block}
+.nvl{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;margin-top:4px}.nvl.Fácil{background:#e2f4e6;color:#1e7b3c}.nvl.Médio{background:#fff1d6;color:#8a5a00}.nvl.Difícil{background:#fde4e1;color:#b42318}
+.filtro{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.filtro button{min-height:36px;padding:6px 12px;font-weight:500}.filtro button.on{background:var(--navy);color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>Construa seu Móvel em MDF<small>Você clica, o app calcula. Grátis, sem cadastro.</small></h1>
+  <button class="nav" id="bDesfazer" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
+  <button class="nav" id="bNovo">Novo móvel</button>
+  <button class="nav" id="bProjetos">Meus projetos</button>
+</header>
+<main>
+<section id="form">
+  <div class="lock" id="lock"><b>Projeto travado.</b> <span id="lockTxt"></span><br><button class="pri" id="bDestravar" style="margin-top:8px">Editar (cria uma versão nova)</button></div>
+  <div class="card">
+    <h2><span class="num">1</span>O projeto</h2>
+    <label for="nome">Nome do móvel</label><input id="nome">
+    <div class="row2">
+      <div><label for="ambiente">Ambiente</label><select id="ambiente"><option>Cozinha</option><option>Sala</option><option>Quarto</option><option>Banheiro</option><option>Escritório</option><option>Lavanderia</option><option>Varanda</option><option>Outro</option></select></div>
+      <div><label for="status">Situação</label><select id="status"><option value="rascunho">Rascunho</option><option value="orçamento">Em orçamento</option><option value="aprovado">Aprovado</option><option value="cortado">Cortado</option><option value="montado">Montado</option></select></div>
+    </div>
+    <details id="dadosPC" style="margin-top:10px"><summary><b>👤 Profissional e cliente</b> (nome, WhatsApp, e-mail, cidade: saem nos PDFs)</summary>
+      <div class="row2">
+        <div><b style="font-size:14px">Profissional</b><label>Nome</label><input data-c="prof.nome"><label>Telefone/WhatsApp</label><input data-c="prof.tel" inputmode="tel"><label>E-mail</label><input data-c="prof.email" inputmode="email"><label>Cidade</label><input data-c="prof.cidade"></div>
+        <div><b style="font-size:14px">Cliente</b><label>Nome</label><input data-c="cli.nome"><label>Telefone/WhatsApp</label><input data-c="cli.tel" inputmode="tel"><label>E-mail</label><input data-c="cli.email" inputmode="email"><label>Cidade</label><input data-c="cli.cidade"></div>
+      </div>
+    </details>
+  </div>
+  <div class="card">
+    <h2><span class="num">2</span>Medidas do móvel pronto</h2>
+    <div id="modulos"></div>
+    <p class="hint">Em centímetros, por fora, já contando o tampo de cima e os rodízios.</p>
+    <div class="row">
+      <div><label for="L">Largura</label><input id="L" type="number" step="0.1" inputmode="decimal"></div>
+      <div><label for="A">Altura</label><input id="A" type="number" step="0.1" inputmode="decimal"></div>
+      <div><label for="P">Profundidade</label><input id="P" type="number" step="0.1" inputmode="decimal"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2><span class="num">3</span>Colunas e andares, de baixo para cima</h2>
+    <p class="hint">Cada andar é separado por uma prateleira. Deixe um andar em "automático": ele fica com a altura que sobrar.</p>
+    <div id="andares"></div>
+    <button id="addAndar">+ Adicionar andar</button>
+  </div>
+  <div class="card">
+    <h2><span class="num">4</span>Painel de opções</h2>
+    <div id="opcoes"></div>
+  </div>
+</section>
+<div id="draw"></div>
+<section id="cliente"></section>
+<section id="res">
+  <div id="alertas"></div>
+  <div class="card docs" id="docs">
+    <h2>Documentos desta versão</h2>
+    <p class="hint" id="docCod"></p>
+    <div class="doc"><div><b>1. Pedido para a loja</b><span>Curto, só o que o atendente precisa para cortar e orçar.</span></div><button class="pri" data-env="loja">Enviar</button><button data-bx="loja">Baixar</button></div>
+    <div class="doc"><div><b>2. Pedido completo (construtor)</b><span>Sua referência: medidas de corte, avisos e o que fazer se algo for diferente.</span></div><button class="pri" data-env="pedido">Enviar</button><button data-bx="pedido">Baixar</button></div>
+    <div class="doc"><div><b>3. Manual de montagem</b><span>Passo a passo para montar, até para quem nunca montou.</span></div><button class="pri" data-env="manual">Enviar</button><button data-bx="manual">Baixar</button></div>
+    <div class="doc"><div><b>4. Link para o cliente aprovar</b><span>O cliente abre no celular, vê o desenho e as medidas e aprova pelo WhatsApp. Ele não consegue mudar nada.</span></div><button class="pri" data-cli="env">Enviar</button><button data-cli="copy">Copiar</button></div>
+    <div class="doc"><div><b>5. Contrato e recibo</b><span>Para o profissional: combina valor, prazo e garantia com o cliente, com recibo da entrada e do restante. Você digita os valores.</span></div><button class="pri" data-ct="1">Preencher</button><span></span></div>
+    <div class="todos"><button class="pri" data-env="todos">Enviar os 3</button><button data-bx="todos">Baixar os 3</button></div>
+    <p class="hint">"Enviar" abre o WhatsApp, o e-mail ou outro app do seu celular com o PDF já anexado. No computador, o PDF é baixado e o app mostra como anexar.</p>
+  </div>
+  <div class="card">
+    <h2>Imagem do móvel com IA (opcional)</h2>
+    <p class="hint">Gere uma foto do móvel no ambiente usando uma IA gratuita. 1) Baixe a imagem de referência. 2) Copie o texto. 3) Abra uma conversa nova no ChatGPT, anexe a imagem e cole o texto.</p>
+    <div class="acts"><button id="bRef">1. Baixar imagem de referência</button><button id="bIA">2. Copiar texto para IA</button><a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">3. Abrir o ChatGPT</a></div>
+  </div>
+  <div class="card">
+    <div class="tabs" id="tabs"><button data-t="pecas" class="on">Peças</button><button data-t="fita">Fita e chapas</button><button data-t="ferr">Ferragens</button><button data-t="conta">Conferência</button></div>
+    <div id="tab" class="scroll"></div>
+  </div>
+</section>
+</main>
+<div class="barra"><button id="bDesfazer2">↶ Desfazer</button><button class="pri" id="bIrDocs">Documentos</button></div>
+<dialog id="dlg"><div id="dlgBody"></div><div style="text-align:right;margin-top:12px"><button id="dlgFechar">Fechar</button></div></dialog>
+<div class="toast" id="toast"></div>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="calc.js"></script>
+<script src="modelos.js"></script>
+<script src="textos.js"></script>
+<script src="desenho.js"></script>
+<script>window.APP_LINK = "https://klausdf.github.io/construa-seu-movel/";</script>
+<script src="pdf.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

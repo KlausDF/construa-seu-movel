@@ -1,0 +1,11 @@
+// Funciona sem internet: guarda os arquivos do app no aparelho.
+const V = 'csm-v1-2026-12-17c';
+const ARQ = ['./', 'index.html', 'app.js', 'calc.js', 'modelos.js', 'textos.js', 'desenho.js', 'pdf.js', 'manifest.webmanifest',
+  'lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js', 'lib/qrcode.js', 'icons/icon-192.png', 'icons/icon-512.png'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(ARQ)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  // rede primeiro (pega a versão nova), cache se estiver sem internet
+  e.respondWith(fetch(e.request).then(r => { if (r.ok && new URL(e.request.url).origin === location.origin) { const c = r.clone(); caches.open(V).then(x => x.put(e.request, c)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});

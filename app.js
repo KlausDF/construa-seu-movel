@@ -1,0 +1,576 @@
+{
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const nf = v => String(Math.round(v * 10) / 10).replace('.', ',');
+const KEY = 'csm_projetos_v1', KEY_AT = 'csm_atual_v1';
+const TRAVA = ['aprovado', 'cortado', 'montado'];
+let p, r, R, anterior = null, mudou = [], abertos = new Set(), aba = 'pecas';
+
+// ---------- armazenamento ----------
+function todos() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+const CAMPOS = ['L', 'A', 'P', 'opt', 'andares', 'colL'];
+const multi = () => MOVEL.ehMulti(p);
+function guardarMod() { if (!p.modulos) return; const m = p.modulos[p.mi || 0]; CAMPOS.forEach(k => { if (p[k] === undefined) delete m[k]; else m[k] = JSON.parse(JSON.stringify(p[k])); }); }
+function carregarMod(k) { const m = p.modulos[k]; p.mi = k; CAMPOS.forEach(c => { if (m[c] === undefined) delete p[c]; else p[c] = JSON.parse(JSON.stringify(m[c])); }); }
+let CLIENTE = false;
+function salvar() { if (CLIENTE) return; guardarMod(); try { const t = todos(); p.atualizado = Date.now(); t[p.id] = p; localStorage.setItem(KEY, JSON.stringify(t)); localStorage.setItem(KEY_AT, p.id); } catch (e) { } }
+function novoId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function carregar() {
+  const t = todos(); let id = null; try { id = localStorage.getItem(KEY_AT); } catch (e) { }
+  if (id && t[id]) return t[id];
+  const x = MOVEL.padrao(); x.id = novoId(); x.historico = []; return x;
+}
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2600); }
+
+// ---------- formulário ----------
+function preencher() {
+  $('#nome').value = p.nome; $('#ambiente').value = p.ambiente; $('#status').value = p.status;
+  $('#L').value = p.L / 10; $('#A').value = p.A / 10; $('#P').value = p.P / 10;
+  document.querySelectorAll('[data-c]').forEach(i => { const [a, b] = i.dataset.c.split('.'); i.value = p[a][b] || ''; });
+  { const d = document.getElementById('dadosPC'); if (d && !(p.prof && p.prof.nome) && !(p.cli && p.cli.nome)) d.open = true; }   // aberto enquanto não tiver nome, para ninguém deixar de ver
+}
+let pilha = [];
+function mudar(fn) { pilha.push(JSON.stringify(p)); if (pilha.length > 60) pilha.shift(); fn(); atualizar(true); }
+function desfazer() { if (!pilha.length) return; p = JSON.parse(pilha.pop()); preencher(); atualizar(true); toast('Desfeito.'); }
+
+function aereoTodos(v) {
+  const f = o => { o.parede = v; if (v) { o.portaCheia = true; o.rodizio.usa = false; if (o.rodape) o.rodape.usa = false; if (o.fundo.esp < 15 || o.fundo.tipo !== 'embutido') o.fundo = { tipo: 'embutido', esp: 15 }; } };
+  f(p.opt); if (p.modulos) p.modulos.forEach(m => m.opt && f(m.opt));
+}
+const htmlAereo = () => `<label class="chk"><input type="checkbox" data-aereo="1" ${p.opt.parede ? 'checked' : ''}> <b>Móvel aéreo (preso na parede)</b> <span class="hint">sem rodízio e sem rodapé, fundo de 15 mm parafusado, parafusos e buchas para a parede</span></label>`;
+function htmlModulos() {
+  const el = $('#modulos'); if (!el) return;
+  htmlModulos2(el); el.insertAdjacentHTML('afterbegin', htmlAereo());
+}
+function htmlModulos2(el) {
+  if (!multi()) {
+    const nc = (p.colL && p.colL.length) || 1, ops = nc > 1 ? [1, nc] : [1, 2, 3, 4];
+    el.innerHTML = `<div class="parede"><div class="row2"><div><label>Fazer em módulos lado a lado</label><select data-divn="1">${ops.map(v => `<option value="${v}">${v === 1 ? '1 (móvel inteiro)' : v + ' módulos' + (nc > 1 ? ' (1 por coluna)' : ' de ' + nf(Math.floor(p.L / v) / 10) + ' cm')}</option>`).join('')}</select></div>
+      <div class="hint" style="align-self:end">Cada módulo é uma caixa: mais fácil de produzir, levar, subir no elevador e montar. Gasta um pouco mais de MDF (uma lateral a mais em cada união).</div></div>
+      <button class="lnk" data-modadd="1">Ou monte módulos diferentes (um em cima do outro, ou lado a lado)</button></div>`;
+    return;
+  }
+  const mi = p.mi || 0, m = p.modulos[mi];
+  if (MOVEL.emTorres(p)) {
+    const T = MOVEL.nTorres(p), a0 = p.andares[0] || {};
+    const uso = a0.tipo !== 'portas' ? 'outro' : a0.gi ? 'g' + a0.gi : a0.cab ? 'cab' + (a0.pint || 0) : a0.pint ? 'p' + a0.pint : 'vazio';
+    const usos = [['g3', 'Gaveteiro: 3 gavetas'], ['g4', 'Gaveteiro: 4 gavetas'], ['g5', 'Gaveteiro: 5 gavetas'], ['cab0', 'Cabideiro (vão aberto)'], ['cab1', 'Cabideiro com 1 prateleira em cima'], ...[1, 2, 3, 4, 5, 6].map(v => ['p' + v, `Prateleiras: ${v}`]), ['vazio', 'Vazio (sem prateleira)'], ...(uso === 'outro' ? [['outro', 'Outro (montado nos andares abaixo)']] : [])];
+    let h = '<div class="torres">';
+    for (let j = 0; j < T; j++) {
+      const ks = p.modulos.map((x, k) => k).filter(k => p.modulos[k].torre === j).sort((a, b) => p.modulos[b].nivel - p.modulos[a].nivel);
+      h += `<div class="torre"><b>${MOVEL.nomeTorre(j)}</b>${ks.map(k => `<button class="chip ${k === mi ? 'on' : ''}" data-modk="${k}">${esc(p.modulos[k].nome || 'Módulo')}</button>`).join('')}</div>`;
+    }
+    h += '</div>';
+    h += `<div class="row2"><div><label>Este módulo (${MOVEL.nomeTorre(m.torre)}, andar ${m.nivel + 1}) é</label><select data-uso="1">${usos.map(([v, l]) => `<option value="${v}" ${v === uso ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div><label>Nome</label><input data-modnome="1" value="${esc(m.nome || '')}"></div></div>
+      <div class="modbar">${T > 1 ? '<button class="lnk" data-modcopy="1">Usar este conteúdo nas outras portas, no mesmo andar</button>' : ''}<span class="hint">Altura, largura e fundo são iguais em todas as portas do mesmo andar (fica harmonioso). O que vai dentro de cada módulo é livre.</span></div>`;
+    el.innerHTML = h + htmlParede(); return;
+  }
+  el.innerHTML = `<div class="modbar">${p.modulos.map((x, k) => `<button class="chip ${k === mi ? 'on' : ''}" data-modk="${k}">${k + 1}. ${esc(x.nome || 'Módulo ' + (k + 1))}${(x.qtd || 1) > 1 ? ' × ' + x.qtd : ''}</button>`).join('')}<button class="chip" data-modadd="1">+ Módulo</button></div>
+    <div class="row"><div><label>Nome deste módulo</label><input data-modnome="1" value="${esc(m.nome || '')}"></div><div><label>Quantos iguais</label><select data-modqtd="1" ${p.parede && p.parede.L ? 'disabled title="Vem da parede"' : ''}>${[1, 2, 3, 4, 5, 6].map(v => `<option value="${v}" ${(m.qtd || 1) === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+    <div class="modbar"><button class="lnk" data-moddup="1">Duplicar este módulo</button><button class="lnk" data-modrm="1">Remover este módulo</button><span class="hint">As medidas abaixo são deste módulo. Os 3 documentos saem com todos os módulos juntos.</span></div>` + htmlParede();
+}
+function htmlParede() {
+  if (!p.parede && !p.pilha) return `<div class="modbar"><button class="lnk" data-pwon="1">Encaixar na parede e no teto</button><span class="hint">Você mede a parede e o pé-direito; o app divide em módulos iguais e acerta a altura do módulo de cima.</span></div>`;
+  const pw = p.parede || { L: 0, folga: 20, n: 0, larg: 0 }, pl = p.pilha || { pe: 0, folga: 10, tira: false, ajusta: p.modulos.length - 1 };
+  const cm = v => v ? nf(v / 10) : '', livre = (pw.L || 0) - (pw.folga || 0);
+  const opN = [0, 1, 2, 3, 4, 5, 6].map(n => { const d = pw.L ? MOVEL.divParede(pw.L, pw.folga, n) : null; const lbl = n === 0 ? 'Automático' + (d ? ` (${d.n} de ${nf(d.L / 10)} cm)` : '') : `${n} de ${d ? nf(d.L / 10) : '?'} cm`; return `<option value="${n}" ${(pw.n || 0) === n ? 'selected' : ''} ${n && d && (d.L < 400 || d.L > 1200) ? 'disabled' : ''}>${lbl}</option>`; }).join('');
+  const sel = (k, vals, cur) => `<select data-pw="${k}">${vals.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const mods = R && R.mods ? R.mods : [], alto = mods.reduce((s, x) => s + x.p.A, 0);
+  return `<div class="parede"><h4>Parede e teto</h4>
+    <div class="row"><div><label>Largura total: parede ou vão (cm)</label><input data-pw="L" type="number" step="0.1" value="${cm(pw.L)}" placeholder="ex.: 250"></div>
+      <div><label>Folga nos lados, somada (cm)</label><input data-pw="folga" type="number" step="0.1" value="${cm(pw.folga)}"></div></div>
+    <div class="row2"><div><label>Módulos lado a lado</label><select data-pw="n">${opN}</select></div>
+      <div><label>Largura de cada módulo (cm)</label><input data-pw="larg" type="number" step="0.1" placeholder="dividir a parede" value="${cm(pw.larg)}"></div></div>
+    <p class="hint">Deixe a largura vazia para dividir a parede em partes iguais. Ou escreva, por exemplo, 90: o app usa módulos de 90 cm e mostra a sobra.</p>
+    <div class="row"><div><label>Pé-direito, do chão ao teto (cm)</label><input data-pw="pe" type="number" step="0.1" value="${cm(pl.pe)}" placeholder="ex.: 254"></div>
+      <div><label>Folga no teto (cm)</label><input data-pw="pfolga" type="number" step="0.1" value="${cm(pl.folga)}"></div></div>
+    <div class="row2"><div><label>Fechar a folga do teto com tira de MDF</label>${sel('tira', [[0, 'Não (deixar a fresta)'], [1, 'Sim (tira na frente)']], pl.tira ? 1 : 0)}</div>
+      <div><label>Módulo que se ajusta ao teto</label>${sel('ajusta', MOVEL.emTorres(p) ? p.modulos.filter(m => m.torre === 0).sort((a, b) => a.nivel - b.nivel).map(m => [m.nivel, 'Andar ' + (m.nivel + 1) + ' (' + m.nome + ')']) : p.modulos.map((m, k) => [k, m.nome || 'Módulo ' + (k + 1)]), pl.ajusta || 0)}</div></div>
+    ${p.modulos.length >= 3 ? `<div class="row2"><div><label>Porta alta (até 2,20 m)</label>${sel('alta', [[0, 'Não: cada módulo com a sua porta'], [2, MOVEL.emTorres(p) ? 'Sim: uma porta para os 2 módulos de baixo' : `Sim: cobre ${esc(p.modulos[0].nome)} e ${esc(p.modulos[1].nome)}`]], pl.alta || 0)}</div><div class="hint" style="align-self:end">Uma porta só na frente dos 2 módulos de baixo. Fica mais bonita e passa em qualquer porta de apartamento e elevador. O de cima tem porta própria.</div></div>` : ''}
+    <p class="hint">Ex.: pé-direito 254. Folga de 4 cm com tira, ou suba o maleiro e deixe só 1 cm. ${mods.length && pl.pe ? `Hoje: ${mods.map(x => esc(x.mod.nome) + ' ' + nf(x.p.A / 10)).join(' + ')} = ${nf(alto / 10)} cm de altura.` : ''}</p>
+    <button class="lnk" data-pwoff="1">Não encaixar (medidas livres)</button></div>`;
+}
+function htmlAndares() {
+  htmlModulos();
+  const nCol = (p.colL && p.colL.length) || 1;
+  const nomes = ['esquerda', 'do meio', 'do meio', 'do meio', 'do meio', 'direita'];
+  const nomeCol = c => c === 0 ? 'esquerda' : c === nCol - 1 ? 'direita' : nomes[c];
+  const linha = (a, i) => {
+    let corpo = '';
+    if (a.tipo === 'gavetas') {
+      const g = r && r.gav.find(x => x.ai === i);
+      const opt = (k, vals, cur) => vals.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('');
+      const lin = a.lin || 1;
+      corpo = `<div class="row"><div><label>Lado a lado</label><select data-a="${i}" data-k="n">${opt('n', [[0, 'Auto'], ...Array.from({ length: 12 }, (_, k) => [k + 1, k + 1])], a.n || 0)}</select></div>
+        <div><label>Empilhadas</label><select data-a="${i}" data-k="lin">${opt('lin', [1, 2, 3, 4, 5, 6].map(v => [v, v]), lin)}</select></div>
+        <div><label>Altura do andar (cm)</label><input data-a="${i}" data-k="hcm" type="number" step="0.1" placeholder="automático" value="${a.h ? a.h / 10 : ''}"></div></div>`;
+      if (g) corpo += `<p class="hint">= ${g.nc * g.nl} gaveta${g.nc * g.nl > 1 ? 's' : ''}: ${g.nc} lado a lado${a.n ? '' : ' (automático)'} × ${g.nl} empilhada${g.nl > 1 ? 's' : ''}. Vãos de ${g.cols.map(c => nf(c / 10)).filter((v, k, z) => z.indexOf(v) === k).join(' / ')} cm de largura e ${g.rows.map(h => nf(h / 10)).filter((v, k, z) => z.indexOf(v) === k).join(' / ')} cm de altura.</p>`;
+      const nc = g ? g.nc : (a.n || 1);
+      corpo += `<div class="row2"><div><label>Larguras</label><select data-a="${i}" data-k="largOn">${opt('', [[0, 'Iguais (automático)'], [1, 'Escolher cada uma']], a.largOn ? 1 : 0)}</select></div>
+        <div><label>Alturas</label><select data-a="${i}" data-k="altOn" ${lin < 2 ? 'disabled' : ''}>${opt('', [[0, 'Iguais (automático)'], [1, 'Escolher cada uma']], a.altOn ? 1 : 0)}</select></div></div>`;
+      if (a.largOn) corpo += `<label>Largura de cada vão, da esquerda para a direita (cm). Deixe um vazio: ele fica com o que sobrar.</label><div class="row">${Array.from({ length: nc }, (_, k) => `<input data-a="${i}" data-k="larg" data-ix="${k}" type="number" step="0.1" placeholder="auto" value="${a.larg && a.larg[k] ? a.larg[k] / 10 : ''}" aria-label="Largura ${k + 1}">`).join('')}</div>`;
+      if (a.altOn && lin > 1) corpo += `<label>Altura de cada gaveta, de baixo para cima (cm). Deixe uma vazia: ela fica com o que sobrar.</label><div class="row">${Array.from({ length: lin }, (_, k) => `<input data-a="${i}" data-k="alt" data-ix="${k}" type="number" step="0.1" placeholder="auto" value="${a.alt && a.alt[k] ? a.alt[k] / 10 : ''}" aria-label="Altura ${k + 1}">`).join('')}</div>`;
+    }
+    else if (a.tipo === 'vao' || a.tipo === 'portas') {
+      const so = (k, vals, cur) => `<select data-a="${i}" data-k="${k}">${vals.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+      const ra = r && r.andares[i], np = ra && ra._np;
+      if (a.tipo === 'portas') corpo = `<div class="row"><div><label>Portas</label>${so('np', [[0, 'Auto' + (np ? ' (' + np + ')' : '')], [1, '1'], [2, '2']], a.np || 0)}</div>
+        ${(np || a.np) === 1 ? `<div><label>Abre para</label>${so('lado', [['esq', 'Esquerda'], ['dir', 'Direita']], a.lado || 'esq')}</div>` : ''}
+        <div><label>Altura (cm)</label><input data-a="${i}" data-k="hcm" type="number" step="0.1" placeholder="automático" value="${a.h ? a.h / 10 : ''}"></div>
+        <div><label>Gavetas dentro</label>${so('gi', [0, 1, 2, 3, 4, 5, 6].map(v => [v, v === 0 ? 'Nenhuma' : v]), a.gi || 0)}</div>
+        ${a.gi ? `<div><label>Afastar das dobradiças</label>${so('grec', [[30, '3 cm de cada lado (espelho)'], [40, '4 cm de cada lado (espelho)']], a.grec === 40 || a.gcal === 3 ? 40 : 30)}</div>` : ''}
+        ${a.gi ? `<div><label>Tampo e base do gaveteiro</label>${so('gtira', [[0, 'Inteiros (mais resistente)'], [1, 'Tiras de 10 cm (economiza)']], a.gtira ? 1 : 0)}</div>` : ''}
+        ${a.gi ? `<div><label>Altura do gaveteiro (cm)</label><input data-a="${i}" data-k="ghcm" type="number" step="0.1" placeholder="auto${(() => { const x = r && r.gis && r.gis.find(z => z.ai === i); return x ? ' (' + nf(x.hg / 10) + ')' : ''; })()}" value="${a.gh ? a.gh / 10 : ''}"></div>` : ''}</div>`;
+      else corpo = `<label>Altura do vão (cm)</label><input data-a="${i}" data-k="hcm" type="number" step="0.1" placeholder="automático" value="${a.h ? a.h / 10 : ''}">`;
+      corpo += `<div class="row"><div><label>Prateleiras dentro</label>${so('pint', [0, 1, 2, 3, 4, 5, 6].map(v => [v, v === 0 ? 'Nenhuma' : v]), a.pint || 0)}</div>
+        ${a.pint ? `<div><label>Tipo</label>${so('pfix', [[0, 'Regulável (pino)'], [1, 'Fixa (cadeirinha)']], a.pfix ? 1 : 0)}</div>` : ''}
+        <div><label>Cabideiro</label>${so('cab', [[0, 'Não'], [1, 'Sim']], a.cab ? 1 : 0)}</div></div>`;
+      const pi = r && r.pints && r.pints.find(x => x.ai === i), pt = r && r.portas && r.portas.filter(x => x.ai === i);
+      const dica = [];
+      if (pt && pt.length) dica.push(`${pt.length} porta${pt.length > 1 ? 's' : ''} de ${nf(pt[0].w / 10)} × ${nf(pt[0].hTot / 10)} cm, ${pt[0].nd} dobradiças em cada`);
+      if (pi) dica.push(`espaço entre prateleiras: ${nf(pi.vao / 10)} cm`);
+      const gi = a.gi && r && r.gav && r.gav.find(x => x.andar && x.andar.pai && x.andar.pai === r.andares[i]);
+      const gx = a.gi && r && r.gis && r.gis.find(x => x.ai === i);
+      if (a.gi) dica.push(`${a.gi} gaveta${a.gi > 1 ? 's' : ''} escondida${a.gi > 1 ? 's' : ''} atrás das portas${gi && gi.rows ? `, de ${nf(gi.rows[0] / 10)} cm de altura cada` : ''}${gx ? `, numa caixa própria de ${nf(gx.wg / 10)} cm de largura, montada fora e encaixada entre espelhos para a gaveta não bater na dobradiça${gx.prat ? `, com uma prateleira apoiada em cima a ${nf((gx.hg) / 10)} cm do piso` : ''}` : ''}`);
+      if (dica.length) corpo += `<p class="hint">= ${dica.join('; ')}.</p>`;
+    }
+    else corpo = `<div class="row"><div><label>Largura do forno</label><input data-a="${i}" data-k="fLcm" type="number" step="0.1" value="${a.fL / 10}"></div><div><label>Altura</label><input data-a="${i}" data-k="fAcm" type="number" step="0.1" value="${a.fA / 10}"></div><div><label>Fundo</label><input data-a="${i}" data-k="fPcm" type="number" step="0.1" value="${a.fP / 10}"></div></div>
+      <div class="row2"><div><label>Peso (kg)</label><input data-a="${i}" data-k="peso" type="number" value="${a.peso}"></div><div><label>Espaço livre em volta (cm)</label><input data-a="${i}" data-k="folgacm" type="number" step="0.5" value="${a.folga / 10}"></div></div>
+      <p class="hint">Forno de bancada: 10 cm livres nos lados, em cima e atrás. A altura do nicho é calculada.</p>`;
+    const hh = r && r.andares[i] ? ` · ${nf(r.andares[i].hh / 10)} cm` : '';
+    return `<div class="andar"><div class="top"><b>${i + 1}º</b><select data-a="${i}" data-k="tipo" aria-label="Tipo do andar ${i + 1}">
+      <option value="gavetas" ${a.tipo === 'gavetas' ? 'selected' : ''}>Gavetas</option><option value="portas" ${a.tipo === 'portas' ? 'selected' : ''}>Portas</option><option value="forno" ${a.tipo === 'forno' ? 'selected' : ''}>Nicho de forno</option><option value="vao" ${a.tipo === 'vao' ? 'selected' : ''}>Vão aberto</option></select>
+      <span class="hint">${hh}</span>
+      <button class="lnk" data-mv="${i}" data-d="-1" aria-label="Descer">▼</button><button class="lnk" data-mv="${i}" data-d="1" aria-label="Subir">▲</button><button class="lnk" data-rm="${i}" aria-label="Remover">✕</button></div>${corpo}</div>`;
+  };
+  const optN = [1, 2, 3, 4].map(v => `<option value="${v}" ${v === nCol ? 'selected' : ''}>${v === 1 ? '1 (o móvel inteiro)' : v + ' colunas'}</option>`).join('');
+  let h = `<div class="colsel"><div class="row2"><div><label>Colunas</label><select data-colN="1" aria-label="Número de colunas">${optN}</select></div><div class="hint" style="align-self:end">Divida o móvel em pé, por exemplo: forno de um lado e gavetas do outro. Cada coluna tem os seus andares.</div></div>`;
+  if (nCol > 1) h += `<label>Largura de cada coluna por dentro, da esquerda para a direita (cm). Deixe uma vazia: ela fica com o que sobrar.</label><div class="row">${p.colL.map((w, c) => `<input data-colw="${c}" type="number" step="0.1" placeholder="${r && r.colunas && r.colunas[c] ? 'auto ' + nf(r.colunas[c].w / 10) : 'auto'}" value="${w ? w / 10 : ''}" aria-label="Largura da coluna ${c + 1}">`).join('')}</div>`;
+  h += '</div>';
+  for (let c = 0; c < nCol; c++) {
+    let k = 0;
+    const rows = p.andares.map((a, i) => ((a.col || 0) === c || (c === nCol - 1 && (a.col || 0) >= nCol)) ? linha(a, i).replace(/<b>\d+º<\/b>/, `<b>${++k}º</b>`) : '').join('');
+    if (nCol > 1) h += `<div class="coluna"><div class="colh">Coluna ${c + 1} (${nomeCol(c)})${r && r.colunas && r.colunas[c] ? ' · ' + nf(r.colunas[c].w / 10) + ' cm por dentro' : ''}</div>${rows}<button class="addc" data-addc="${c}">+ Adicionar andar na coluna ${c + 1}</button></div>`;
+    else h += rows;
+  }
+  $('#andares').innerHTML = h;
+  $('#addAndar').style.display = nCol > 1 ? 'none' : '';
+}
+
+// Painel de opções. Itens comprados têm "Padrão" + botão Editar.
+function OPCOES() {
+  const o = p.opt;
+  return [
+    { id: 'parede', aj: 'Qualquer móvel pode virar aéreo. Na parede: sai o rodízio e o rodapé, o fundo passa a ser de 15 mm embutido e parafusado, e o móvel é parafusado na parede pelo fundo. O app conta os parafusos e buchas e mostra onde furar.', t: 'Onde fica: chão ou parede', v: o.parede ? 'Preso na parede (aéreo)' : 'No chão', seg: [[false, 'No chão'], [true, 'Na parede (aéreo)']], cur: !!o.parede, set: v => aereoTodos(v === 'true') },
+    { id: 'cor', aj: 'Branco é o mais barato e o mais fácil de achar. Cores e amadeirados custam mais.',  t: 'Cor do MDF', v: o.cor, seg: [['Branco', 'Branco'], ['Preto', 'Preto'], ['Cinza', 'Cinza'], ['Amadeirado', 'Amadeirado']], set: v => o.cor = v },
+    { id: 'veio', so: () => o.cor !== 'Branco', aj: 'No MDF amadeirado, o desenho da madeira (veio) corre no sentido do comprimento da chapa. Respeitando o veio, o plano de corte não gira as peças e o veio fica no sentido do lado maior de cada peça (em pé nas portas e laterais). Gasta um pouco mais de chapa.', t: 'Veio da madeira', v: MOVEL.veioDe(o) ? 'Respeitar o veio (as peças não giram no plano de corte)' : 'Pode girar as peças (cor lisa)', seg: [[true, 'Respeitar o veio'], [false, 'Pode girar']], cur: MOVEL.veioDe(o), set: v => o.veio = v === 'true' },
+    { id: 'fundo', aj: 'Embutido (por dentro) deixa o móvel mais firme e no esquadro: bom para móvel que anda ou leva peso. Sobreposto (pregado atrás) é mais simples e barato: bom para estante encostada na parede.',  t: 'Fundo', v: `${o.fundo.esp} mm, ${o.fundo.tipo}`, seg: [['embutido', 'Embutido (por dentro)'], ['sobreposto', 'Sobreposto (por trás)']], cur: o.fundo.tipo, set: v => o.fundo.tipo = v,
+      seg2: [[6, '6 mm'], [9, '9 mm'], [15, '15 mm'], [18, '18 mm']], cur2: o.fundo.esp, set2: v => o.fundo.esp = +v },
+    { id: 'costas', aj: 'Se o fundo do móvel vai aparecer (ilha, divisória de ambiente), as bordas de trás levam fita.',  t: 'Costas do móvel aparecem?', v: o.costas ? 'Sim (ilha ou meio da sala)' : 'Não (encostado na parede)', seg: [[true, 'Sim, aparecem'], [false, 'Não, fica na parede']], cur: o.costas, set: v => o.costas = v === 'true' },
+    { id: 'rod', aj: 'Rodízio: o móvel anda (padrão 7 cm). Rodapé do móvel: as laterais vão até o chão e uma tira recuada fecha embaixo; é o que encosta na parede passando por cima do rodapé da casa. Direto no chão: a caixa apoia no piso.', t: 'Base do móvel', so: () => !o.parede && !(MOVEL.emTorres(p) && p.modulos[p.mi || 0].nivel > 0),
+      v: o.rodizio.usa ? `Rodízio de ${nf(o.rodizio.h / 10)} cm, ${o.rodizio.cap} kg cada` : o.rodape && o.rodape.usa ? `Rodapé do móvel de ${nf(o.rodape.h / 10)} cm` : 'Direto no chão',
+      seg: [['rodizio', 'Rodízio'], ['rodape', 'Rodapé do móvel'], ['chao', 'Direto no chão']], cur: o.rodizio.usa ? 'rodizio' : o.rodape && o.rodape.usa ? 'rodape' : 'chao',
+      set: v => { o.rodape = o.rodape || { usa: false, h: 100, recuo: 30 }; o.rodizio.usa = v === 'rodizio'; o.rodape.usa = v === 'rodape'; },
+      ed: (o.rodizio.usa ? `<label>Altura total, do chão até a placa</label><div class="seg">${[[55, '5,5 cm (roda 40)'], [70, '7 cm (roda 50)'], [100, '10 cm (roda 75)']].map(([v, l]) => `<button data-ed="rodh" data-v="${v}" class="${o.rodizio.h == v ? 'on' : ''}">${l}</button>`).join('')}</div><label>Outra medida (mm)</label><input data-edi="rodh" type="number" value="${o.rodizio.h}"><label>Quanto cada rodízio aguenta (kg)</label><div class="seg">${[30, 40, 50, 60].map(v => `<button data-ed="rodcap" data-v="${v}" class="${o.rodizio.cap == v ? 'on' : ''}">${v} kg</button>`).join('')}</div>` : o.rodape && o.rodape.usa ? `<label>Altura do rodapé do móvel (cm)</label><input data-edi="rph" type="number" step="0.5" value="${o.rodape.h / 10}"><label>Recuo da tira da frente</label><div class="seg">${[[0, 'Rente'], [30, '3 cm'], [50, '5 cm']].map(([v, l]) => `<button data-ed="rprec" data-v="${v}" class="${o.rodape.recuo == v ? 'on' : ''}">${l}</button>`).join('')}</div>` : '')
+        + `<label>Rodapé da casa, na parede (deixe 0 se não tiver)</label><div class="row2"><div><label>Altura (cm)</label><input data-edi="rch" type="number" step="0.5" value="${o.rodCasa ? o.rodCasa.h / 10 : 0}"></div><div><label>Espessura (cm)</label><input data-edi="rce" type="number" step="0.1" value="${o.rodCasa ? o.rodCasa.e / 10 : 0}"></div></div>` },
+    { id: 'tamp', aj: 'Uma chapa por cima que esconde os parafusos e dá acabamento de mesa. Pode ficar justa ou sobrar 1 ou 2 cm nos lados e na frente.',  t: 'Tamponamento superior', v: o.tamp.usa ? `${o.tamp.esp} mm, ${o.tamp.sobra ? 'sobra de ' + o.tamp.sobra / 10 + ' cm nos lados e na frente' : 'justo'}` : 'Sem tamponamento', seg: [[true, 'Com tamponamento'], [false, 'Sem']], cur: o.tamp.usa, set: v => o.tamp.usa = v === 'true',
+      ed: o.tamp.usa ? `<label>Tamanho</label><div class="seg">${[[0, 'Justo'], [10, 'Sobra de 1 cm'], [20, 'Sobra de 2 cm']].map(([v, l]) => `<button data-ed="tsob" data-v="${v}" class="${o.tamp.sobra == v ? 'on' : ''}">${l}</button>`).join('')}</div><label>Espessura</label><div class="seg">${[15, 18, 25].map(v => `<button data-ed="tesp" data-v="${v}" class="${o.tamp.esp == v ? 'on' : ''}">${v} mm</button>`).join('')}</div>` : '', aberto: o.tamp.usa },
+    { id: 'tampoT', aj: 'Inteiro é o normal. Em balcão de pia, use travessas: duas tiras de 10 cm (frente e trás) que deixam espaço para a cuba e o encanamento.', t: 'Tampo da caixa', v: o.travessas ? 'Travessas (para pia)' : 'Inteiro', seg: [[false, 'Inteiro'], [true, 'Travessas (pia)']], cur: !!o.travessas, set: v => o.travessas = v === 'true' },
+    { id: 'frentes', aj: 'Sobrepostas ficam por fora e cobrem a caixa: mais fáceis de acertar. Embutidas ficam por dentro, rentes: mais bonitas, mas pedem a caixa bem no esquadro.',  t: 'Frentes das gavetas e portas', v: o.frentes === 'embutidas' ? 'Embutidas (por dentro, rente à caixa)' : 'Sobrepostas (por fora)', seg: [['sobrepostas', 'Sobrepostas (por fora)'], ['embutidas', 'Embutidas (rente)']], cur: o.frentes, set: v => o.frentes = v },
+    { id: 'cobre', aj: 'Metade da chapa é o normal num móvel sozinho. Em módulos encostados (guarda-roupa), a porta cobre a chapa toda e fica só uma fresta de 3 mm entre as portas de cima e de baixo: fica harmonioso.', t: 'Portas: quanto cobrem a caixa', v: o.portaCheia ? 'Chapa toda (módulos encostados)' : 'Metade da chapa', seg: [[false, 'Metade da chapa'], [true, 'Chapa toda']], cur: !!o.portaCheia, set: v => o.portaCheia = v === 'true', so: () => o.frentes !== 'embutidas' && p.andares.some(a => a.tipo === 'portas') },
+    { id: 'pux', aj: 'O perfil de alumínio fica no topo da frente e serve de puxador. Ele pede frente de 18 mm. Se comprar um perfil diferente do padrão, meça quanto ele sobe acima da chapa.',  t: 'Puxador', v: o.puxador.tipo === 'perfil' ? `Perfil de alumínio, ${o.puxador.h} mm acima da chapa (padrão 25 mm)` : o.puxador.tipo === 'botao' ? 'Botão ou alça' : 'Sem puxador', seg: [['perfil', 'Perfil de alumínio'], ['botao', 'Botão ou alça'], ['nenhum', 'Nenhum']], cur: o.puxador.tipo, set: v => o.puxador.tipo = v,
+      ed: o.puxador.tipo === 'perfil' ? `<p class="hint">Perfil para MDF 18 mm, encaixe por cima (tipo SP0046). As frentes passam a ser de 18 mm. Se comprar outro, meça quanto ele sobe acima da chapa.</p><label>Quanto o perfil sobe acima da chapa (mm)</label><input data-edi="perfh" type="number" value="${o.puxador.h}">` : '' },
+    { id: 'corr', aj: 'O trilho da gaveta. Com amortecedor, a gaveta fecha sozinha e devagar. O comprimento o app escolhe sozinho.',  t: 'Corrediça', v: `Telescópica${o.corredica.amort ? ' com amortecedor' : ''}, ${nf(o.corredica.folga)} mm por lado`, seg: [[true, 'Com amortecedor'], [false, 'Sem amortecedor']], cur: o.corredica.amort, set: v => o.corredica.amort = v === 'true',
+      ed: `<label>Folga por lado (mm), veja na embalagem</label><input data-edi="corrf" type="number" step="0.1" value="${o.corredica.folga}">` },
+    { id: 'fita', aj: 'A fita cobre as bordas que aparecem. Pergunte à loja a espessura: a de 1 mm é a mais comum em MDF 15 e 18 mm.',  t: 'Fita de borda', v: `${o.fitaLarg} × ${nf(o.fita)} mm`, seg: [[0.45, '0,45 mm'], [1, '1 mm'], [2, '2 mm']], cur: o.fita, set: v => o.fita = +v },
+    { id: 'grelha', aj: 'Grelha de alumínio no fundo, atrás do forno, para o ar quente sair. Use a medida de recorte da embalagem.',  t: 'Grelha de ventilação do forno', v: `Recorte de ${o.grelha.L} × ${o.grelha.A} mm`, ed: `<div class="row2"><div><label>Largura do recorte (mm)</label><input data-edi="grL" type="number" value="${o.grelha.L}"></div><div><label>Altura (mm)</label><input data-edi="grA" type="number" value="${o.grelha.A}"></div></div>`, so: () => p.andares.some(a => a.tipo === 'forno') },
+    { id: 'fix', aj: 'O app aumenta os parafusos sozinho quando o móvel tem rodízio ou forno. Mais parafusos = mais firme.',  t: 'Fixação', v: (o.reforco === 'auto' ? 'Parafusos (automático: ' + (r ? (r.fix.esp === 100 ? 'reforçada, a cada 10 cm' : 'padrão, a cada 15 cm') : '') + ')' : o.reforco === 'reforcada' ? 'Parafusos a cada 10 cm' : 'Parafusos a cada 15 cm') + (r && r.emb ? ' + cadeirinhas no fundo' : ''), seg: [['auto', 'Automático'], ['padrao', 'Padrão 15 cm'], ['reforcada', 'Reforçada 10 cm']], cur: o.reforco, set: v => o.reforco = v },
+  ].filter(x => !x.so || x.so());
+}
+function htmlOpcoes() {
+  $('#opcoes').innerHTML = OPCOES().map(x => `<div class="opt ${abertos.has(x.id) ? 'aberto' : ''}" data-op="${x.id}">
+    <div><b>${esc(x.t)}</b><div class="val">${esc(x.v)}</div></div><button class="lnk" data-tg="${x.id}">${abertos.has(x.id) ? 'Fechar' : 'Editar ?'}</button>
+    <div class="ed">${x.aj ? `<div class="ajuda">${esc(x.aj)}</div>` : ''}${x.seg ? `<div class="seg">${x.seg.map(([v, l]) => `<button data-sg="${x.id}" data-v="${v}" class="${String(x.cur !== undefined ? x.cur : x.v) === String(v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>` : ''}
+    ${x.seg2 ? `<label>Espessura</label><div class="seg">${x.seg2.map(([v, l]) => `<button data-sg2="${x.id}" data-v="${v}" class="${x.cur2 == v ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}${x.ed || ''}</div></div>`).join('');
+}
+
+// ---------- resultado ----------
+let portasAbertas = false, TESTE = null;
+document.addEventListener('click', e => { const b = e.target.closest('[data-vport]'); if (b) { portasAbertas = b.dataset.vport === '1'; render(); } });
+let drawMini = false; try { drawMini = localStorage.getItem('csm_drawmini') === '1'; } catch (e) { }
+function puxaDesenho(mini) { drawMini = mini; $('#draw').classList.toggle('mini', mini); const b = $('#draw .puxa'); if (b) b.textContent = mini ? '▼ Puxe para ver o desenho' : '▲ Puxe para recolher o desenho'; try { localStorage.setItem('csm_drawmini', mini ? '1' : '0'); } catch (e) { } }
+(function () {
+  let y0 = null, moveu = false;
+  document.addEventListener('touchstart', e => { if (e.target.closest('.puxa')) { y0 = e.touches[0].clientY; moveu = false; } }, { passive: true });
+  document.addEventListener('touchmove', e => { if (y0 !== null && Math.abs(e.touches[0].clientY - y0) > 15) moveu = true; }, { passive: true });
+  document.addEventListener('touchend', e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (moveu) { puxaDesenho(dy < 0); e.preventDefault(); } });
+  document.addEventListener('click', e => { if (e.target.closest('.puxa')) puxaDesenho(!drawMini); });
+})();
+function render() {
+  DESENHO.DES.abertas = !!portasAbertas;
+  const naParede = multi() && R && R.mods && ((p.parede && p.parede.L) || (p.pilha && p.pilha.pe));
+  $('#draw').innerHTML = (naParede ? `<p class="hint" style="margin:0 4px 4px"><b>Todo o conjunto na parede</b> (portas ${portasAbertas ? "abertas" : "fechadas"})</p>` + DESENHO.svg(DESENHO.vistas(R)) + `<p class="hint" style="margin:8px 4px 4px"><b>Módulo aberto: ${esc(p.modulos[p.mi || 0].nome || '')}</b></p>` : '') + DESENHO.svg(DESENHO.vistas(r)) + `<p class="hint" style="margin:6px 4px 0">Medidas em mm. Caixa ${nf(r.W)} × ${nf(r.H)} × ${nf(r.Dcx)} mm · peso estimado ${Math.round(r.total)} kg com a carga.${multi() ? ` Mostrando o módulo ${(p.mi || 0) + 1} de ${p.modulos.length}.` : ''}</p>`;
+  const temPorta = (R && R.portas && R.portas.length) || (r.portas && r.portas.length) || (R && R.altas && R.altas.length);
+  if (temPorta || DESENHO.DES.abertas) $('#draw').insertAdjacentHTML('afterbegin', `<div class="vbar"><button class="chip ${DESENHO.DES.abertas ? '' : 'on'}" data-vport="0">Portas fechadas</button><button class="chip ${DESENHO.DES.abertas ? 'on' : ''}" data-vport="1">Portas abertas (ver por dentro)</button></div>`);
+  $('#draw').insertAdjacentHTML('beforeend', '<div class="puxa" role="button" aria-label="Recolher ou abrir o desenho"></div>'); puxaDesenho(drawMini);
+  let h = '';
+  if (mudou.length) h += `<div class="al mud"><b>O que mudou</b><ul style="margin:4px 0 0;padding-left:20px">${mudou.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
+  r.alertas.forEach(a => h += `<div class="al erro">${esc(a.txt)}${a.fix ? ` <button class="lnk" data-fix="${a.id}" data-ai="${a.andar === undefined ? '' : a.andar}" data-col="${a.col === undefined || a.col === true ? '' : a.col}" data-colrep="${a.col === true ? 1 : ''}">Corrigir para mim: ${esc(a.fix)}</button>` : ''}</div>`);
+  if (multi()) R.mods.forEach(m => { if (m.mod.k !== (p.mi || 0) && m.alertas.length) h += `<div class="al erro">${esc(m.mod.nome)}: ${m.alertas.length} problema${m.alertas.length > 1 ? 's' : ''} para corrigir. <button class="lnk" data-abremod="${m.mod.k}">Abrir esse módulo</button></div>`; });
+  r.avisos.forEach(a => h += `<div class="al aviso">${esc(a)}</div>`);
+  if (!r.alertas.length) h += `<div class="al ok">As contas fecham${TESTE ? ` e o teste automático conferiu ${TESTE.total} itens (encaixe, medidas e fita)` : ''}. Pode gerar os PDFs.</div>`;
+  $('#alertas').innerHTML = h;
+  document.querySelectorAll('#docs button').forEach(b => b.disabled = R.alertas.length > 0);
+  $('#docCod').textContent = R.alertas.length ? 'Corrija os avisos em vermelho para liberar os documentos.' : `Código ${PDFS.codigo(p)} · os 3 documentos saem com o mesmo código, para não misturar versões. Montagem: ${TEXTOS.esforco(R).txt}.`;
+  if (CLIENTE) htmlCliente();
+  $('#bDesfazer').disabled = $('#bDesfazer2').disabled = !pilha.length;
+  renderTab();
+  document.body.classList.toggle('travado', TRAVA.includes(p.status));
+  $('#lockTxt').textContent = `Este projeto está "${p.status}" na versão v${p.versao}. Para mudar alguma medida, crie a versão v${p.versao + 1}: os PDFs saem com a versão nova.`;
+}
+// desenho de uma chapa do plano de corte (peças coloridas com o Nº)
+function corPeca(id) { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${(h * 47) % 360},60%,82%)`; }
+function svgChapa(c, veio) {
+  const L = MOVEL.CHAPA.L, C = c.meia ? MOVEL.CHAPA.C : MOVEL.CHAPA.C, W = c.meia ? L / 2 : L;
+  let g = `<rect x="0" y="0" width="${W}" height="${C}" fill="#e3e5e8" stroke="#555" stroke-width="6"/>`;
+  c.pecas.forEach(q => { const fs = Math.max(40, Math.min(110, Math.min(q.w, q.h) / 3.2));
+    g += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="${corPeca(q.id)}" stroke="#333" stroke-width="4"/>`;
+    if (Math.min(q.w, q.h) > 90) g += `<text x="${q.x + q.w / 2}" y="${q.y + q.h / 2}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-weight="bold">${q.id}</text>` + (Math.min(q.w, q.h) > 260 ? `<text x="${q.x + q.w / 2}" y="${q.y + q.h / 2 + fs * 1.05}" font-size="${fs * 0.65}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif">${nf(q.w)} × ${nf(q.h)}</text>` : ''); });
+  if (veio) g += `<g stroke="#8a5a2b" stroke-width="10" fill="#8a5a2b"><line x1="${W - 520}" y1="${C - 70}" x2="${W - 120}" y2="${C - 70}"/><path d="M${W - 120} ${C - 110} L${W - 50} ${C - 70} L${W - 120} ${C - 30}Z"/></g><text x="${W - 560}" y="${C - 70}" font-size="70" text-anchor="end" dominant-baseline="middle" fill="#8a5a2b" font-family="sans-serif">veio</text>`;
+  return `<svg viewBox="-10 -10 ${W + 20} ${C + 20}" style="width:100%;max-width:${c.meia ? 360 : 700}px;height:auto;display:block;background:#fff">${g}</svg>`;
+}
+function renderTab() {
+  let h = '';
+  if (aba === 'pecas') h = `<table class="stack"><thead><tr><th>Nº</th><th>Peça</th><th>Medida final</th><th>Corte</th><th>Esp.</th><th>Qtd</th><th>Fita</th></tr></thead><tbody>${r.pecas.map(x => `<tr><td>${x.id}</td><td>${esc(x.nome)}${x.veio ? '<br><small>veio no lado maior</small>' : ''}</td><td>${nf(x.L)} × ${nf(x.C)} mm<br><small>${nf(x.L / 10)} × ${nf(x.C / 10)} cm</small></td><td>${nf(x.cL)} × ${nf(x.cC)} mm<br><small>${nf(x.cL / 10)} × ${nf(x.cC / 10)} cm</small></td><td>${x.esp}</td><td>${x.qtd}</td><td>${x.fitaTxt}</td></tr>`).join('')}</tbody></table><p class="hint">Lado maior × lado menor, em mm (embaixo, em cm). Fita: + = um lado maior fitado, − = um lado menor. Corte = medida final menos a fita. Use só uma das duas colunas.</p>`;
+  else if (aba === 'fita') {
+    let tot = 0; h = '<table><thead><tr><th>Fita</th><th>Peças de</th><th>Metros</th><th>Rolos</th></tr></thead><tbody>';
+    Object.keys(r.fita).forEach(l => { let ml = 0; const es = Object.keys(r.fita[l]); es.forEach((e, k) => { ml += r.fita[l][e]; tot += r.fita[l][e]; h += `<tr><td>${esc(p.opt.cor)} ${l} × ${nf(p.opt.fita)} mm</td><td>${e} mm</td><td>${nf(r.fita[l][e] / 1000)} m</td><td>${k === es.length - 1 ? MOVEL.rolosFita(ml).txt : ''}</td></tr>`; }); });
+    h += `<tr><td colspan="2"><b>Total (com 5 cm de sobra por borda)</b></td><td><b>${nf(tot / 1000)} m</b></td><td></td></tr></tbody></table><p class="hint">Rolos de 20 m e de 50 m, os mais vendidos. Muitas lojas vendem a fita por metro: aí compre só os metros.</p><h3 style="font-size:16px">Plano de corte (estimativa, chapa 2750 × 1850 mm)</h3>`;
+    if (r.chapas.veio) h += '<p class="hint">Veio respeitado: nenhuma peça foi girada. A seta mostra o sentido do veio da chapa.</p>';
+    r.chapas.forEach(e => e.chapas.forEach((c, i) => { h += `<p style="margin:10px 0 4px"><b>MDF ${e.esp} mm, ${c.meia ? 'meia chapa' : 'chapa ' + (i + 1)}</b> · aproveitamento de ${c.aprov}%</p>` + svgChapa(c, r.chapas.veio); }));
+    h += '<p class="hint">Cada cor é uma peça (Nº da tabela de peças). Cinza = sobra. A loja faz o plano de corte final no programa dela.</p>';
+  } else if (aba === 'ferr') h = `<table><thead><tr><th>Item</th><th>Qtd</th><th>Detalhe</th></tr></thead><tbody>${r.ferragens.map(f => `<tr><td>${esc(f.item)}</td><td>${f.qtd} ${esc(f.un)}</td><td>${esc(f.esp)}</td></tr>`).join('')}</tbody></table><p class="hint">Já com cerca de 10% de reserva.</p>`;
+  else {
+    const V = TESTE || { total: 0, falhas: [], itens: [] };
+    const cab = `<div class="al ${V.falhas.length ? 'erro' : 'ok'}"><b>Teste automático de encaixe e fita:</b> ${V.falhas.length ? V.falhas.length + ' problema(s) em ' + V.total + ' verificações. Não mande cortar.' : 'todas as ' + V.total + ' verificações passaram.'}<details><summary>Ver cada verificação</summary><ul style="margin:4px 0 0;padding-left:18px;font-size:13px">${V.itens.map(x => `<li>${x.ok ? '✔' : '✘'} ${esc(x.txt)}</li>`).join('')}</ul></details></div>`;
+    const altC = k => { const np = k.andares.length - 1, soma = k.andares.reduce((s, a) => s + a.hh, 0) + np * r.t + 2 * r.t; return `<tr><td>Altura${r.nCol > 1 ? ' (coluna ' + (k.c + 1) + ')' : ''}</td><td>${r.hRod ? 'rodízio ' + r.hRod + ' + ' : ''}base ${r.t} + ${k.andares.map(a => nf(a.hh)).join(' + ')}${np ? ' + prateleiras ' + np + ' × ' + r.t : ''} + tampo ${r.t}${r.tE ? ' + tamponamento ' + r.tE : ''} = <b>${nf(r.hRod + soma + r.tE)} mm</b></td></tr>`; };
+    h = cab + `<table><tbody>
+    ${r.colunas.map(altC).join('')}
+    <tr><td>Largura</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}lateral ${r.t} + ${r.nCol > 1 ? r.colunas.map(k => 'coluna ' + nf(k.w)).join(' + divisória ' + r.t + ' + ') : 'vão ' + nf(r.Wi)} + lateral ${r.t}${r.sob ? ' + sobra ' + r.sob : ''} = <b>${nf(r.Wi + 2 * r.t + 2 * r.sob)} mm</b></td></tr>
+    <tr><td>Profundidade</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}caixa ${nf(r.Dcx)}${r.emb ? '' : ' + fundo ' + r.tf} = <b>${nf(r.Dcx + r.sob + (r.emb ? 0 : r.tf))} mm</b></td></tr>
+    ${r.gavs.map((d, k) => `<tr><td>Gaveta ${k + 1}</td><td>vão ${nf(d.abre)} × ${nf(d.hr)} → frente ${d.fw} × ${nf(d.fh)}${d.perf ? ' + perfil ' + d.perf : ''}; corrediça ${d.cor} mm; caixa ${d.bw} × ${nf(d.bh)} × ${d.cor} mm</td></tr>`).join('')}
+    ${(r.portas || []).map((d, k) => `<tr><td>Porta ${k + 1}</td><td>${d.w} × ${nf(d.hTot)} mm${d.perf ? ' (chapa ' + nf(d.h) + ' + perfil ' + d.perf + ')' : ''}; dobradiça ${d.dob} no lado ${d.lado === 'esq' ? 'esquerdo' : 'direito'}, ${d.nd} unidades a ${d.dy.map(nf).join(', ')} mm de baixo da porta</td></tr>`).join('')}
+    ${(r.pints || []).map(x => `<tr><td>Prateleiras internas</td><td>${x.ys.length} × ${nf(x.larg)} × ${nf(x.prof)} mm, ${x.fixa ? 'fixas' : 'reguláveis'}, a ${x.ys.map(nf).join(', ')} mm do chão da caixa (vão de ${nf(x.vao)} mm)</td></tr>`).join('')}
+    ${(r.cabs || []).map(c => `<tr><td>Cabideiro</td><td>tubo de ${c.comp} mm, centro a ${nf(c.andar.y1 - c.y)} mm abaixo do teto do vão</td></tr>`).join('')}
+    <tr><td>Parafusos 4,0 × 40</td><td>${r.fix.nLatBase} base + ${r.fix.nLatPrat} prateleiras + ${r.fix.nTampo} tampo + ${r.fix.nDivP} divisórias + ${r.fix.nDcolP ? r.fix.nDcolP + ' divisórias entre colunas + ' : ''}${r.fix.nGavP} gavetas = <b>${r.fix.p40}</b> (compra ${MOVEL.compra(r.fix.p40)})</td></tr>
+    <tr><td>Peso</td><td>MDF ${nf(r.kg)} kg + carga = ${nf(r.total)} kg${r.p.opt.rodizio.usa ? ' → ' + nf(r.total / 3) + ' kg por rodízio (conta com 3 apoiando)' : ''}</td></tr></tbody></table>`;
+  }
+  $('#tab').innerHTML = h;
+}
+
+function atualizar(houveMudanca) {
+  MOVEL.ajustarPilha(p);
+  if (multi()) { const pl = p.pilha, mm = p.modulos[p.mi || 0]; if (pl && pl.alta && (MOVEL.emTorres(p) ? mm.nivel < pl.alta : (p.mi || 0) < pl.alta && p.modulos.length > pl.alta)) p.opt.semPorta = true; else delete p.opt.semPorta; } else if (p.opt) delete p.opt.semPorta;
+  const auto = travaMedidas(); $('#L').value = p.L / 10; $('#A').value = p.A / 10;
+  ['L', 'A'].forEach(k => { $('#' + k).disabled = !!auto[k]; $('#' + k).title = auto[k] || ''; });
+  const novo = MOVEL.calcular(p);
+  if (houveMudanca && anterior) { const d = MOVEL.diferencas(anterior, novo); if (d.length) mudou = d; }
+  anterior = r = novo;
+  guardarMod(); R = multi() ? MOVEL.calcProjeto(p) : r;
+  TESTE = R.alertas.length ? null : MOVEL.verificar(R);
+  if (TESTE && TESTE.falhas.length) TESTE.falhas.slice(0, 3).forEach(f => R.alertas.push({ tipo: 'erro', id: 'teste', txt: 'Teste automático: ' + f.txt + '. Revise as medidas antes de gerar os PDFs.', fix: null }));
+  htmlAndares(); htmlOpcoes(); render(); salvar();
+}
+
+// medidas que o app calcula sozinho (largura pela parede, altura do maleiro pelo pé-direito)
+function travaMedidas() {
+  const t = {}; if (!multi()) return t;
+  if (p.parede && p.parede.L) t.L = 'A largura vem da parede. Mude em "Parede e teto".';
+  if (p.pilha && p.pilha.pe && (p.pilha.ajusta || 0) === (MOVEL.emTorres(p) ? p.modulos[p.mi || 0].nivel : (p.mi || 0))) t.A = 'Este módulo fecha a altura até o teto. Mude o pé-direito em "Parede e teto".';
+  return t;
+}
+
+// ---------- eventos ----------
+$('#form').addEventListener('input', e => {
+  const i = e.target;
+  if (i.id === 'nome') { p.nome = i.value; salvar(); return; }
+  if (i.dataset.c) { const [a, b] = i.dataset.c.split('.'); p[a][b] = i.value; salvar(); if (a === 'prof') try { localStorage.setItem('csm_prof_v1', JSON.stringify(p.prof)); } catch (e) { } return; }
+});
+$('#form').addEventListener('change', e => {
+  const i = e.target, v = parseFloat(String(i.value).replace(',', '.'));
+  if (i.dataset.modnome !== undefined) { p.modulos[p.mi || 0].nome = i.value || 'Módulo ' + ((p.mi || 0) + 1); atualizar(false); return; }
+  if (i.dataset.aereo) { mudar(() => aereoTodos(i.checked)); toast(i.checked ? 'Agora é aéreo: fundo de 15 mm, sem rodapé, preso na parede.' : 'Agora o móvel fica no chão. Escolha a base em Base do móvel.'); return; }
+  if (i.dataset.uso) {
+    const v = i.value; if (v === 'outro') return;
+    mudar(() => {
+      const a = p.andares[0] && p.andares[0].tipo === 'portas' ? p.andares[0] : (p.andares = [{ tipo: 'portas', np: 0, h: 0 }])[0];
+      p.andares = [a]; delete a.gi; delete a.cab; delete a.pint; delete a.pfix;
+      let nome = 'Vazio';
+      if (v[0] === 'g') { a.gi = +v.slice(1); nome = 'Gaveteiro'; }
+      else if (v.startsWith('cab')) { a.cab = true; if (+v.slice(3)) a.pint = +v.slice(3); nome = 'Cabideiro'; }
+      else if (v[0] === 'p') { a.pint = +v.slice(1); nome = 'Prateleiras'; }
+      const mm = p.modulos[p.mi || 0]; if (!mm.nome || /^(Gaveteiro|Cabideiro|Prateleiras|Vazio|Maleiro)$/.test(mm.nome)) mm.nome = mm.nivel === p.modulos.reduce((s, x) => Math.max(s, x.nivel), 0) && nome !== 'Gaveteiro' ? (nome === 'Vazio' ? 'Maleiro' : 'Maleiro com ' + nome.toLowerCase()) : nome;
+    });
+    return;
+  }
+  if (i.dataset.divn) { const n = +i.value; if (n > 1) { mudar(() => MOVEL.dividir(p, n)); preencher(); toast(`Pronto: ${n} módulos. Toque em cada um para ver e ajustar.`); } return; }
+  if (i.dataset.pw) {
+    const k = i.dataset.pw, mm = v > 0 ? Math.round(v * 10) : 0;
+    mudar(() => {
+      p.parede = p.parede || { L: 0, folga: 20, n: 0, larg: 0 }; p.pilha = p.pilha || { pe: 0, folga: 10, tira: false, ajusta: p.modulos.length - 1 };
+      if (k === 'L' || k === 'larg') p.parede[k] = mm; else if (k === 'folga') p.parede.folga = v >= 0 ? Math.round(v * 10) : 0;
+      else if (k === 'n') p.parede.n = +i.value;
+      else if (k === 'pe') p.pilha.pe = mm; else if (k === 'pfolga') p.pilha.folga = v >= 0 ? Math.round(v * 10) : 0;
+      else if (k === 'tira') p.pilha.tira = i.value === '1'; else if (k === 'alta') p.pilha.alta = +i.value; else if (k === 'ajusta') p.pilha.ajusta = +i.value;
+    });
+    return;
+  }
+  if (i.dataset.modqtd !== undefined) { mudar(() => p.modulos[p.mi || 0].qtd = +i.value); return; }
+  if (['L', 'A', 'P'].includes(i.id)) { if (v > 0) mudar(() => p[i.id] = Math.round(v * 10)); return; }
+  if (i.id === 'ambiente') { p.ambiente = i.value; salvar(); return; }
+  if (i.id === 'status') {
+    p.status = i.value; if (TRAVA.includes(p.status)) { p.historico = p.historico || []; p.historico.push({ v: p.versao, status: p.status, quando: Date.now() }); }
+    atualizar(false); return;
+  }
+  if (i.dataset.coln) {
+    const n = +i.value, old = (p.colL && p.colL.length) || 1;
+    mudar(() => {
+      if (n === 1) { p.andares = p.andares.filter(a => !a.col); p.andares.forEach(a => delete a.col); delete p.colL; return; }
+      const ant = p.colL || []; p.colL = Array.from({ length: n }, (_, c) => c < n - 1 ? (ant[c] || 0) : 0);
+      p.andares = p.andares.filter(a => (a.col || 0) < n);
+      for (let c = old; c < n; c++) p.andares.push(c === 1 ? { tipo: 'gavetas', n: 1, lin: 2, h: 0, col: c } : { tipo: 'vao', h: 0, col: c });
+    });
+    if (n < old) toast('Colunas removidas. Se foi sem querer, use Desfazer.');
+    return;
+  }
+  if (i.dataset.colw !== undefined) { mudar(() => p.colL[+i.dataset.colw] = v > 0 ? Math.round(v * 10) : 0); return; }
+  if (i.dataset.a !== undefined) {
+    const a = p.andares[+i.dataset.a], k = i.dataset.k;
+    mudar(() => {
+      if (k === 'tipo') { const t = i.value, col = a.col; p.andares[+i.dataset.a] = t === 'forno' ? { tipo: 'forno', fL: 580, fA: 370, fP: 480, folga: 100, peso: 10 } : t === 'gavetas' ? { tipo: 'gavetas', n: 0, lin: 1, h: 0 } : t === 'portas' ? { tipo: 'portas', np: 0, pint: 1, h: 0 } : { tipo: 'vao', h: 0 }; if (col) p.andares[+i.dataset.a].col = col; }
+      else if (k === 'n') { a.n = +i.value; a.larg = []; }
+      else if (k === 'lin') { a.lin = +i.value; a.alt = []; }
+      else if (k === 'largOn') { a.largOn = i.value === '1'; a.larg = []; }
+      else if (k === 'altOn') { a.altOn = i.value === '1'; a.alt = []; }
+      else if (k === 'larg' || k === 'alt') { a[k] = a[k] || []; a[k][+i.dataset.ix] = v > 0 ? Math.round(v * 10) : 0; }
+      else if (k === 'hcm') a.h = v > 0 ? Math.round(v * 10) : 0;
+      else if (k === 'ghcm') a.gh = v > 0 ? Math.round(v * 10) : 0;
+      else if (k === 'peso') a.peso = v || 0;
+      else if (k === 'np' || k === 'pint' || k === 'gi' || k === 'grec') { a[k] = +i.value; if (k === 'np' && a.np !== 1) delete a.lado; }
+      else if (k === 'pfix' || k === 'cab' || k === 'gtira') a[k] = i.value === '1';
+      else if (k === 'lado') a.lado = i.value;
+      else if (k.endsWith('cm') && v > 0) a[k.slice(0, -2)] = Math.round(v * 10);
+    });
+    return;
+  }
+  if (i.dataset.edi) {
+    const o = p.opt;
+    mudar(() => ({ rph: () => { if (v > 0) o.rodape.h = Math.round(v * 10); }, rch: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.h = v > 0 ? Math.round(v * 10) : 0; }, rce: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.e = v > 0 ? Math.round(v * 10) : 0; }, rodh: () => o.rodizio.h = v, perfh: () => o.puxador.h = v, corrf: () => o.corredica.folga = v, grL: () => o.grelha.L = v, grA: () => o.grelha.A = v })[i.dataset.edi]());
+  }
+});
+$('#form').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset, o = p.opt;
+  if (d.tg) { abertos.has(d.tg) ? abertos.delete(d.tg) : abertos.add(d.tg); htmlOpcoes(); return; }
+  if (d.sg) { const x = OPCOES().find(x => x.id === d.sg); abertos.add(d.sg); mudar(() => x.set(d.v)); return; }
+  if (d.sg2) { const x = OPCOES().find(x => x.id === d.sg2); mudar(() => x.set2(d.v)); return; }
+  if (d.ed) { mudar(() => ({ rodh: () => { o.rodizio.h = +d.v; o.rodizio.roda = { 55: 40, 70: 50, 100: 75 }[d.v] || o.rodizio.roda; }, rodcap: () => o.rodizio.cap = +d.v, rprec: () => o.rodape.recuo = +d.v, tsob: () => o.tamp.sobra = +d.v, tesp: () => o.tamp.esp = +d.v })[d.ed]()); return; }
+  const colDe = i => p.andares[i].col || 0;
+  if (d.rm !== undefined) { const c = colDe(+d.rm); if (p.andares.filter(a => (a.col || 0) === c).length > 1) mudar(() => p.andares.splice(+d.rm, 1)); else toast('Cada coluna precisa de pelo menos um andar.'); return; }
+  if (d.mv !== undefined) { const i = +d.mv, c = colDe(i), idx = p.andares.map((a, k) => k).filter(k => colDe(k) === c), pos = idx.indexOf(i), j = idx[pos + (+d.d)]; if (j !== undefined) mudar(() => { const t = p.andares[i]; p.andares[i] = p.andares[j]; p.andares[j] = t; }); return; }
+  if (d.addc !== undefined) { mudar(() => p.andares.push({ tipo: 'vao', h: 0, col: +d.addc })); return; }
+});
+$('#form').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.modk !== undefined) { e.stopPropagation(); guardarMod(); carregarMod(+d.modk); anterior = null; mudou = []; preencher(); atualizar(false); return; }
+  if (d.modadd) { mudar(() => { guardarMod(); if (!p.modulos || p.modulos.length < 1) { p.modulos = [{ nome: 'Módulo 1', qtd: 1 }]; p.mi = 0; guardarMod(); } const novoM = JSON.parse(JSON.stringify(p.modulos[p.mi || 0])); novoM.nome = 'Módulo ' + (p.modulos.length + 1); novoM.qtd = 1; p.modulos.push(novoM); carregarMod(p.modulos.length - 1); }); mudou = []; preencher(); render(); toast('Módulo novo criado (cópia do atual). Agora ajuste as medidas dele.'); return; }
+  if (d.moddup) { mudar(() => { guardarMod(); const c = JSON.parse(JSON.stringify(p.modulos[p.mi || 0])); c.nome = (c.nome || 'Módulo') + ' (cópia)'; p.modulos.push(c); carregarMod(p.modulos.length - 1); }); mudou = []; preencher(); render(); return; }
+  if (d.modcopy) { mudar(() => { guardarMod(); const mm = p.modulos[p.mi || 0]; p.modulos.forEach(x => { if (x !== mm && x.nivel === mm.nivel) { x.andares = JSON.parse(JSON.stringify(mm.andares)); x.nome = mm.nome; } }); }); toast('Copiado para as outras portas deste andar.'); return; }
+  if (d.pwon) { mudar(() => { p.parede = { L: 0, folga: 20, n: 0, larg: 0 }; p.pilha = { pe: 0, folga: 10, tira: false, ajusta: p.modulos.length - 1 }; }); toast('Agora informe a largura da parede e o pé-direito.'); return; }
+  if (d.pwoff) { mudar(() => { delete p.parede; delete p.pilha; }); return; }
+  if (d.modrm) { if (!confirm('Remover este módulo do projeto?')) return; mudar(() => { p.modulos.splice(p.mi || 0, 1); carregarMod(0); if (p.modulos.length < 2) { delete p.modulos; delete p.mi; } }); mudou = []; preencher(); render(); toast('Módulo removido. Se foi sem querer, use Desfazer.'); return; }
+}, true);
+$('#alertas').addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.abremod; if (k === undefined) return; guardarMod(); carregarMod(+k); anterior = null; mudou = []; preencher(); atualizar(false); window.scrollTo(0, 0); });
+$('#addAndar').onclick = () => mudar(() => p.andares.push({ tipo: 'vao', h: 0 }));
+$('#alertas').addEventListener('click', e => {
+  const id = e.target.dataset && e.target.dataset.fix; if (!id) return;
+  const ai = e.target.dataset.ai === '' ? -1 : +e.target.dataset.ai, ga = p.andares[ai];
+  const maxN = t => { const m = r.alertas.find(x => x.id === t && x.andar === ai); return m ? +m.fix.match(/\d+/)[0] : 1; };
+  const o = p.opt, f = r.forno;
+  mudar(() => ({
+    cols: () => { ga.n = maxN('cols'); ga.larg = []; },
+    lins: () => { ga.lin = maxN('lins'); ga.alt = []; },
+    estreita: () => { ga.larg = []; ga.largOn = false; },
+    baixa: () => { ga.alt = []; ga.altOn = false; },
+    colEstreita: () => { p.colL = p.colL.map(() => 0); },
+    portaLarga: () => { const c = ga.col || 0; if (!p.colL) { p.colL = [0, 0]; p.andares = p.andares.concat(p.andares.map(a => Object.assign(JSON.parse(JSON.stringify(a)), { col: 1 }))); } else { p.colL.splice(c + 1, 0, 0); p.colL[c] = 0; p.andares.forEach(a => { if ((a.col || 0) > c) a.col = (a.col || 0) + 1; }); p.andares = p.andares.concat(p.andares.filter(a => (a.col || 0) === c).map(a => Object.assign(JSON.parse(JSON.stringify(a)), { col: c + 1 }))); } },
+    portaEstreita: () => { ga.np = 1; },
+    pint: () => { ga.pint = maxN('pint'); },
+    gh: () => { ga.gh = 0; },
+    rep: () => e.target.dataset.colrep ? (p.colL[p.colL.length - 1] = 0) : p.andares.forEach(x => { if (x.larg && x.larg.length) x.larg[x.larg.length - 1] = 0; if (x.alt && x.alt.length) x.alt[x.alt.length - 1] = 0; if (x.larg) x.larg.length = Math.min(x.larg.length, 8); }),
+    soma: () => { const c = +(e.target.dataset.col || 0), l = p.andares.filter(a => (a.col || 0) === c); l[0].h = 0; if (l[0].tipo === 'forno') { const g = l.find(a => a.tipo !== 'forno'); if (g) g.h = 0; } },
+    fornoL: () => { if (r.nCol > 1) { p.colL = p.colL.map(() => 0); p.colL[f.col] = f.fL + 2 * f.folga; const outras = r.colunas.filter(k => k.c !== f.col).length; const falta = f.fL + 2 * f.folga + outras * 250 + (r.nCol - 1) * o.t - r.Wi; if (falta > 0) p.L += Math.ceil(falta / 10) * 10; } else p.L = f.fL + 2 * f.folga + 2 * o.t + 2 * (o.tamp.usa ? o.tamp.sobra : 0); },
+    fornoP: () => p.P = f.fP + f.folga + o.fundo.esp + (o.tamp.usa ? o.tamp.sobra : 0),
+    rod: () => o.rodizio.cap = 60,
+    fundoAereo: () => o.fundo = { tipo: 'embutido', esp: 15 },
+    rodapeBaixo: () => o.rodape.h = (o.rodCasa.h || 0) + 10,
+    baixo: () => p.A += 100
+  })[id]());
+  preencher();
+});
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; aba = b.dataset.t; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); renderTab(); });
+$('#bDestravar').onclick = () => { p.versao += 1; p.status = 'orçamento'; preencher(); atualizar(false); toast(`Versão v${p.versao} criada. Agora você pode editar.`); };
+const arq = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+// ---------- documentos: baixar e enviar ----------
+const DOCS = { loja: ['1-pedido-loja', 'Pedido para a loja'], pedido: ['2-pedido-completo-construtor', 'Pedido completo (construtor)'], manual: ['3-manual-montagem', 'Manual de montagem'], contrato: ['5-contrato-recibo', 'Contrato e recibo'] };
+function marcarOrcamento() { if (p.status === 'rascunho') { p.status = 'orçamento'; preencher(); atualizar(false); } }
+function gerar(tipo) { const doc = PDFS[tipo](R); return { doc, nome: `${DOCS[tipo][0]}-${arq(p.nome)}-v${p.versao}.pdf` }; }
+function baixar(tipos) { marcarOrcamento(); tipos.forEach((t, i) => setTimeout(() => seguro(() => { const g = gerar(t); g.doc.save(g.nome); }), i * 700)); toast(tipos.length > 1 ? 'Baixando os 3 documentos...' : 'Baixando o PDF...'); }
+async function enviar(tipos) {
+  marcarOrcamento();
+  let arqs;
+  try { arqs = tipos.map(t => { const g = gerar(t); return new File([g.doc.output('blob')], g.nome, { type: 'application/pdf' }); }); }
+  catch (e) { seguro(() => { throw e; }); return; }
+  const cod = PDFS.codigo(p);
+  const txt = tipos.length === 1 && tipos[0] === 'loja'
+    ? `Olá! Segue o pedido de orçamento do móvel "${p.nome}" (código ${cod}). Peço o orçamento do corte, da fita e das ferragens. Obrigado!`
+    : `Documentos do móvel "${p.nome}" (código ${cod}), feitos no app Construa seu Móvel em MDF.`;
+  if (navigator.canShare && navigator.canShare({ files: arqs })) {
+    try { await navigator.share({ files: arqs, title: p.nome, text: txt }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  arqs.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); }, i * 600));
+  dialogo(`<h3 style="margin-top:0">${arqs.length > 1 ? 'Os PDFs foram baixados' : 'O PDF foi baixado'}</h3>
+    <p>Este aparelho não anexa o arquivo sozinho. Faça assim:</p>
+    <ol><li>Abra o WhatsApp ou o e-mail pelo botão abaixo. A mensagem já vai escrita.</li><li>Toque no clipe (anexar) e escolha ${arqs.length > 1 ? 'os arquivos' : 'o arquivo'} <b>${arqs.map(f => esc(f.name)).join(', ')}</b>, que está na pasta Downloads.</li><li>Envie.</li></ol>
+    <div class="acts"><a class="btn pri" style="text-decoration:none;background:#1e7b3c;color:#fff" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Abrir o WhatsApp</a>
+    <a class="btn" style="text-decoration:none" href="mailto:?subject=${encodeURIComponent(p.nome + ' · ' + cod)}&body=${encodeURIComponent(txt)}">Abrir o e-mail</a></div>`);
+}
+$('#docs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const all = ['loja', 'pedido', 'manual'];
+  if (b.dataset.env) enviar(b.dataset.env === 'todos' ? all : [b.dataset.env]);
+  if (b.dataset.bx) baixar(b.dataset.bx === 'todos' ? all : [b.dataset.bx]);
+  if (b.dataset.ct) formContrato();
+});
+function formContrato() {
+  const k = p.contrato || {}, f = (id, l, ph, t) => `<div><label>${l}</label><input data-ctf="${id}" ${t ? 'inputmode="' + t + '"' : ''} placeholder="${ph || ''}" value="${esc(k[id] || '')}"></div>`;
+  dialogo(`<h3 style="margin-top:0">Contrato e recibo</h3><p class="hint">Preencha o que já souber. O que ficar vazio sai com uma linha para escrever à mão. Nome, WhatsApp e cidade vêm de "Profissional e cliente". Os valores são seus: o app não sugere preço.</p>
+    <div class="row2">${f('valor', 'Valor total (R$)', '0,00', 'decimal')}${f('entrada', 'Entrada (R$)', '0,00', 'decimal')}${f('resto', 'Restante (R$)', '0,00', 'decimal')}${f('prazo', 'Prazo (dias úteis)', '30', 'numeric')}</div>
+    ${f('pagamento', 'Forma de pagamento', 'Pix, cartão, dinheiro...')}
+    <div class="row2">${f('docProf', 'CPF ou CNPJ do profissional', '')}${f('docCli', 'CPF ou CNPJ do cliente', '')}</div>
+    ${f('endereco', 'Endereço de entrega', 'Rua, número, bairro')}
+    <div class="row2">${f('garantia', 'Garantia (dias)', '90', 'numeric')}<div><label>Instalação</label><select data-ctf="instala"><option value="">Só entrega</option><option value="1" ${k.instala ? 'selected' : ''}>Com instalação</option></select></div></div>
+    ${f('obs', 'Observações (opcional)', '')}
+    <div class="acts"><button class="pri" data-ctgo="env">Enviar PDF</button><button data-ctgo="bx">Baixar PDF</button></div>`);
+}
+document.addEventListener('input', e => { const i = e.target.closest('[data-ctf]'); if (!i) return; p.contrato = p.contrato || {}; let v = i.value; if (i.dataset.ctf === 'instala') v = !!v; if (i.dataset.ctf === 'garantia') v = Math.max(90, parseInt(v) || 90); p.contrato[i.dataset.ctf] = v; if (['valor', 'entrada'].includes(i.dataset.ctf)) { const num = x => parseFloat(String(x || '').replace(/\./g, '').replace(',', '.')); const t = num(p.contrato.valor), en = num(p.contrato.entrada); if (t > 0 && en >= 0 && en <= t) { p.contrato.resto = (t - en).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); const r2 = document.querySelector('[data-ctf=resto]'); if (r2) r2.value = p.contrato.resto; } } salvar(); });
+document.addEventListener('change', e => { const i = e.target.closest('select[data-ctf]'); if (i) { p.contrato = p.contrato || {}; p.contrato.instala = !!i.value; salvar(); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-ctgo]'); if (!b) return; $('#dlg').close(); if (b.dataset.ctgo === 'env') enviar(['contrato']); else baixar(['contrato']); });
+$('#bIrDocs').onclick = () => $('#docs').scrollIntoView({ behavior: 'smooth' });
+function seguro(fn) { try { fn(); } catch (e) { console.error(e); dialogo('<h3>Não foi possível gerar o PDF</h3><p>Tente de novo. Se continuar, avise quem te passou o app e informe este erro:</p><pre style="white-space:pre-wrap">' + esc(e.message) + '</pre>'); } }
+$('#bIA').onclick = async () => {
+  const t = TEXTOS.textoIA(r);
+  try { await navigator.clipboard.writeText(t); toast('Texto copiado. Agora abra o ChatGPT, anexe a imagem e cole.'); }
+  catch (e) { dialogo('<h3>Texto para a IA</h3><p class="hint">Selecione e copie:</p><textarea style="width:100%;height:260px;font:14px Inter">' + esc(t) + '</textarea>'); }
+};
+$('#bRef').onclick = () => {
+  const v = DESENHO.vistas(r); v.items = v.items.filter(i => i.k !== 'd'); const fr = { w: p.L + 40, h: v.h, x0: -40, y0: -20, items: v.items.filter(i => (i.x === undefined || i.x < p.L + 30) && (i.x1 === undefined || i.x1 < p.L + 30) && i.k !== 't') };
+  const s = DESENHO.svg(fr), img = new Image(), url = URL.createObjectURL(new Blob([s.replace('<svg ', '<svg width="1200" height="' + Math.round(1200 * (fr.h - fr.y0) / (fr.w - fr.x0)) + '" ')], { type: 'image/svg+xml' }));
+  img.onload = () => { const c = document.createElement('canvas'); c.width = img.width + 160; c.height = img.height + 160; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 80, 80); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `referencia-ia-${arq(p.nome)}.png`; a.click(); }); URL.revokeObjectURL(url); };
+  img.src = url;
+};
+function dialogo(html) { $('#dlgBody').innerHTML = html; $('#dlg').showModal(); }
+$('#dlgFechar').onclick = () => $('#dlg').close();
+$('#bProjetos').onclick = () => {
+  const t = Object.values(todos()).sort((a, b) => (b.atualizado || 0) - (a.atualizado || 0));
+  dialogo('<h3 style="margin-top:0">Meus projetos</h3><p class="hint">Ficam salvos neste navegador, neste aparelho. Para levar a outro aparelho ou mandar a alguém, use o link ou o arquivo.</p><div class="acts"><button data-act="link">Copiar link deste projeto</button><button data-act="exp">Salvar arquivo do projeto</button><button data-act="imp">Abrir arquivo de projeto</button></div>' + (t.length ? t.map(x => `<div class="proj"><span><b>${esc(x.nome)}</b><br><small>v${x.versao} · ${esc(x.status)}</small></span><button data-abrir="${x.id}">Abrir</button><button data-dup="${x.id}">Copiar</button><button data-del="${x.id}">Apagar</button></div>`).join('') : '<p>Nenhum projeto salvo ainda.</p>'));
+};
+$('#dlgBody').addEventListener('click', e => {
+  const mb = e.target.closest('[data-mod]'); if (mb) { $('#dlg').close(); iniciar(MODELOS.criar(mb.dataset.mod)); toast('Modelo aberto. Agora ajuste as medidas.'); return; }
+  const d = e.target.dataset, t = todos();
+  if (d.act === 'link') return copiarLink();
+  if (d.act === 'exp') return exportar();
+  if (d.act === 'imp') return importar();
+  if (d.abrir) { p = t[d.abrir]; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
+  if (d.dup) { const x = JSON.parse(JSON.stringify(t[d.dup])); x.id = novoId(); x.nome += ' (cópia)'; x.status = 'rascunho'; x.versao = 1; x.historico = []; p = x; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
+  if (d.del) { if (e.target.textContent !== 'Confirmar') { e.target.textContent = 'Confirmar'; return; } delete t[d.del]; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { } $('#bProjetos').click(); }
+});
+function profSalvo() { try { return JSON.parse(localStorage.getItem('csm_prof_v1')) || null; } catch (e) { return null; } }
+function iniciar(x) { x.id = novoId(); x.historico = []; const pr = profSalvo(); if (pr) x.prof = pr; p = x; pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); window.scrollTo(0, 0); }
+function miniatura(x) { const rr = x.modulos ? MOVEL.calcProjeto(x) : MOVEL.calcular(x), v = DESENHO.vistas(rr); if (rr.mods) return DESENHO.svg(Object.assign({}, v, { items: v.items.filter(i => i.k !== 'd' && i.k !== 't') })); return DESENHO.svg({ w: x.L + 60, h: v.h, x0: -60, y0: -20, items: v.items.filter(i => i.k !== 'd' && i.k !== 't' && (i.x === undefined || i.x < x.L + 30) && (i.x1 === undefined || i.x1 < x.L + 30)) }); }
+function escolherModelo(primeira) {
+  const card = m => { const x = MODELOS.criar(m.id), rr = x.modulos ? MOVEL.calcProjeto(x) : MOVEL.calcular(x), e = TEXTOS.esforco(rr);
+    return `<button class="mod" data-mod="${m.id}" data-nivel="${e.nivel}">${miniatura(x)}<b>${esc(m.nome)}</b><span class="nvl ${e.nivel}">${e.txt.replace('cerca de ', '')}</span><br><span>${esc(m.desc)}</span></button>`; };
+  dialogo(`<h3 style="margin-top:0">${primeira ? 'Bem-vindo! Escolha um modelo para começar' : 'Novo móvel: escolha um modelo'}</h3>
+  <p class="hint">Depois é só mudar as medidas e as opções. O app faz todas as contas, os desenhos e os documentos. O nível e o tempo são para quem monta pela primeira vez.</p>
+  <div class="filtro"><button class="on" data-nv="">Todos</button><button data-nv="Fácil">Fácil</button><button data-nv="Médio">Médio</button><button data-nv="Difícil">Difícil</button></div>
+  ${MODELOS.CATS.map(c => `<div class="catb"><h4 class="cat">${c}</h4><div class="mods">${MODELOS.lista.filter(m => m.cat === c).map(card).join('')}</div></div>`).join('')}`);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-nv]'); if (!b) return; const v = b.dataset.nv;
+  document.querySelectorAll('.filtro button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('#dlgBody .mod').forEach(m => m.style.display = !v || m.dataset.nivel === v ? '' : 'none');
+  document.querySelectorAll('#dlgBody .catb').forEach(c => c.style.display = [...c.querySelectorAll('.mod')].some(m => m.style.display !== 'none') ? '' : 'none'); });
+$('#bNovo').onclick = () => { salvar(); escolherModelo(false); };
+$('#bDesfazer').onclick = $('#bDesfazer2').onclick = desfazer;
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); desfazer(); } });
+
+// ---------- link e arquivo do projeto ----------
+const b64 = { de: s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))), para: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
+function pacote(x) { const y = JSON.parse(JSON.stringify(x)); delete y.historico; return y; }
+function receber(x, origem) { if (!x || !x.andares || !x.opt) throw new Error('arquivo inválido'); x.nome = x.nome || 'Projeto recebido'; const pr = p.prof; iniciar(Object.assign(MOVEL.padrao(), x)); toast('Projeto aberto (' + origem + ').'); }
+async function copiarLink() {
+  const url = location.origin + location.pathname + '#p=' + b64.para(JSON.stringify(pacote(p)));
+  try { await navigator.clipboard.writeText(url); toast('Link copiado. Quem abrir vê uma cópia deste projeto.'); }
+  catch (e) { dialogo('<h3>Link do projeto</h3><p class="hint">Copie e envie:</p><textarea style="width:100%;height:120px">' + esc(url) + '</textarea>'); }
+}
+function exportar() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pacote(p), null, 1)], { type: 'application/json' })); a.download = `projeto-${arq(p.nome)}-v${p.versao}.movel.json`; a.click(); }
+function importar() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { try { $('#dlg').close(); receber(JSON.parse(t), 'arquivo'); } catch (e) { toast('Não consegui abrir esse arquivo.'); } }); }; i.click(); }
+function lerHash() { const v = location.hash.match(/^#v=(.+)$/); if (v) return abrirCliente(v[1]); const m = location.hash.match(/^#p=(.+)$/); if (!m) return false; try { receber(JSON.parse(b64.de(m[1])), 'link'); history.replaceState(null, '', location.pathname); return true; } catch (e) { toast('O link do projeto está incompleto.'); return false; } }
+window.addEventListener('hashchange', lerHash);
+
+// ---------- link para o cliente: só ver e aprovar ----------
+let PROJ_CLI = null;
+function linkCliente() { return location.origin + location.pathname + '#v=' + b64.para(JSON.stringify(pacote(p))); }
+function soDig(t) { let d = String(t || '').replace(/\D/g, ''); if (d.length === 10 || d.length === 11) d = '55' + d; return d.length >= 12 ? d : ''; }
+function wa(tel, txt) { return `https://wa.me/${soDig(tel)}?text=${encodeURIComponent(txt)}`; }
+function abrirCliente(s) {
+  try { PROJ_CLI = JSON.parse(b64.de(s)); if (!PROJ_CLI || !PROJ_CLI.andares || !PROJ_CLI.opt) throw 0; } catch (e) { toast('O link do projeto está incompleto.'); return false; }
+  CLIENTE = true; document.body.classList.add('cliente'); $('#dlg').open && $('#dlg').close();
+  p = Object.assign(MOVEL.padrao(), JSON.parse(JSON.stringify(PROJ_CLI))); pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); window.scrollTo(0, 0);
+  return true;
+}
+function htmlCliente() {
+  const cod = PDFS.codigo(p), e = TEXTOS.esforco(R), o = p.opt, pr = (p.prof && p.prof.nome) || '', cl = (p.cli && p.cli.nome) || '';
+  const med = R.mods ? '' : `<tr><th>Medidas</th><td>${nf(p.L / 10)} cm de largura × ${nf(p.A / 10)} cm de altura × ${nf(p.P / 10)} cm de fundo</td></tr>`;
+  const ok = `Olá${pr ? ' ' + pr.split(' ')[0] : ''}! Aprovo o projeto "${p.nome}" (código ${cod}, versão v${p.versao}).`;
+  const muda = `Olá${pr ? ' ' + pr.split(' ')[0] : ''}! Sobre o projeto "${p.nome}" (código ${cod}, versão v${p.versao}), gostaria de mudar: `;
+  $('#cliente').innerHTML = `<div class="card"><h2>${esc(p.nome)}</h2>
+    <p class="hint">Projeto para aprovação · código ${esc(cod)} · versão v${p.versao}${cl ? ' · para ' + esc(cl) : ''}${pr ? ' · feito por ' + esc(pr) : ''}</p>
+    <table><tbody>${med}<tr><th>Material</th><td>MDF ${esc(o.cor.toLowerCase())} de ${o.t} mm, bordas com fita ${esc(o.cor.toLowerCase().replace(/o$/, "a"))}</td></tr>
+    <tr><th>Como é</th><td>${esc(PDFS.descricao(R))}</td></tr><tr><th>Montagem</th><td>${esc(e.txt)}</td></tr></tbody></table>
+    <p class="hint">No desenho acima, toque em "Portas abertas" para ver por dentro. As cores da tela são aproximadas: confira a amostra do MDF na loja.</p>
+    <div class="acts"><a class="btn pri" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, ok)}">✅ Aprovar este projeto</a><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, muda)}">✏️ Pedir uma mudança</a></div>
+    <p class="hint">Os botões abrem o WhatsApp com a mensagem pronta${p.prof && soDig(p.prof.tel) ? ' para ' + esc(pr || 'o profissional') : ''}.</p></div>
+    <div class="card"><p class="hint" style="margin:0">Quer projetar o seu móvel? <a href="${location.pathname}">Abra o app Construa seu Móvel</a>: é grátis e sem cadastro.<br><button class="lnk" data-cliedit="1">Sou o marceneiro: abrir uma cópia para editar</button></p></div>`;
+}
+document.addEventListener('click', async e => {
+  if (e.target.closest('[data-cliedit]')) { CLIENTE = false; document.body.classList.remove('cliente'); history.replaceState(null, '', location.pathname); receber(PROJ_CLI, 'cópia do link do cliente'); return; }
+  const b = e.target.closest('[data-cli]'); if (!b) return;
+  const url = linkCliente(), txt = `Olá${p.cli && p.cli.nome ? ' ' + p.cli.nome.split(' ')[0] : ''}! Segue o projeto "${p.nome}" para você ver e aprovar (código ${PDFS.codigo(p)}, versão v${p.versao}):`;
+  if (b.dataset.cli === 'env') {
+    if (soDig(p.cli && p.cli.tel)) { window.open(wa(p.cli.tel, txt + ' ' + url), '_blank'); return; }
+    if (navigator.share) { try { await navigator.share({ title: p.nome, text: txt, url }); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
+  }
+  try { await navigator.clipboard.writeText(txt + ' ' + url); toast('Link do cliente copiado. Cole no WhatsApp ou no e-mail.'); }
+  catch (er) { dialogo('<h3>Link para o cliente</h3><p class="hint">Copie e envie:</p><textarea style="width:100%;height:140px">' + esc(txt + ' ' + url) + '</textarea>'); }
+});
+
+let primeira = false;
+try { primeira = !localStorage.getItem(KEY); } catch (e) { }
+p = carregar(); preencher(); atualizar(false);
+if (!lerHash() && primeira) escolherModelo(true);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+}
