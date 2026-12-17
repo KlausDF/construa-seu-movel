@@ -281,7 +281,7 @@ function atualizar(houveMudanca) {
   guardarMod(); R = multi() ? MOVEL.calcProjeto(p) : r;
   TESTE = R.alertas.length ? null : MOVEL.verificar(R);
   if (TESTE && TESTE.falhas.length) TESTE.falhas.slice(0, 3).forEach(f => R.alertas.push({ tipo: 'erro', id: 'teste', txt: 'Teste automático: ' + f.txt + '. Revise as medidas antes de gerar os PDFs.', fix: null }));
-  htmlAndares(); htmlOpcoes(); render(); salvar();
+  htmlAndares(); htmlOpcoes(); render(); salvar(); if (!CLIENTE) setTimeout(linkCliente, 0);
 }
 
 // medidas que o app calcula sozinho (largura pela parede, altura do maleiro pelo pé-direito)
@@ -296,7 +296,7 @@ function travaMedidas() {
 $('#form').addEventListener('input', e => {
   const i = e.target;
   if (i.id === 'nome') { p.nome = i.value; salvar(); return; }
-  if (i.dataset.c) { const [a, b] = i.dataset.c.split('.'); p[a][b] = i.value; salvar(); if (a === 'prof') try { localStorage.setItem('csm_prof_v1', JSON.stringify(p.prof)); } catch (e) { } return; }
+  if (i.dataset.c) { const [a, b] = i.dataset.c.split('.'); p[a][b] = i.value; salvar(); setTimeout(linkCliente, 0); if (a === 'prof') try { localStorage.setItem('csm_prof_v1', JSON.stringify(p.prof)); } catch (e) { } return; }
 });
 $('#form').addEventListener('change', e => {
   const i = e.target, v = parseFloat(String(i.value).replace(',', '.'));
@@ -520,25 +520,48 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.ke
 
 // ---------- link e arquivo do projeto ----------
 const b64 = { de: s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))), para: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
-function pacote(x) { const y = JSON.parse(JSON.stringify(x)); delete y.historico; return y; }
+function pacote(x) { const y = JSON.parse(JSON.stringify(x)); delete y.historico; delete y.atualizado; return y; }
 function receber(x, origem) { if (!x || !x.andares || !x.opt) throw new Error('arquivo inválido'); x.nome = x.nome || 'Projeto recebido'; const pr = p.prof; iniciar(Object.assign(MOVEL.padrao(), x)); toast('Projeto aberto (' + origem + ').'); }
 async function copiarLink() {
-  const url = location.origin + location.pathname + '#p=' + b64.para(JSON.stringify(pacote(p)));
+  const url = location.origin + location.pathname + '#p.' + await comp(JSON.stringify(pacote(p)));
   try { await navigator.clipboard.writeText(url); toast('Link copiado. Quem abrir vê uma cópia deste projeto.'); }
   catch (e) { dialogo('<h3>Link do projeto</h3><p class="hint">Copie e envie:</p><textarea style="width:100%;height:120px">' + esc(url) + '</textarea>'); }
 }
 function exportar(x) { x = x || p; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pacote(x), null, 1)], { type: 'application/json' })); a.download = `projeto-${arq(x.nome)}-v${x.versao}.movel.json`; a.click(); }
 function importar() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { try { $('#dlg').close(); receber(JSON.parse(t), 'arquivo'); } catch (e) { toast('Não consegui abrir esse arquivo.'); } }); }; i.click(); }
-function lerHash() { const v = location.hash.match(/^#v=(.+)$/); if (v) return abrirCliente(v[1]); const m = location.hash.match(/^#p=(.+)$/); if (!m) return false; try { receber(JSON.parse(b64.de(m[1])), 'link'); history.replaceState(null, '', location.pathname); return true; } catch (e) { toast('O link do projeto está incompleto.'); return false; } }
+// links curtos e seguros: #v. (cliente) e #p. (editar) + dados comprimidos. Sem "=", que o WhatsApp corta.
+async function comp(s) {
+  try { if (window.CompressionStream) { const buf = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); let bin = ''; for (let k = 0; k < buf.length; k += 8192) bin += String.fromCharCode.apply(null, buf.subarray(k, k + 8192)); return 'z' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } } catch (e) { }
+  return 'b' + b64.para(s);
+}
+async function decomp(t) {
+  if (t[0] === 'z') { const bin = atob(t.slice(1).replace(/-/g, '+').replace(/_/g, '/')); const u = Uint8Array.from(bin, c => c.charCodeAt(0)); return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
+  return b64.de(t[0] === 'b' ? t.slice(1) : t);
+}
+function lerHash() {
+  const m = location.hash.match(/^#([vp])(?:[.=](.*))?$/); if (!m) return false;
+  const tipo = m[1], dado = m[2] || '';
+  (async () => {
+    let x = null; try { x = JSON.parse(await decomp(dado)); if (!x || !x.andares || !x.opt) x = null; } catch (e) { x = null; }
+    if (tipo === 'v') { if (x) abrirCliente(x); else linkQuebrado(); return; }
+    if (x) { receber(x, 'link'); history.replaceState(null, '', location.pathname); } else toast('O link do projeto está incompleto.');
+  })();
+  return true;
+}
+function linkQuebrado() {
+  CLIENTE = true; document.body.classList.add('cliente'); $('#dlg').open && $('#dlg').close();
+  $('#draw').innerHTML = ''; $('#cliente').innerHTML = '<div class="card"><h2>Este link chegou incompleto</h2><p>O projeto não pôde ser aberto, porque o link foi cortado no caminho. Toque no link inteiro da mensagem ou peça ao profissional para enviar de novo pelo botão "Enviar" do app.</p></div>';
+}
 window.addEventListener('hashchange', lerHash);
 
 // ---------- link para o cliente: só ver e aprovar ----------
 let PROJ_CLI = null;
-function linkCliente() { return location.origin + location.pathname + '#v=' + b64.para(JSON.stringify(pacote(p))); }
+let LINKCLI = { j: '', url: '' };
+function linkCliente() { const j = JSON.stringify(pacote(p)); if (LINKCLI.j !== j) { LINKCLI = { j, url: location.origin + location.pathname + '#v.b' + b64.para(j) }; comp(j).then(c => { if (LINKCLI.j === j) LINKCLI.url = location.origin + location.pathname + '#v.' + c; }); } return LINKCLI.url; }
 function soDig(t) { let d = String(t || '').replace(/\D/g, ''); if (d.length === 10 || d.length === 11) d = '55' + d; return d.length >= 12 ? d : ''; }
 function wa(tel, txt) { return `https://wa.me/${soDig(tel)}?text=${encodeURIComponent(txt)}`; }
-function abrirCliente(s) {
-  try { PROJ_CLI = JSON.parse(b64.de(s)); if (!PROJ_CLI || !PROJ_CLI.andares || !PROJ_CLI.opt) throw 0; } catch (e) { toast('O link do projeto está incompleto.'); return false; }
+function abrirCliente(x) {
+  PROJ_CLI = x;
   CLIENTE = true; document.body.classList.add('cliente'); $('#dlg').open && $('#dlg').close();
   p = Object.assign(MOVEL.padrao(), JSON.parse(JSON.stringify(PROJ_CLI))); pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); window.scrollTo(0, 0);
   return true;
@@ -561,12 +584,12 @@ function htmlCliente() {
 document.addEventListener('click', async e => {
   if (e.target.closest('[data-cliedit]')) { CLIENTE = false; document.body.classList.remove('cliente'); history.replaceState(null, '', location.pathname); receber(PROJ_CLI, 'cópia do link do cliente'); return; }
   const b = e.target.closest('[data-cli]'); if (!b) return;
-  const url = linkCliente(), txt = `Olá${p.cli && p.cli.nome ? ' ' + p.cli.nome.split(' ')[0] : ''}! Segue o projeto "${p.nome}" para você ver e aprovar (código ${PDFS.codigo(p)}, versão v${p.versao}):`;
+  const url = linkCliente(), txt = `Olá${p.cli && p.cli.nome ? ' ' + p.cli.nome.split(' ')[0] : ''}! Segue o projeto "${p.nome}" para você ver e aprovar (código ${PDFS.codigo(p)}, versão v${p.versao}). Toque no link abaixo:`;
   if (b.dataset.cli === 'env') {
-    if (soDig(p.cli && p.cli.tel)) { window.open(wa(p.cli.tel, txt + ' ' + url), '_blank'); return; }
+    if (soDig(p.cli && p.cli.tel)) { window.open(wa(p.cli.tel, txt + '\n' + url), '_blank'); return; }
     if (navigator.share) { try { await navigator.share({ title: p.nome, text: txt, url }); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
   }
-  try { await navigator.clipboard.writeText(txt + ' ' + url); toast('Link do cliente copiado. Cole no WhatsApp ou no e-mail.'); }
+  try { await navigator.clipboard.writeText(txt + '\n' + url); toast('Link do cliente copiado. Cole no WhatsApp ou no e-mail.'); }
   catch (er) { dialogo('<h3>Link para o cliente</h3><p class="hint">Copie e envie:</p><textarea style="width:100%;height:140px">' + esc(txt + ' ' + url) + '</textarea>'); }
 });
 
