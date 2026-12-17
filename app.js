@@ -320,6 +320,7 @@ function render() {
   document.querySelectorAll('#docs button').forEach(b => b.disabled = R.alertas.length > 0);
   $('#docCod').textContent = R.alertas.length ? 'Corrija os avisos em vermelho para liberar os documentos.' : `Código ${PDFS.codigo(p)} · todos os documentos saem com o mesmo código, para não misturar versões. Montagem: ${TEXTOS.esforco(R).txt}.`;
   if (CLIENTE) htmlCliente();
+  if (typeof docsListaUI === 'function' && !CLIENTE && !JANELA) try { docsListaUI(); } catch (e) { }
   $('#bDesfazer').disabled = $('#bDesfazer2').disabled = !pilha.length;
   renderTab();
   document.body.classList.toggle('travado', TRAVA.includes(p.status));
@@ -404,7 +405,7 @@ function travaMedidas() {
 // ---------- eventos ----------
 $('#form').addEventListener('input', e => {
   const i = e.target;
-  if (i.id === 'nome') { p.nome = i.value; salvar(); return; }
+  if (i.id === 'nome') { p.nome = i.value; salvar(); docsListaUI(); return; }
   if (i.dataset.c) { const [a, b] = i.dataset.c.split('.'); p[a][b] = i.value; salvar(); setTimeout(linkCliente, 0); if (a === 'prof') try { localStorage.setItem('csm_prof_v1', JSON.stringify(p.prof)); } catch (e) { } return; }
 });
 $('#form').addEventListener('change', e => {
@@ -555,13 +556,24 @@ $('#tabs').addEventListener('click', e => { const b = e.target.closest('button')
 $('#bDestravar').onclick = () => { p.versao += 1; p.status = 'orçamento'; preencher(); atualizar(false); toast(`Versão v${p.versao} criada. Agora você pode editar.`); };
 const arq = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
 // ---------- documentos: baixar e enviar ----------
-const DOCS = { loja: ['1-pedido-loja', 'Pedido para a loja'], pedido: ['2-pedido-completo-construtor', 'Pedido completo (construtor)'], manual: ['3-manual-montagem', 'Manual de montagem'], contrato: ['5-contrato-recibo', 'Contrato e recibo'], roteiro: ['0-roteiro-producao', 'Roteiro de produção'] };
+const DOCS = { loja: ['1-pedido-loja', 'Pedido para a loja'], pedido: ['2-pedido-completo-construtor', 'Pedido completo (construtor)'], manual: ['3-manual-montagem', 'Manual de montagem'], contrato: ['5-contrato-recibo', 'Contrato e recibo'], roteiro: ['6-roteiro-producao', 'Roteiro de produção (passo a passo)'] };
 // Roteiro de produção (regra do Klaus 17/12): sai junto com os documentos até virar rotina; o profissional pode desligar.
 const ROTK = 'csm_roteiro_v1', rotOn = () => localStorage.getItem(ROTK) !== '0';
-const docsTodos = () => (rotOn() ? ['roteiro'] : []).concat(['loja', 'pedido', 'manual']);
-function rotUI() { const on = rotOn(), k = docsTodos().length; $('#rotOn').checked = on; $('#bEnvTodos').textContent = 'Enviar os ' + k; $('#bBxTodos').textContent = 'Baixar os ' + k; $('#docRot').classList.toggle('off', !on); }
+const docsTodos = () => ['loja', 'pedido', 'manual'].concat(rotOn() ? ['roteiro'] : []);
+// lista do que vai no "Enviar todos" (Klaus 17/12: o usuário tem que saber tudo o que está acontecendo)
+const DOC_PARA = { loja: 'para a loja de MDF (só este vai para a loja)', pedido: 'para você, o construtor', manual: 'para quem vai montar', roteiro: 'para você imprimir e ir marcando' };
+const DOC_N = { loja: 1, pedido: 2, manual: 3, roteiro: 6 };
+function docsListaUI() {
+  const el = $('#docLista'); if (!el || !p) return; const ts = docsTodos();
+  el.innerHTML = `<b>O que vai em "Enviar os ${ts.length}" e "Baixar os ${ts.length}": ${ts.length} PDFs separados, com o mesmo código ${esc(PDFS.codigo(p))}</b>
+    <ol>${ts.map(t => `<li value="${DOC_N[t]}"><b>${esc(DOCS[t][1])}</b>, ${DOC_PARA[t]}<br><span class="arqn">${esc(gerarNome(t))}</span></li>`).join('')}</ol>
+    <p>Não vão juntos: o <b>4. Link para o cliente</b>, que vai por mensagem no botão dele, e o <b>5. Contrato e recibo</b>, que só sai depois de você preencher os valores.${rotOn() ? '' : ' O <b>6. Roteiro</b> está desligado: marque a caixinha acima para ele ir junto.'}</p>
+    <p>Para a loja de MDF, mande só o 1. Os outros têm informações que são só suas. No computador, o navegador pode perguntar se pode baixar vários arquivos: clique em <b>Permitir</b>. Eles ficam na pasta <b>Downloads</b>.</p>`;
+}
+function rotUI() { const on = rotOn(), k = docsTodos().length; $('#rotOn').checked = on; $('#bEnvTodos').textContent = 'Enviar os ' + k; $('#bBxTodos').textContent = 'Baixar os ' + k; $('#docRot').classList.toggle('off', !on); docsListaUI(); }
 function marcarOrcamento() { if (p.status === 'rascunho') { p.status = 'orçamento'; preencher(); atualizar(false); } }
-function gerar(tipo) { const doc = PDFS[tipo](R); return { doc, nome: `${DOCS[tipo][0]}-${arq(p.nome)}-v${p.versao}.pdf` }; }
+const gerarNome = tipo => `${DOCS[tipo][0]}-${arq(p.nome || 'movel')}-v${p.versao}.pdf`;
+function gerar(tipo) { const doc = PDFS[tipo](R); return { doc, nome: gerarNome(tipo) }; }
 function baixar(tipos) { marcarOrcamento(); tipos.forEach((t, i) => setTimeout(() => seguro(() => { const g = gerar(t); g.doc.save(g.nome); }), i * 700)); toast(tipos.length > 1 ? `Baixando os ${tipos.length} documentos...` : 'Baixando o PDF...'); }
 async function enviar(tipos) {
   marcarOrcamento();
