@@ -24,7 +24,19 @@
     if (o.travessas) { B(sob, by + r.H - t, 0, r.W, t, 100); B(sob, by + r.H - t, Dcx - 100, r.W, t, 100); }
     else B(sob, by + r.H - t, 0, r.W, t, Dcx);
     B(X(0), by, 0, r.Wi, t, Dcx);
-    if (emb) B(X(0), by + t, 0, r.Wi, r.Hi, tf, 0xe9e4d8); else B(sob, by, -tf, r.W, r.H, tf, 0xe9e4d8);
+    // fundo, com o recorte da grelha e o furo do plugue atrás do forno (mesmas medidas do desenho 2D)
+    const furos = [], f = r.forno;
+    if (f && o.grelha) {
+      const gL = o.grelha.L, gA = o.grelha.A;
+      furos.push({ ret: true, x: f.x0 + (f.w - gL) / 2, y: f.y1 - 40 - gA - t, w: gL, h: gA });
+      furos.push({ x: f.x0 + f.w - 100, y: f.y0 - t + 80, r: 40 });
+    }
+    if (emb) B(X(0), by + t, 0, r.Wi, r.Hi, tf, 0xe9e4d8, { furos, fx: 0, fy: 0 }); else B(sob, by, -tf, r.W, r.H, tf, 0xe9e4d8, { furos, fx: t, fy: t });
+    furos.filter(q => q.ret).forEach(q => {   // grelha de alumínio no recorte: moldura + aletas
+      const gx = X(q.x), gy = by + t + q.y, gz = (emb ? 0 : -tf) - 4, al = 0xb9c0c8;
+      B(gx - 8, gy - 8, gz, q.w + 16, 8, 4, al); B(gx - 8, gy + q.h, gz, q.w + 16, 8, 4, al); B(gx - 8, gy, gz, 8, q.h, 4, al); B(gx + q.w, gy, gz, 8, q.h, 4, al);
+      for (let y = 12; y < q.h - 4; y += 14) B(gx, gy + y, gz + 1, q.w, 3, 3, al);
+    });
     const z0 = Dcx - Din;   // divisórias e prateleiras ficam na frente do fundo embutido
     (r.divCol || []).forEach(cx => B(X(cx - t / 2), by + t, z0, t, r.Hi, Din));
     (r.andares || []).forEach(a => {
@@ -84,6 +96,12 @@
     lista.forEach(b => {
       if (b.roda) { const m = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r, 22, 20), mat(0x333333)); m.rotation.z = Math.PI / 2; m.position.set(b.x, b.y, b.z); grupo.add(m); return; }
       if (b.tubo) { const m = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, b.w, 16), mat(0x9aa3ad)); m.rotation.z = Math.PI / 2; m.position.set(b.x + b.w / 2, b.y, b.z); grupo.add(m); return; }
+      if (b.furos && b.furos.length) {   // chapa com furos de verdade: dá para ver através
+        const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(b.w, 0); sh.lineTo(b.w, b.h); sh.lineTo(0, b.h); sh.lineTo(0, 0);
+        b.furos.forEach(q => { const hp = new THREE.Path(); if (q.ret) { const x = b.fx + q.x, y = b.fy + q.y; hp.moveTo(x, y); hp.lineTo(x, y + q.h); hp.lineTo(x + q.w, y + q.h); hp.lineTo(x + q.w, y); hp.lineTo(x, y); } else hp.absarc(b.fx + q.x, b.fy + q.y, q.r, 0, Math.PI * 2, true); sh.holes.push(hp); });
+        const g = new THREE.ExtrudeGeometry(sh, { depth: b.d, bevelEnabled: false, curveSegments: 24 }), m = new THREE.Mesh(g, mat(b.c));
+        m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), linha)); m.position.set(b.x, b.y, b.z); grupo.add(m); return;
+      }
       const m = caixa(b);
       if (b.porta) {   // pivô na dobradiça: do lado oposto ao puxador
         const piv = new THREE.Group(), dir = b.porta.lado === 'esq';
