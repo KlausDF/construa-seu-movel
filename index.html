@@ -67,14 +67,47 @@ body.cliente #draw{position:static;max-height:none;overflow:visible}
 #cliente{grid-area:cli;display:none}body.cliente #cliente{display:block}
 .nvl{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;margin-top:4px}.nvl.Fácil{background:#e2f4e6;color:#1e7b3c}.nvl.Médio{background:#fff1d6;color:#8a5a00}.nvl.Difícil{background:#fde4e1;color:#b42318}
 .filtro{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.filtro button{min-height:36px;padding:6px 12px;font-weight:500}.filtro button.on{background:var(--navy);color:#fff}
+
+/* celular: abas embaixo, uma parte do projeto por vez (ideia do Monte Certo) */
+.abas{display:none}
+@media(max-width:900px){
+.barra{display:none!important}
+.abas{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--navy);z-index:6;padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #0003}
+.abas button{flex:1;background:none;color:#c9d2e6;font:600 12px Inter,sans-serif;min-height:54px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:10px;border-top:3px solid transparent}
+.abas button span{font-size:20px;line-height:1}
+.abas button.on{color:#fff;background:var(--navy2);border-top-color:var(--acc)}
+main{padding-bottom:84px}
+#form>.card,#res>.card{scroll-margin-top:calc(46vh + 70px)}
+#draw svg{max-height:36vh}
+body[data-aba=medidas] #cOpcoes,body[data-aba=medidas] #res>:not(#alertas){display:none}
+body[data-aba=opcoes] #form>.card:not(#cOpcoes),body[data-aba=opcoes] #res>:not(#alertas){display:none}
+body[data-aba=pecas] #form,body[data-aba=pecas] #res>.card:not(#cPecas){display:none}
+body[data-aba=docs] #form,body[data-aba=docs] #cPecas{display:none}
+body.cliente .abas{display:none!important}
+}
+@media(max-width:600px){header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+header #bDesfazer,header #bNovo,header #bProjetos{display:inline-block;font-size:0;padding:6px 10px;min-width:44px}
+header #bDesfazer::before{content:"↶";font-size:18px}header #bNovo::before{content:"＋";font-size:18px}header #bProjetos::before{content:"📁";font-size:17px}
+#bTour{padding:6px 10px}}
+@media(max-width:900px){.toast{bottom:84px;width:max-content;max-width:90vw}}
+#bTour{min-width:44px;font-size:18px}
+body.cliente #bTour{display:none}
+.tour{position:fixed;inset:0;z-index:20}
+.tour-luz{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px #0b1220b8;outline:3px solid var(--acc);transition:all .2s;pointer-events:none}
+.tour-card{position:fixed;left:50%;transform:translateX(-50%);width:min(92vw,420px);background:#111827;color:#fff;border-radius:14px;padding:16px;box-shadow:0 10px 30px #0008;bottom:20px}
+.tour-card h3{margin:2px 0 6px;font:700 20px 'Inter Tight',Inter,sans-serif}.tour-card p{margin:0 0 12px;color:#d1d5db;font-size:15px}
+.tour-et{font:700 12px Inter;letter-spacing:.06em;color:var(--acc);text-transform:uppercase}
+.tour-barras{display:flex;gap:4px;margin-bottom:12px}.tour-barras i{flex:1;height:4px;border-radius:2px;background:#374151}.tour-barras i.on{background:var(--acc)}
+.tour-bt{display:flex;gap:8px;align-items:center}.tour-bt .lnk{color:#cbd5e1}
 </style>
 </head>
 <body>
 <header>
   <h1>Construa seu Móvel em MDF<small>Você clica, o app calcula. Grátis, sem cadastro.</small></h1>
   <button class="nav" id="bDesfazer" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
-  <button class="nav" id="bNovo">Novo móvel</button>
-  <button class="nav" id="bProjetos">Meus projetos</button>
+  <button class="nav" id="bTour" title="Como usar o app">?</button>
+  <button class="nav" id="bNovo" title="Novo móvel" aria-label="Novo móvel">Novo móvel</button>
+  <button class="nav" id="bProjetos" title="Meus projetos" aria-label="Meus projetos">Meus projetos</button>
 </header>
 <main>
 <section id="form">
@@ -93,8 +126,8 @@ body.cliente #draw{position:static;max-height:none;overflow:visible}
       </div>
     </details>
   </div>
-  <div class="card">
-    <h2><span class="num">2</span>Medidas do móvel pronto</h2>
+  <div class="card" id="cMedidas">
+    <h2 id="cMedidasH"><span class="num">2</span>Medidas do móvel pronto</h2>
     <div id="modulos"></div>
     <p class="hint">Em centímetros, por fora, já contando o tampo de cima e os rodízios.</p>
     <div class="row">
@@ -103,13 +136,13 @@ body.cliente #draw{position:static;max-height:none;overflow:visible}
       <div><label for="P">Profundidade</label><input id="P" type="number" step="0.1" inputmode="decimal"></div>
     </div>
   </div>
-  <div class="card">
+  <div class="card" id="cAndares">
     <h2><span class="num">3</span>Colunas e andares, de baixo para cima</h2>
     <p class="hint">Cada andar é separado por uma prateleira. Deixe um andar em "automático": ele fica com a altura que sobrar.</p>
     <div id="andares"></div>
     <button id="addAndar">+ Adicionar andar</button>
   </div>
-  <div class="card">
+  <div class="card c-opc" id="cOpcoes">
     <h2><span class="num">4</span>Painel de opções</h2>
     <div id="opcoes"></div>
   </div>
@@ -129,12 +162,12 @@ body.cliente #draw{position:static;max-height:none;overflow:visible}
     <div class="todos"><button class="pri" data-env="todos">Enviar os 3</button><button data-bx="todos">Baixar os 3</button></div>
     <p class="hint">"Enviar" abre o WhatsApp, o e-mail ou outro app do seu celular com o PDF já anexado. No computador, o PDF é baixado e o app mostra como anexar.</p>
   </div>
-  <div class="card">
+  <div class="card c-docs">
     <h2>Imagem do móvel com IA (opcional)</h2>
     <p class="hint">Gere uma foto do móvel no ambiente usando uma IA gratuita. 1) Baixe a imagem de referência. 2) Copie o texto. 3) Abra uma conversa nova no ChatGPT, anexe a imagem e cole o texto.</p>
     <div class="acts"><button id="bRef">1. Baixar imagem de referência</button><button id="bIA">2. Copiar texto para IA</button><a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">3. Abrir o ChatGPT</a></div>
   </div>
-  <div class="card">
+  <div class="card c-pecas" id="cPecas">
     <div class="tabs" id="tabs"><button data-t="pecas" class="on">Peças</button><button data-t="fita">Fita e chapas</button><button data-t="ferr">Ferragens</button><button data-t="conta">Conferência</button></div>
     <div id="tab" class="scroll"></div>
   </div>
@@ -146,12 +179,13 @@ body.cliente #draw{position:static;max-height:none;overflow:visible}
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="calc.js?v=17m"></script>
-<script src="modelos.js?v=17m"></script>
-<script src="textos.js?v=17m"></script>
-<script src="desenho.js?v=17m"></script>
+<script src="calc.js?v=17n"></script>
+<script src="modelos.js?v=17n"></script>
+<script src="textos.js?v=17n"></script>
+<script src="desenho.js?v=17n"></script>
 <script>window.APP_LINK = "https://klausdf.github.io/construa-seu-movel/";</script>
-<script src="pdf.js?v=17m"></script>
-<script src="app.js?v=17m"></script>
+<script src="pdf.js?v=17n"></script>
+<script src="app.js?v=17n"></script>
+<script src="tour.js?v=17n"></script>
 </body>
 </html>

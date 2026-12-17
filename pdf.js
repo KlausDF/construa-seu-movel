@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-17m', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-17n', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -86,8 +86,8 @@ function faixas(doc, tipo, nome, cod) {
 // plano de corte desenhado: uma chapa por bloco, peças coloridas com o Nº
 function corPdf(id) { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 360; h = (h * 47) % 360; const f = k => { const a = 0.6 * Math.min(0.82, 1 - 0.82); const kk = (k + h / 30) % 12; return Math.round(255 * (0.82 - a * Math.max(-1, Math.min(kk - 3, 9 - kk, 1)))); }; return [f(0), f(8), f(4)]; }
 function planoPdf(c, r) {
-  const doc = c.doc, CH = MOVEL.CHAPA;
-  c.h3('Plano de corte (estimativa, chapa de 2750 × 1850 mm)');
+  const doc = c.doc, CH = r.chapas.ch || MOVEL.CHAPA;
+  c.h3('Plano de corte (estimativa, chapa de ' + MOVEL.mmChapa(CH) + ')');
   c.p('Cada cor é uma peça (Nº da tabela). Cinza = sobra. Medidas de corte em mm. A loja pode fazer outro plano no programa dela; este serve para saber quantas chapas comprar.', { fs: 8.5 });
   r.chapas.forEach(e => e.chapas.forEach((ch, i) => {
     const Wm = ch.meia ? CH.L / 2 : CH.L, s = 182 / CH.L, w = Wm * s, hh = CH.C * s;
@@ -166,7 +166,7 @@ function pedido(r) {
   c.h2('Desenho do móvel (medidas em mm)'); figAberta(c, r, 80);
   c.box('Como ler as medidas.', 'Todas em milímetros, sempre lado maior × lado menor. Medida final = peça pronta, já com a fita. Medida de corte = medida de serrar, com a fita de ' + n(o.fita) + ' mm já descontada (' + n(o.fita) + ' mm por borda fitada). Use UMA das duas colunas, para não descontar a fita duas vezes. Na coluna Fita: + = um lado maior fitado, - = um lado menor fitado (ex.: ++ -- = 4 bordas).', [255, 243, 205], [224, 168, 0]);
   c.h2('1. Peças'); tabelaPecas(c, r);
-  const chs = r.chapas.map(e => { const k = e.chapas.length; const meia = k === 1 && e.chapas[0].meia; return `MDF ${e.esp} mm: ${meia ? 'meia chapa' : k + ' chapa' + (k > 1 ? 's' : '')} (estimativa, chapa de 2750 × 1850 mm)`; });
+  const chs = r.chapas.map(e => { const k = e.chapas.length; const meia = k === 1 && e.chapas[0].meia; return `MDF ${e.esp} mm: ${meia ? 'meia chapa' : k + ' chapa' + (k > 1 ? 's' : '')} (estimativa, chapa de ${MOVEL.mmChapa(r.chapas.ch || MOVEL.CHAPA)})`; });
   c.p('Resumo de material: ' + chs.join('; ') + '. A loja faz o plano de corte no programa dela. O desenho de cada chapa está no fim deste item 2.' + (r.chapas.veio ? ' Veio da madeira respeitado: as peças não giram e o veio fica no sentido do lado maior de cada peça.' : ''));
   c.h2('2. Fita de borda');
   const ft = []; let tot = 0;

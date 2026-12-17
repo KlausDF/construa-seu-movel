@@ -164,6 +164,10 @@ function OPCOES() {
   const o = p.opt;
   return [
     { id: 'parede', aj: 'Qualquer móvel pode virar aéreo. Na parede: sai o rodízio e o rodapé, o fundo passa a ser de 15 mm embutido e parafusado, e o móvel é parafusado na parede pelo fundo. O app conta os parafusos e buchas e mostra onde furar.', t: 'Onde fica: chão ou parede', v: o.parede ? 'Preso na parede (aéreo)' : 'No chão', seg: [[false, 'No chão'], [true, 'Na parede (aéreo)']], cur: !!o.parede, set: v => aereoTodos(v === 'true') },
+    { id: 'chapa', aj: 'Pergunte na loja o tamanho da chapa de MDF que ela vende. As mais comuns são 2750 × 1850 mm e 2750 × 1830 mm. O plano de corte, a conta de chapas e a conferência das peças usam essa medida. Vale para o projeto todo.', t: 'Tamanho da chapa', v: MOVEL.mmChapa(MOVEL.chapaDe(p)) + (p.chapa ? '' : ' (padrão)'),
+      seg: [['2750x1850', '2750 × 1850'], ['2750x1830', '2750 × 1830'], ['2750x1840', '2750 × 1840'], ['outra', 'Outra']], cur: p.chapa && p.chapa.outra ? 'outra' : MOVEL.chapaDe(p).L + 'x' + MOVEL.chapaDe(p).C,
+      set: v => { const c = MOVEL.chapaDe(p); p.chapa = v === 'outra' ? { L: c.L, C: c.C, outra: true } : { L: +v.split('x')[0], C: +v.split('x')[1] }; },
+      ed: p.chapa && p.chapa.outra ? `<div class="row2"><div><label>Comprimento (mm)</label><input data-edi="chL" type="number" value="${MOVEL.chapaDe(p).L}"></div><div><label>Largura (mm)</label><input data-edi="chC" type="number" value="${MOVEL.chapaDe(p).C}"></div></div>` : '' },
     { id: 'cor', aj: 'Branco é o mais barato e o mais fácil de achar. Cores e amadeirados custam mais.',  t: 'Cor do MDF', v: o.cor, seg: [['Branco', 'Branco'], ['Preto', 'Preto'], ['Cinza', 'Cinza'], ['Amadeirado', 'Amadeirado']], set: v => o.cor = v },
     { id: 'veio', so: () => o.cor !== 'Branco', aj: 'No MDF amadeirado, o desenho da madeira (veio) corre no sentido do comprimento da chapa. Respeitando o veio, o plano de corte não gira as peças e o veio fica no sentido do lado maior de cada peça (em pé nas portas e laterais). Gasta um pouco mais de chapa.', t: 'Veio da madeira', v: MOVEL.veioDe(o) ? 'Respeitar o veio (as peças não giram no plano de corte)' : 'Pode girar as peças (cor lisa)', seg: [[true, 'Respeitar o veio'], [false, 'Pode girar']], cur: MOVEL.veioDe(o), set: v => o.veio = v === 'true' },
     { id: 'fundo', aj: 'Embutido (por dentro) deixa o móvel mais firme e no esquadro: bom para móvel que anda ou leva peso. Sobreposto (pregado atrás) é mais simples e barato: bom para estante encostada na parede.',  t: 'Fundo', v: `${o.fundo.esp} mm, ${o.fundo.tipo}`, seg: [['embutido', 'Embutido (por dentro)'], ['sobreposto', 'Sobreposto (por trás)']], cur: o.fundo.tipo, set: v => o.fundo.tipo = v,
@@ -232,8 +236,8 @@ function render() {
 }
 // desenho de uma chapa do plano de corte (peças coloridas com o Nº)
 function corPeca(id) { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${(h * 47) % 360},60%,82%)`; }
-function svgChapa(c, veio) {
-  const L = MOVEL.CHAPA.L, C = c.meia ? MOVEL.CHAPA.C : MOVEL.CHAPA.C, W = c.meia ? L / 2 : L;
+function svgChapa(c, veio, ch) {
+  ch = ch || MOVEL.CHAPA; const L = ch.L, C = ch.C, W = c.meia ? L / 2 : L;
   let g = `<rect x="0" y="0" width="${W}" height="${C}" fill="#e3e5e8" stroke="#555" stroke-width="6"/>`;
   c.pecas.forEach(q => { const fs = Math.max(40, Math.min(110, Math.min(q.w, q.h) / 3.2));
     g += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="${corPeca(q.id)}" stroke="#333" stroke-width="4"/>`;
@@ -247,9 +251,9 @@ function renderTab() {
   else if (aba === 'fita') {
     let tot = 0; h = '<table><thead><tr><th>Fita</th><th>Peças de</th><th>Metros</th><th>Rolos</th></tr></thead><tbody>';
     Object.keys(r.fita).forEach(l => { let ml = 0; const es = Object.keys(r.fita[l]); es.forEach((e, k) => { ml += r.fita[l][e]; tot += r.fita[l][e]; h += `<tr><td>${esc(p.opt.cor)} ${l} × ${nf(p.opt.fita)} mm</td><td>${e} mm</td><td>${nf(r.fita[l][e] / 1000)} m</td><td>${k === es.length - 1 ? MOVEL.rolosFita(ml).txt : ''}</td></tr>`; }); });
-    h += `<tr><td colspan="2"><b>Total (com 5 cm de sobra por borda)</b></td><td><b>${nf(tot / 1000)} m</b></td><td></td></tr></tbody></table><p class="hint">Rolos de 20 m e de 50 m, os mais vendidos. Muitas lojas vendem a fita por metro: aí compre só os metros.</p><h3 style="font-size:16px">Plano de corte (estimativa, chapa 2750 × 1850 mm)</h3>`;
+    h += `<tr><td colspan="2"><b>Total (com 5 cm de sobra por borda)</b></td><td><b>${nf(tot / 1000)} m</b></td><td></td></tr></tbody></table><p class="hint">Rolos de 20 m e de 50 m, os mais vendidos. Muitas lojas vendem a fita por metro: aí compre só os metros.</p><h3 style="font-size:16px">Plano de corte (estimativa, chapa ${MOVEL.mmChapa(r.chapas.ch || MOVEL.CHAPA)})</h3><p class="hint">Para mudar o tamanho da chapa, use "Tamanho da chapa" nas opções do projeto.</p>`;
     if (r.chapas.veio) h += '<p class="hint">Veio respeitado: nenhuma peça foi girada. A seta mostra o sentido do veio da chapa.</p>';
-    r.chapas.forEach(e => e.chapas.forEach((c, i) => { h += `<p style="margin:10px 0 4px"><b>MDF ${e.esp} mm, ${c.meia ? 'meia chapa' : 'chapa ' + (i + 1)}</b> · aproveitamento de ${c.aprov}%</p>` + svgChapa(c, r.chapas.veio); }));
+    r.chapas.forEach(e => e.chapas.forEach((c, i) => { h += `<p style="margin:10px 0 4px"><b>MDF ${e.esp} mm, ${c.meia ? 'meia chapa' : 'chapa ' + (i + 1)}</b> · aproveitamento de ${c.aprov}%</p>` + svgChapa(c, r.chapas.veio, r.chapas.ch); }));
     h += '<p class="hint">Cada cor é uma peça (Nº da tabela de peças). Cinza = sobra. A loja faz o plano de corte final no programa dela.</p>';
   } else if (aba === 'ferr') h = `<table><thead><tr><th>Item</th><th>Qtd</th><th>Detalhe</th></tr></thead><tbody>${r.ferragens.map(f => `<tr><td>${esc(f.item)}</td><td>${f.qtd} ${esc(f.un)}</td><td>${esc(f.esp)}</td></tr>`).join('')}</tbody></table><p class="hint">Já com cerca de 10% de reserva.</p>`;
   else {
@@ -367,7 +371,7 @@ $('#form').addEventListener('change', e => {
   }
   if (i.dataset.edi) {
     const o = p.opt;
-    mudar(() => ({ rph: () => { if (v > 0) o.rodape.h = Math.round(v * 10); }, rch: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.h = v > 0 ? Math.round(v * 10) : 0; }, rce: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.e = v > 0 ? Math.round(v * 10) : 0; }, rodh: () => o.rodizio.h = v, perfh: () => o.puxador.h = v, corrf: () => o.corredica.folga = v, grL: () => o.grelha.L = v, grA: () => o.grelha.A = v })[i.dataset.edi]());
+    mudar(() => ({ rph: () => { if (v > 0) o.rodape.h = Math.round(v * 10); }, rch: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.h = v > 0 ? Math.round(v * 10) : 0; }, rce: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.e = v > 0 ? Math.round(v * 10) : 0; }, chL: () => { if (v >= 1000) p.chapa = { L: v, C: MOVEL.chapaDe(p).C, outra: true }; }, chC: () => { if (v >= 600) p.chapa = { L: MOVEL.chapaDe(p).L, C: v, outra: true }; }, rodh: () => o.rodizio.h = v, perfh: () => o.puxador.h = v, corrf: () => o.corredica.folga = v, grL: () => o.grelha.L = v, grA: () => o.grelha.A = v })[i.dataset.edi]());
   }
 });
 $('#form').addEventListener('click', e => {
