@@ -159,6 +159,7 @@ function pedido(r) {
   c.h2('Pedido de orçamento completo: versão do construtor');
   c.box('Este documento é a sua referência.', `Ele tem as duas medidas (final e de corte), os avisos e o que fazer em caso de divergência. Para a loja, envie o "Pedido para a loja", que é curto e só tem o necessário para cortar e orçar. Os dois têm o mesmo código: ${codigo(p)}. Nunca misture documentos com códigos diferentes. Se a loja pedir as medidas de corte, envie a tabela de peças deste documento.`, [234, 241, 251], [21, 101, 192]);
   c.p(`Móvel pronto: ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura${o.rodizio.usa ? ' (com rodízio de ' + n(o.rodizio.h / 10) + ' cm)' : r.rp ? ' (com rodapé de ' + n(r.hRod / 10) + ' cm)' : ''} × ${n(p.P / 10)} cm de profundidade. MDF ${o.cor.toLowerCase()}.`);
+  if (lojasLinha(p)) c.p(lojasLinha(p) + (ferrOutra(p) ? ' Leve o pedido de ferragens para a loja ' + ferrOutra(p) + ' e confira se as marcas são as mesmas da ficha (corrediça, perfil, rodízio).' : ''), { fs: 9 });
   // ATENÇÃO
   c.h2('ATENÇÃO NA HORA DA COMPRA', RED);
   c.p('Estas peças compradas definem medidas do móvel. Confira cada uma antes de cortar.', { fs: 8.5 });
@@ -229,6 +230,9 @@ function USIN(r, x) {
   return '-';
 }
 
+// lojas do projeto: chapas e ferragens podem ser de lojas diferentes (cada uma com as marcas dela)
+function lojasLinha(p) { const L = p.lojas || {}, a = L.chapas && L.chapas.nome, b = L.ferragens && L.ferragens.nome; if (!a && !b) return ''; return a && b && a === b ? `Loja: ${a} (chapas, corte, fita e ferragens).` : `Loja das chapas, do corte e da fita: ${a || 'a definir'}. Loja das ferragens: ${b || 'a definir'}.`; }
+const ferrOutra = p => { const L = p.lojas || {}; return L.chapas && L.ferragens && L.chapas.id !== L.ferragens.id ? L.ferragens.nome : ''; };
 function loja(r) {
   const p = r.p, o = p.opt, doc = novo('Pedido para a loja: ' + p.nome), cod = codigo(p);
   capa(doc, r, 'Pedido para a loja', `Pedido de orçamento sem preços: a loja faz o plano de corte e o orçamento. ${descricao(r)}`);
@@ -236,6 +240,7 @@ function loja(r) {
   c.h2('Pedido para a loja: corte, fita e ferragens');
   c.tab(['Código do pedido', 'Versão', 'Data', 'Cliente', 'Contato para dúvidas'], [[cod, 'v' + p.versao, hoje(), (p.cli.nome || '-') + (p.cli.tel ? ' · ' + p.cli.tel : ''), (p.prof.nome || p.cli.nome || '-') + (p.prof.tel ? ' · ' + p.prof.tel : '')]], [36, 16, 22, 52, 56]);
   c.box('', `Orçar e cortar as peças abaixo em MDF ${o.cor.toLowerCase()}, com fita ${o.cor.toLowerCase()} ${o.fitaLarg} × ${n(o.fita)} mm. Este pedido tem o mesmo código do pedido completo do cliente (${cod}). Se receber outro pedido deste móvel com código diferente, confirme com o cliente qual vale.`, [234, 241, 251], [21, 101, 192]);
+  if (lojasLinha(p)) c.p(lojasLinha(p) + ' As medidas do projeto seguem as marcas dessas lojas.', { fs: 9 });
   c.h2('1. Peças');
   c.p(`Medidas da peça pronta, já com a fita (lado maior × lado menor, em mm). Desconte a fita no corte (${n(o.fita)} mm por borda fitada). Fita: + = um lado maior fitado, - = um lado menor fitado (ex.: ++ -- = 4 bordas).`, { fs: 8.5 });
   const usin = r.mods ? r.mods.some(m => m.forno && m.emb) : r.forno && r.emb;
@@ -250,7 +255,7 @@ function loja(r) {
   let sec = 3;
   (r.mods || [r]).forEach(rm => { if (rm.forno && rm.emb) { c.need(85); c.h2(`${sec++}. Usinagem: só na peça ${rm.idDe('fundo')} (vista pela face de trás)${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.fig(DESENHO.FIGS.fundo(rm), 70); c.p(`Recorte da grelha: ${o.grelha.L} × ${o.grelha.A} mm (confirmar pela grelha comprada), ${rm.nCol > 1 ? 'a ' + n(rm.usin.gx) + ' mm da borda esquerda (vista de trás)' : 'centralizado'}, a 40 mm da borda de cima. Furo de 80 mm: centro a ${n(rm.usin.px)} mm da borda esquerda (vista de trás) e a ${n(rm.forno.y0 - rm.t + 80)} mm de baixo.`); } });
   (r.mods || [r]).forEach(rm => { if (rm.nPor) { c.need(80); c.h2(`${sec++}. Usinagem: furos das dobradiças nas portas ${rm.idDe('porta')}${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.lista(txtPortas(rm)); c.fig(DESENHO.FIGS.porta(rm, 0), 60); c.p('Se a loja não fizer a furação, o cliente faz em casa com broca de 35 mm (ver manual).', { fs: 8.5 }); } });
-  c.h2(`${sec++}. Ferragens para orçar`);
+  c.h2(`${sec++}. ${ferrOutra(p) ? 'Ferragens (compradas em ' + ferrOutra(p) + ': só para referência, não orçar)' : 'Ferragens para orçar'}`);
   c.tab(['Item', 'Qtd', 'Especificação'], r.ferragens.map(f => [f.item, f.qtd + (f.un ? ' ' + f.un : ''), f.esp]), [70, 26, 86]);
   c.h2(`${sec++}. Observações`);
   const obs = [];

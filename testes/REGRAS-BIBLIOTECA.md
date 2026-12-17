@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 2 · 17/12/2026 09h47 (Brasília) · app 2026-12-17q**
+**Código REG-BIB · versão 3 · 17/12/2026 10h03 (Brasília) · app 2026-12-17q**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -11,6 +11,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - o "Gabarito entre corrediças" (altura da gaveta − 45 mm), quando há gavetas empilhadas;
   - o "Taco de recuo", quando a corrediça começa recuada (frente embutida ou gaveteiro interno).
   - Todo móvel com prateleira regulável leva o "Gabarito de furos das prateleiras": uma tira de MDF de 5 cm, apoiada no piso do vão, com um furo de 5 mm a cada 32 mm. A altura de cada prateleira regulável sempre cai num desses furos.
+  - Com corrediça oculta, a 1ª apoia direto no piso do vão (sem tira); as de cima usam o "Gabarito entre corrediças" (altura da gaveta − altura do trilho).
 - **A2. Avisar o Klaus.** Ao entregar um móvel novo, a mensagem diz quais gabaritos entraram nele, ou que ele não leva gabarito porque não tem gaveta.
 - **A3. Nunca só aviso vermelho.** Todo alerta vermelho tem o botão "Corrigir para mim", e o conserto resolve de verdade, sem criar outro alerta.
 - **A4. Sempre em módulos.** Peça grande se resolve dividindo em módulos que cabem na chapa, no elevador e na escada.
@@ -53,6 +54,11 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - Nenhuma peça tem menos de 30 mm de largura.
   - Gabaritos e tacos podem ter 15 mm. **Conferir na loja se cortam tira de 17,5 mm.**
   - Fita de 22 mm para 15/18 mm e de 35 mm para 25 mm.
+
+- **B11. Marcas e lojas (Klaus, 17/12).** Nenhuma medida de peça comprada é fixa no código: ela vem da ficha da marca, que fica no projeto e pode ser editada.
+  - Corrediça: telescópica (12,7 mm por lado, 45 mm de altura) ou oculta. A oculta genérica deixa a gaveta 10 mm mais estreita que o vão, 10 mm mais curta que a corrediça e com o fundo 13 mm acima da borda. A Blum Tandem usa o comprimento da corrediça. Fontes: [Blum Tandem (Popular Woodworking)](https://popularwoodworking.com/editors-blog/sizing-parts-for-drawers-on-blum-tandem-slides), [Salice Progressa](https://www.salice.com/downloads/4491/6536/Salice-Progressa-technical-information-POR.pdf).
+  - Lojas: cada loja salva as medidas das peças que vende (chapa, fita, corrediça, perfil, rodízio). A loja das chapas e a das ferragens podem ser diferentes. Trocar a loja refaz o móvel todo e mostra "O que mudou".
+  - Todo móvel novo deve funcionar com qualquer ficha: o teste sorteia telescópica, oculta genérica e Blum Tandem.
 
 ## C. O que o teste automático confere (TB-BIB)
 

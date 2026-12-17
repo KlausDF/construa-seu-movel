@@ -35,6 +35,14 @@ function padrao() {
 
 const PRAT_LONGA = 800, PASSO_FURO = 32;   // prateleira acima de 80 cm leva suporte no meio, no fundo; furos dos pinos a cada 32 mm (sistema 32)
 const BASE_DOB = 35, ZONA_BASE = 75, FOLGA_BRACO = 25;   // ZONA_BASE: a base da dobradiça ocupa a lateral até uns 65–75 mm da frente; FOLGA_BRACO: quanto a dobradiça entra no vão
+// fichas de corrediça: cada marca pede medidas diferentes. A do projeto fica em o.corredica e pode ser editada.
+const CORR_FICHAS = {
+  tele: { tipo: 'telescopica', nome: 'Telescópica comum (qualquer marca)', folga: 12.7, alt: 45, linha: 40 },
+  oculta: { tipo: 'oculta', nome: 'Oculta (genérica)', folgaOc: 10, menosComp: 10, rebaixo: 13, alt: 13 },
+  blumT: { tipo: 'oculta', nome: 'Oculta Blum Tandem', folgaOc: 10, menosComp: 0, rebaixo: 13, alt: 13 }
+};
+// junta a ficha do projeto com os padrões do tipo (projetos antigos só têm amort e folga)
+const corrDe = o => { const c = o.corredica || {}, base = CORR_FICHAS[c.tipo === 'oculta' ? 'oculta' : 'tele']; const f = Object.assign({}, base, c); if (f.tipo === 'oculta') f.linha = f.alt / 2; return f; };
 const HC = 45, LINHA_C = 40, GAV_INT_H = 170, TIRA_G = 100;   // gaveteiro interno: altura de cada gaveta (auto) e largura das tiras de cima e de baixo   // corrediça telescópica de 45 mm de altura; centro dela a 40 mm do piso do vão de cada gaveta
 // dobradiça fora das faixas proibidas (prateleiras, junção de módulos): muda só as que batem, para o lado mais perto
 const dobLivre = (dy, hTot, y0, faixas) => {
@@ -153,13 +161,13 @@ function calcular(p) {
     const perf = !a.interno && o.puxador.tipo === 'perfil' ? o.puxador.h : 0;
     const eF = a.interno ? t : perf ? 18 : t, f = o.folgaFrente, emb = a.interno || o.frentes === 'embutidas';
     const recuo = a.interno ? t + a.recP : emb ? eF : 0, prof = Din - recuo - 20;
-    const cor = CORREDICAS.filter(c => c <= prof).pop() || 0;
+    const CF = corrDe(o), cor = CORREDICAS.filter(c => c <= prof).pop() || 0;
     if (!cor) al.push({ tipo: 'erro', id: 'corr', andar: ai, falta: Math.ceil((CORREDICAS[0] - prof) / 10) * 10, txt: 'A profundidade é pequena demais para qualquer corrediça (a menor tem 25 cm).', fix: 'Aumentar a profundidade do móvel até caber a corrediça' });
     // alturas das frentes: repartidas na mesma proporção das linhas
     const totF = emb ? a.hh - 2 * f - (nl - 1) * 3 : a.hh + t - 3 - (nl - 1) * 3;
     const divX = []; let x = 0;
     cols.forEach((c, j) => { if (j) divX.push(r1(x - t / 2)); x += c + t; });
-    const g = { andar: a, ai, x0: a.x0, nc, nl, cols, rows, divX, eF, perf, cor, recuo, gavs: [] };
+    const g = { andar: a, ai, x0: a.x0, nc, nl, cols, rows, divX, eF, perf, cor, recuo, gavs: [], cf: CF };
     let xo = a.x0;
     cols.forEach((abre, j) => {
       let yo = a.y0, fyAcc = emb ? a.y0 + f : a.y0 - t / 2 + 1.5;
@@ -167,13 +175,19 @@ function calcular(p) {
         const fhTot = Math.floor(totF * hr / a.hh * 10) / 10;
         const fw = emb ? Math.floor(abre - 2 * f) : Math.floor(abre + t - 3);
         const fh = r1(fhTot - perf);
-        const bw = Math.floor(abre - 2 * o.corredica.folga - 0.5), bh = r1(hr - 30);
-        const d = { g, col: j, lin: i, abre: r1(abre), hr: r1(hr), x0: r1(xo), y0: r1(yo), fw, fh, fhTot, fx: r1(xo + (abre - fw) / 2), fy: r1(fyAcc), eF, perf, cor, bw, bh, recuo };
+        const bw = CF.tipo === 'oculta' ? Math.floor(abre - CF.folgaOc) : Math.floor(abre - 2 * CF.folga - 0.5), bh = r1(hr - 30), cl = cor ? r1(cor - (CF.tipo === 'oculta' ? CF.menosComp : 0)) : 0;
+        const d = { g, col: j, lin: i, abre: r1(abre), hr: r1(hr), x0: r1(xo), y0: r1(yo), fw, fh, fhTot, fx: r1(xo + (abre - fw) / 2), fy: r1(fyAcc), eF, perf, cor, cl, bw, bh, recuo };
         g.gavs.push(d); gavs.push(d); nGav++;
         pcs.push(a.interno ? peca('Frente da gaveta interna', fw, fh, eF, 1, 2, 2, { cod: 'gfi' }) : peca(emb ? 'Frente embutida da gaveta' : 'Frente sobreposta da gaveta', fw, fh, eF, 1, 2, 2, { cod: 'frente' }));
-        pcs.push(peca('Lateral da gaveta', cor, bh, t, 2, 1, 0, { cod: 'glat' }));
-        pcs.push(peca('Frente interna e traseira da gaveta', bw - 2 * t, bh, t, 2, 1, 0, { cod: 'gfr' }));
-        pcs.push(peca('Fundo da gaveta', cor, bw, 6, 1, 0, 0, { cod: 'gfun' }));
+        if (CF.tipo === 'oculta') {   // corrediça por baixo: fundo entre as laterais, 13 mm acima da borda de baixo; frente interna e traseira apoiadas no fundo (o trilho passa por baixo)
+          pcs.push(peca('Lateral da gaveta', cl, bh, t, 2, 1, 0, { cod: 'glat' }));
+          pcs.push(peca('Frente interna e traseira da gaveta (sobre o fundo)', bw - 2 * t, r1(bh - CF.rebaixo - t), t, 2, 1, 0, { cod: 'gfr' }));
+          pcs.push(peca('Fundo da gaveta (entre as laterais)', cl, bw - 2 * t, t, 1, 0, 0, { cod: 'gfun' }));
+        } else {
+          pcs.push(peca('Lateral da gaveta', cor, bh, t, 2, 1, 0, { cod: 'glat' }));
+          pcs.push(peca('Frente interna e traseira da gaveta', bw - 2 * t, bh, t, 2, 1, 0, { cod: 'gfr' }));
+          pcs.push(peca('Fundo da gaveta', cor, bw, 6, 1, 0, 0, { cod: 'gfun' }));
+        }
         yo += hr; fyAcc += fhTot + 3;
       });
       xo += abre + t;
@@ -264,10 +278,10 @@ function calcular(p) {
   // 1ª: apoia no piso do vão e a corrediça de baixo apoia nela; entre corrediças: apoia na corrediça já presa e dá a de cima.
   gav.forEach(g => {
     if (!g.cor) return;
-    const rel = g.andar.interno ? t : g.recuo, Lg = r1(g.cor + rel), A = r1(LINHA_C - HC / 2), Bs = g.rows.slice(0, -1).map(h => r1(h - HC));
+    const rel = g.andar.interno ? t : g.recuo, Lg = r1(g.cor + rel), A = r1(g.cf.linha - g.cf.alt / 2), Bs = g.rows.slice(0, -1).map(h => r1(h - g.cf.alt));
     g.gab = { A, Bs, Lg, rel };
     const add = (nome, h) => { const k = nome + h + '|' + Lg; if (gabFeitos[k]) return; gabFeitos[k] = 1; pcs.push(peca(nome, Lg, h, t, 1, 0, 0, { cod: 'gab' })); if (rel > 0) pcs.push(peca('Taco de recuo do gabarito', 40, rel, t, 1, 0, 0, { cod: 'gabt' })); };
-    add('Gabarito da 1ª corrediça (ferramenta)', A);
+    if (A >= 10) add('Gabarito da 1ª corrediça (ferramenta)', A);   // oculta: a 1ª apoia direto no piso do vão
     [...new Set(Bs)].forEach(b => add('Gabarito entre corrediças (ferramenta)', b));
   });
   if (o.tamp.usa) pcs.push(peca('Tamponamento superior', p.L, p.P, tE, 1, 2, 2, { cod: 'tamp' }));
@@ -299,7 +313,7 @@ function calcular(p) {
   const nLatBase = 2 * nPar(Dcx, esp), nLatPrat = (prats + pratsC0) * nPar(Din, esp), nTampo = o.travessas ? 8 : 2 * nPar(Dcx, esp);
   const nDcolP = (nCol - 1) * 2 * nPar(Din, esp), cadDiv = pratsDiv * nCad(Din);
   let nDivP = 0; gav.forEach(g => { if (g.nc > 1) nDivP += (g.nc - 1) * 2 * nPar(Din, esp); });
-  let nGavP = 0; gavs.forEach(d => nGavP += 4 * nPar(d.bh, esp));
+  let nGavP = 0; gavs.forEach(d => { nGavP += 4 * nPar(d.bh, esp); if (d.g.cf.tipo === 'oculta') nGavP += 2 * nPar(d.cl, esp); });   // oculta: o fundo é parafusado pelas laterais
   let nGiCx = 0, nGiCad = 0, nGiBox = 0; gis.forEach(x => { nGiCx += (x.andar.gtira ? 16 : 4 * nPar(x.dg, esp)) + (x.prat ? 4 : 0); nGiCad += 4 * nCad(x.hg); nGiBox += 4 * nPar(x.hg, 300); });   // caixa; espelho preso na lateral do móvel com cadeirinhas; caixa parafusada nos espelhos
   const nRodP = rp ? 2 * 2 + 2 * nPar(Wi, esp) : 0;   // tiras do rodapé: 2 parafusos em cada ponta pela lateral + pela base, de cima
   const nFundoP = o.parede && emb && tf >= 15 ? 2 * nPar(Hi, esp) + (o.travessas ? 0 : nPar(Wi, esp)) + nPar(Wi, esp) : 0;   // aéreo: fundo de 15 mm também parafusado pelas laterais, tampo e base
@@ -307,7 +321,11 @@ function calcular(p) {
   const fix = { esp, nRodP, nFundoP, nLatBase, nLatPrat, nTampo, nDivP, nGavP, nDcolP, nGiCx, nGiCad, nGiBox, p40 };
   if (o.rodizio.usa) F.push({ item: 'Rodízio giratório com placa', qtd: 4, un: '', esp: `Roda de ${o.rodizio.roda} mm, ${o.rodizio.h} mm do chão até a placa, ${o.rodizio.cap} kg cada; 2 com freio` });
   const porCor = {}; gavs.forEach(d => { if (d.cor) porCor[d.cor] = (porCor[d.cor] || 0) + 1; });
-  Object.keys(porCor).forEach(c => F.push({ item: 'Corrediça telescópica' + (o.corredica.amort ? ' com amortecedor' : ''), qtd: porCor[c], un: porCor[c] > 1 ? 'pares' : 'par', esp: `${c} mm, ${o.corredica.folga.toString().replace('.', ',')} mm por lado` }));
+  const CFo = corrDe(o), vf1 = v => String(v).replace('.', ',');
+  Object.keys(porCor).forEach(c => F.push(CFo.tipo === 'oculta'
+    ? { item: 'Corrediça oculta (por baixo da gaveta)' + (o.corredica.amort ? ' com amortecedor' : '') + (CFo.marca ? ', ' + CFo.marca : ''), qtd: porCor[c], un: porCor[c] > 1 ? 'pares' : 'par', esp: `${c} mm, com as travas da frente. Ficha: gaveta ${vf1(CFo.folgaOc)} mm mais estreita que o vão, ${CFo.menosComp ? vf1(CFo.menosComp) + ' mm mais curta que a corrediça' : 'do comprimento da corrediça'}, fundo ${vf1(CFo.rebaixo)} mm acima da borda` }
+    : { item: 'Corrediça telescópica' + (o.corredica.amort ? ' com amortecedor' : '') + (CFo.marca ? ', ' + CFo.marca : ''), qtd: porCor[c], un: porCor[c] > 1 ? 'pares' : 'par', esp: `${c} mm, ${vf1(CFo.folga)} mm por lado, ${vf1(CFo.alt)} mm de altura` }));
+  if (CFo.tipo === 'oculta' && gavs.length && t > 16) av.push(`Corrediça oculta com gaveta de ${t} mm: muitas marcas aceitam lateral de até 16 mm. Confira no manual da sua corrediça antes de cortar.`);
   const gavsExt = gavs.filter(d => !d.g.andar.interno), nGavInt = gavs.length - gavsExt.length;
   const nPor = portas.length, nFr = gavsExt.length + nPor, dobs = {};
   portas.forEach(d => dobs[d.dob] = (dobs[d.dob] || 0) + d.nd);
@@ -504,6 +522,9 @@ function diferencas(a, b) {
   });
   const fa = {}; a.ferragens.forEach(x => fa[x.item] = x);
   b.ferragens.forEach(x => { const y = fa[x.item]; if (y && (y.qtd !== x.qtd || y.esp !== x.esp)) d.push(`${x.item}: ${y.qtd} → ${x.qtd}${y.esp !== x.esp ? ' (' + x.esp + ')' : ''}`); });
+  const fb = {}; b.ferragens.forEach(x => fb[x.item] = x);
+  b.ferragens.forEach(x => { if (!fa[x.item]) d.push(`Nova ferragem: ${x.item}, ${x.qtd}${x.un ? ' ' + x.un : ''}${x.esp ? ' (' + x.esp + ')' : ''}`); });
+  a.ferragens.forEach(x => { if (!fb[x.item]) d.push(`Saiu a ferragem: ${x.item}`); });
   return d;
 }
 
@@ -720,7 +741,7 @@ function verificar(R) {
     const cs = r.colunas || []; if (cs.length > 1) ok(perto(cs.reduce((s, k) => s + k.w, 0) + (cs.length - 1) * t, r.Wi), `${nm}colunas + divisórias fecham a largura por dentro (${r.Wi})`);
     cs.forEach(k => { const lst = k.andares; ok(perto(lst.reduce((s, a) => s + a.hh, 0) + (lst.length - 1) * t, r.Hi), `${nm}coluna ${k.c + 1}: andares + prateleiras fecham a altura por dentro (${r.Hi})`); });
     (r.gavs || []).forEach((d, i) => {
-      ok(d.bw + 2 * o.corredica.folga <= d.abre + 0.01 && d.bw + 2 * o.corredica.folga >= d.abre - 1.5, `${nm}gaveta ${i + 1}: caixa ${d.bw} + corrediças 2 × ${o.corredica.folga} cabe no vão de ${d.abre}`);
+      (d.g.cf.tipo === 'oculta' ? ok(d.bw + d.g.cf.folgaOc <= d.abre + 0.01 && d.bw + d.g.cf.folgaOc >= d.abre - 1.5 && perto(d.cl, d.cor - d.g.cf.menosComp), `${nm}gaveta ${i + 1}: caixa ${d.bw} + ${d.g.cf.folgaOc} da corrediça oculta cabe no vão de ${d.abre}, e tem ${d.cl} mm de comprimento`) : ok(d.bw + 2 * d.g.cf.folga <= d.abre + 0.01 && d.bw + 2 * d.g.cf.folga >= d.abre - 1.5, `${nm}gaveta ${i + 1}: caixa ${d.bw} + corrediças 2 × ${d.g.cf.folga} cabe no vão de ${d.abre}`));
       ok(d.cor > 0 && d.cor + d.recuo <= r.Din + 0.01, `${nm}gaveta ${i + 1}: corrediça de ${d.cor} + recuo ${r1(d.recuo)} cabe no fundo de ${r.Din}`);
       ok(d.bh > 50 && d.bh <= d.hr - 25 && d.bw - 2 * t > 50, `${nm}gaveta ${i + 1}: caixa ${d.bw} × ${d.bh} cabe na altura ${d.hr} com folga`);
     });
@@ -750,10 +771,10 @@ function verificar(R) {
       ok(x.recP >= (o.frentes === 'embutidas' ? r.eP + 3 : 5), `${nm}gaveteiro interno ${i + 1}: frente ${x.recP} mm para dentro, a porta fecha sem encostar`);
     });
     (r.gav || []).forEach((g, i) => { if (!g.gab) return;
-      const lin = g.rows.reduce((acc, h, k) => (acc.push(k ? acc[k - 1] + g.rows[k - 1] : LINHA_C), acc), []);
-      ok(perto(g.gab.A + HC / 2, LINHA_C) && g.gab.Bs.every((b, k) => perto(lin[k] + HC / 2 + b + HC / 2, lin[k + 1])) && lin[lin.length - 1] + HC / 2 <= g.andar.hh + tol, `${nm}gaveteiro ${i + 1}: gabarito de ${g.gab.A}${g.gab.Bs.length ? ' + ' + [...new Set(g.gab.Bs)].join('/') : ''} mm põe as corrediças a ${lin.join(', ')} mm do piso`);
+      const LC = g.cf.linha, HC = g.cf.alt, lin = g.rows.reduce((acc, h, k) => (acc.push(k ? acc[k - 1] + g.rows[k - 1] : LC), acc), []);
+      ok(perto(g.gab.A + HC / 2, LC) && g.gab.Bs.every((b, k) => perto(lin[k] + HC / 2 + b + HC / 2, lin[k + 1])) && lin[lin.length - 1] + HC / 2 <= g.andar.hh + tol, `${nm}gaveteiro ${i + 1}: gabarito de ${g.gab.A}${g.gab.Bs.length ? ' + ' + [...new Set(g.gab.Bs)].join('/') : ''} mm põe as corrediças a ${lin.join(', ')} mm do piso`);
       const tem = h => r.pecas.some(x => x.cod === 'gab' && (perto(x.L, h) && perto(x.C, g.gab.Lg) || perto(x.C, h) && perto(x.L, g.gab.Lg)));
-      ok(tem(g.gab.A) && g.gab.Bs.every(tem), `${nm}gaveteiro ${i + 1}: peças do gabarito na lista de corte`);
+      ok((g.gab.A < 10 || tem(g.gab.A)) && g.gab.Bs.every(tem), `${nm}gaveteiro ${i + 1}: peças do gabarito na lista de corte`);
     });
     (r.pints || []).forEach((x, i) => (r.portas || []).filter(d => d.andar === x.andar).forEach(d => {
       const ruim = d.dy.some(c => x.ys.some(y => d.y + c > y - BASE_DOB + 0.5 && d.y + c < y + t + BASE_DOB - 0.5));
@@ -788,6 +809,6 @@ function verificar(R) {
   }));
   return { total: res.length, falhas: res.filter(x => !x.ok), itens: res };
 }
-const API = { folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
+const API = { CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);

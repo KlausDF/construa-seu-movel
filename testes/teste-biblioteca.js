@@ -29,7 +29,7 @@ function regras(nome, R, padrao) {
   // R2: o teste completo do móvel (encaixe, gavetas, portas, fita, chapa, plano de corte)
   const v = MOVEL.verificar(R); checks += v.total; v.falhas.forEach(f => falhas.push(nome + ': ' + f.txt));
   // R3: tem gaveta => tem gabarito de corrediça na lista de corte
-  if (temGaveta(R)) ok(R.pecas.some(x => x.cod === 'gab' && /1ª corrediça/.test(x.nome)), nome + ': tem gaveta mas falta o "Gabarito da 1ª corrediça"');
+  if (temGaveta(R) && !R.ferragens.some(f => /oculta/.test(f.item))) ok(R.pecas.some(x => x.cod === 'gab' && /1ª corrediça/.test(x.nome)), nome + ': tem gaveta mas falta o "Gabarito da 1ª corrediça"');
   // R3b: prateleira regulável => gabarito de furos; prateleira com mais de 80 cm => suportes redondos no fundo
   if (R.pecas.some(x => x.cod === 'pint' && /regulável/.test(x.nome))) ok(R.pecas.some(x => x.cod === 'gabp'), nome + ': tem prateleira regulável mas falta o "Gabarito de furos das prateleiras"');
   if (R.pecas.some(x => /^(prat|pint|gpr)$/.test(x.cod) && x.L > 800)) ok(R.ferragens.some(f => /^Suporte de prateleira/.test(f.item)), nome + ': prateleira com mais de 80 cm sem suportes no fundo');
@@ -43,7 +43,7 @@ function regras(nome, R, padrao) {
   ok(!grandes.length, nome + ': peça maior que a chapa de 2750 × 1830: ' + grandes.map(x => x.id).join(', '));
 }
 
-const mexe = o => { o.frentes = pick(['sobrepostas', 'embutidas']); o.puxador = { tipo: pick(['perfil', 'botao']), h: 25 }; o.fundo = pick([{ tipo: 'embutido', esp: 15 }, { tipo: 'sobreposto', esp: 6 }, { tipo: 'embutido', esp: 6 }, { tipo: 'sobreposto', esp: 15 }]); const b = pick(['rod', 'rp', 'chao', 'par']); o.rodizio.usa = b === 'rod'; o.rodape = { usa: b === 'rp', h: pick([80, 100, 120]), recuo: pick([0, 30, 50]) }; o.parede = b === 'par'; o.tamp.usa = !o.parede && rnd() < 0.3; o.portaCheia = rnd() < 0.5; o.rodCasa = rnd() < 0.4 ? { h: pick([70, 90, 100]), e: pick([10, 15, 20]) } : { h: 0, e: 0 }; o.costas = rnd() < 0.2; o.t = pick([15, 15, 18]); o.cor = pick(['Branco', 'Amadeirado']); };
+const mexe = o => { o.frentes = pick(['sobrepostas', 'embutidas']); o.puxador = { tipo: pick(['perfil', 'botao']), h: 25 }; o.fundo = pick([{ tipo: 'embutido', esp: 15 }, { tipo: 'sobreposto', esp: 6 }, { tipo: 'embutido', esp: 6 }, { tipo: 'sobreposto', esp: 15 }]); const b = pick(['rod', 'rp', 'chao', 'par']); o.rodizio.usa = b === 'rod'; o.rodape = { usa: b === 'rp', h: pick([80, 100, 120]), recuo: pick([0, 30, 50]) }; o.parede = b === 'par'; o.tamp.usa = !o.parede && rnd() < 0.3; o.portaCheia = rnd() < 0.5; o.rodCasa = rnd() < 0.4 ? { h: pick([70, 90, 100]), e: pick([10, 15, 20]) } : { h: 0, e: 0 }; o.costas = rnd() < 0.2; o.t = pick([15, 15, 18]); o.cor = pick(['Branco', 'Amadeirado']); o.corredica = JSON.parse(JSON.stringify(Object.assign({ amort: true }, MOVEL.CORR_FICHAS[pick(['tele', 'tele', 'oculta', 'blumT'])]))); };
 const resumo = [];
 for (const m of MODELOS.lista) {
   const f0 = falhas.length;

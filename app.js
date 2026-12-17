@@ -160,9 +160,38 @@ function htmlAndares() {
 }
 
 // Painel de opções. Itens comprados têm "Padrão" + botão Editar.
+// ---------- lojas e marcas ----------
+// Cada loja vende marcas diferentes, e cada marca tem medidas próprias. A loja guarda as medidas das peças compradas;
+// escolher a loja aplica essas medidas no projeto todo (todos os módulos) e o "O que mudou" mostra o efeito.
+const LKEY = 'csm_lojas_v1';
+function lojas() { let l = []; try { l = JSON.parse(localStorage.getItem(LKEY)) || []; } catch (e) { } ['chapas', 'ferragens'].forEach(k => { const x = p.lojas && p.lojas[k]; if (x && x.id && !l.some(y => y.id === x.id)) l.push(x); }); return l; }
+function lojasSalvar(l) { try { localStorage.setItem(LKEY, JSON.stringify(l.filter(x => !x.soProjeto))); } catch (e) { } }
+function optsTodos() { return [p.opt].concat((p.modulos || []).map(m => m.opt).filter(Boolean)); }
+function lojaFoto(nome, id) { const o = p.opt, c = MOVEL.chapaDe(p); return { id: id || 'l' + Date.now().toString(36), nome, chapa: { L: c.L, C: c.C }, fita: o.fita, fitaLarg: o.fitaLarg, corredica: JSON.parse(JSON.stringify(o.corredica)), rodizio: { h: o.rodizio.h, roda: o.rodizio.roda, cap: o.rodizio.cap }, puxadorH: o.puxador.h }; }
+function lojaResumo(l) { const cf = MOVEL.corrDe({ corredica: l.corredica }); return `chapa ${l.chapa.L} × ${l.chapa.C}, fita ${l.fitaLarg} × ${nf(l.fita)} mm, ${cf.marca || cf.nome}, rodízio ${nf(l.rodizio.h / 10)} cm, perfil ${l.puxadorH} mm`; }
+function lojaAplicar(k, l) {
+  p.lojas = p.lojas || {};
+  if (!l) { delete p.lojas[k]; return; }
+  p.lojas[k] = JSON.parse(JSON.stringify(l));
+  if (k === 'chapas') { p.chapa = { L: l.chapa.L, C: l.chapa.C, outra: !MOVEL.CHAPAS.some(([a, b]) => a === l.chapa.L && b === l.chapa.C) }; optsTodos().forEach(o => { o.fita = l.fita; o.fitaLarg = l.fitaLarg; }); }
+  else optsTodos().forEach(o => { o.corredica = Object.assign(JSON.parse(JSON.stringify(l.corredica)), { amort: o.corredica.amort }); Object.assign(o.rodizio, l.rodizio); o.puxador.h = l.puxadorH; });
+}
+// a loja escolhida ainda bate com as medidas do projeto? (se alguém mudou uma medida à mão depois)
+function lojaMudou(k) { const l = p.lojas && p.lojas[k]; if (!l) return false; const f = lojaFoto('', l.id);
+  return k === 'chapas' ? (f.chapa.L !== l.chapa.L || f.chapa.C !== l.chapa.C || f.fita !== l.fita || f.fitaLarg !== l.fitaLarg)
+    : (JSON.stringify(Object.assign({}, f.corredica, { amort: 0 })) !== JSON.stringify(Object.assign({}, l.corredica, { amort: 0 })) || f.rodizio.h !== l.rodizio.h || f.puxadorH !== l.puxadorH); }
+function lojasTxt() { const t = k => { const l = p.lojas && p.lojas[k]; return l ? l.nome + (lojaMudou(k) ? ' (com medidas mudadas depois)' : '') : 'não escolhida'; }; return `Chapas: ${t('chapas')} · Ferragens: ${t('ferragens')}`; }
+function lojasEd() {
+  const L = lojas(), cur = k => p.lojas && p.lojas[k] ? p.lojas[k].id : '';
+  const sel = (k, lbl) => `<label>${lbl}</label><select data-loja="${k}"><option value="">Nenhuma (medidas padrão do app)</option>${L.map(l => `<option value="${esc(l.id)}" ${cur(k) === l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select>`;
+  return sel('chapas', 'Loja das chapas, do corte e da fita') + sel('ferragens', 'Loja das ferragens (corrediça, perfil, rodízio)')
+    + `<div class="seg"><button data-lojanova="1">+ Salvar as medidas de agora como uma loja</button></div>`
+    + (L.length ? `<p class="hint">${L.map(l => `<b>${esc(l.nome)}</b>: ${esc(lojaResumo(l))}. <button class="lnk" data-lojaupd="${esc(l.id)}">Atualizar com as medidas de agora</button> <button class="lnk" data-lojadel="${esc(l.id)}">Apagar</button>`).join('<br>')}</p>` : '<p class="hint">Nenhuma loja salva ainda. Ajuste as medidas das peças que a loja vende (Tamanho da chapa, Fita, Corrediça, Puxador, Base) e salve com o nome da loja.</p>');
+}
 function OPCOES() {
-  const o = p.opt;
+  const o = p.opt, CF = MOVEL.corrDe(o), fichaK = o.corredica.ficha || (CF.tipo === 'oculta' ? 'oculta' : 'tele');
   return [
+    { id: 'lojas', aj: 'Cada loja vende marcas diferentes, e cada marca tem medidas próprias (corrediça, perfil, rodízio, chapa, fita). Salve cada loja uma vez, com as medidas das peças que ela vende. Depois é só escolher a loja: o app refaz o móvel inteiro e mostra o que mudou. Pode comprar as chapas numa loja e as ferragens em outra.', t: 'Lojas e marcas', v: lojasTxt(), ed: lojasEd() },
     { id: 'parede', aj: 'Qualquer móvel pode virar aéreo. Na parede: sai o rodízio e o rodapé, o fundo passa a ser de 15 mm embutido e parafusado, e o móvel é parafusado na parede pelo fundo. O app conta os parafusos e buchas e mostra onde furar.', t: 'Onde fica: chão ou parede', v: o.parede ? 'Preso na parede (aéreo)' : 'No chão', seg: [[false, 'No chão'], [true, 'Na parede (aéreo)']], cur: !!o.parede, set: v => aereoTodos(v === 'true') },
     { id: 'chapa', aj: 'Pergunte na loja o tamanho da chapa de MDF que ela vende. As mais comuns são 2750 × 1850 mm e 2750 × 1830 mm. O plano de corte, a conta de chapas e a conferência das peças usam essa medida. Vale para o projeto todo.', t: 'Tamanho da chapa', v: MOVEL.mmChapa(MOVEL.chapaDe(p)) + (p.chapa ? '' : ' (padrão)'),
       seg: [['2750x1850', '2750 × 1850'], ['2750x1830', '2750 × 1830'], ['2750x1840', '2750 × 1840'], ['outra', 'Outra']], cur: p.chapa && p.chapa.outra ? 'outra' : MOVEL.chapaDe(p).L + 'x' + MOVEL.chapaDe(p).C,
@@ -186,8 +215,13 @@ function OPCOES() {
     { id: 'cobre', aj: 'Metade da chapa é o normal num móvel sozinho. Em módulos encostados (guarda-roupa), a porta cobre a chapa toda e fica só uma fresta de 3 mm entre as portas de cima e de baixo: fica harmonioso.', t: 'Portas: quanto cobrem a caixa', v: o.portaCheia ? 'Chapa toda (módulos encostados)' : 'Metade da chapa', seg: [[false, 'Metade da chapa'], [true, 'Chapa toda']], cur: !!o.portaCheia, set: v => o.portaCheia = v === 'true', so: () => o.frentes !== 'embutidas' && p.andares.some(a => a.tipo === 'portas') },
     { id: 'pux', aj: 'O perfil de alumínio fica no topo da frente e serve de puxador. Ele pede frente de 18 mm. Se comprar um perfil diferente do padrão, meça quanto ele sobe acima da chapa.',  t: 'Puxador', v: o.puxador.tipo === 'perfil' ? `Perfil de alumínio, ${o.puxador.h} mm acima da chapa (padrão 25 mm)` : o.puxador.tipo === 'botao' ? 'Botão ou alça' : 'Sem puxador', seg: [['perfil', 'Perfil de alumínio'], ['botao', 'Botão ou alça'], ['nenhum', 'Nenhum']], cur: o.puxador.tipo, set: v => o.puxador.tipo = v,
       ed: o.puxador.tipo === 'perfil' ? `<p class="hint">Perfil para MDF 18 mm, encaixe por cima (tipo SP0046). As frentes passam a ser de 18 mm. Se comprar outro, meça quanto ele sobe acima da chapa.</p><label>Quanto o perfil sobe acima da chapa (mm)</label><input data-edi="perfh" type="number" value="${o.puxador.h}">` : '' },
-    { id: 'corr', aj: 'O trilho da gaveta. Com amortecedor, a gaveta fecha sozinha e devagar. O comprimento o app escolhe sozinho.',  t: 'Corrediça', v: `Telescópica${o.corredica.amort ? ' com amortecedor' : ''}, ${nf(o.corredica.folga)} mm por lado`, seg: [[true, 'Com amortecedor'], [false, 'Sem amortecedor']], cur: o.corredica.amort, set: v => o.corredica.amort = v === 'true',
-      ed: `<label>Folga por lado (mm), veja na embalagem</label><input data-edi="corrf" type="number" step="0.1" value="${o.corredica.folga}">` },
+    { id: 'corr', aj: 'O trilho da gaveta. A telescópica fica no lado da gaveta. A oculta fica por baixo e não aparece com a gaveta aberta. Cada marca pede medidas diferentes: escolha a ficha e confira no manual da corrediça que você vai comprar. O comprimento o app escolhe sozinho.', t: 'Corrediça',
+      v: `${CF.marca ? CF.marca + ' · ' : ''}${CF.tipo === 'oculta' ? 'Oculta' : 'Telescópica'}${o.corredica.amort ? ' com amortecedor' : ''}, ${CF.tipo === 'oculta' ? `gaveta ${nf(CF.folgaOc)} mm mais estreita que o vão` : `${nf(CF.folga)} mm por lado`}`,
+      seg: [[true, 'Com amortecedor'], [false, 'Sem amortecedor']], cur: o.corredica.amort, set: v => o.corredica.amort = v === 'true',
+      ed: `<label>Tipo e marca (ficha de medidas)</label><div class="seg">${Object.keys(MOVEL.CORR_FICHAS).map(k => `<button data-ed="corrT" data-v="${k}" class="${fichaK === k ? 'on' : ''}">${esc(MOVEL.CORR_FICHAS[k].nome)}</button>`).join('')}</div>
+        <label>Marca e modelo (como está na embalagem)</label><input data-edt="corrMarca" value="${esc(o.corredica.marca || '')}" placeholder="Ex.: FGV, Hafele, Blum Tandem">`
+        + (CF.tipo === 'oculta' ? `<div class="row2"><div><label>Gaveta mais estreita que o vão (mm, total)</label><input data-edi="corrOc" type="number" step="0.5" value="${CF.folgaOc}"></div><div><label>Gaveta mais curta que a corrediça (mm)</label><input data-edi="corrMC" type="number" step="1" value="${CF.menosComp}"></div></div><div class="row2"><div><label>Fundo acima da borda da lateral (mm)</label><input data-edi="corrRb" type="number" step="0.5" value="${CF.rebaixo}"></div><div><label>Altura do trilho (mm)</label><input data-edi="corrA" type="number" step="0.5" value="${CF.alt}"></div></div><p class="hint">Blum Tandem (lateral de 16 mm): largura por dentro = vão - 42 mm, isto é, 10 mm a menos por fora. Salice: gaveta 10 mm mais curta que a corrediça. Confira sempre no manual da sua marca.</p>`
+          : `<div class="row2"><div><label>Folga por lado (mm), veja na embalagem</label><input data-edi="corrf" type="number" step="0.1" value="${CF.folga}"></div><div><label>Altura do trilho (mm)</label><input data-edi="corrA" type="number" step="0.5" value="${CF.alt}"></div></div>`) },
     { id: 'fita', aj: 'A fita cobre as bordas que aparecem. Pergunte à loja a espessura: a de 1 mm é a mais comum em MDF 15 e 18 mm.',  t: 'Fita de borda', v: `${o.fitaLarg} × ${nf(o.fita)} mm`, seg: [[0.45, '0,45 mm'], [1, '1 mm'], [2, '2 mm']], cur: o.fita, set: v => o.fita = +v },
     { id: 'grelha', aj: 'Grelha de alumínio no fundo, atrás do forno, para o ar quente sair. Use a medida de recorte da embalagem.',  t: 'Grelha de ventilação do forno', v: `Recorte de ${o.grelha.L} × ${o.grelha.A} mm`, ed: `<div class="row2"><div><label>Largura do recorte (mm)</label><input data-edi="grL" type="number" value="${o.grelha.L}"></div><div><label>Altura (mm)</label><input data-edi="grA" type="number" value="${o.grelha.A}"></div></div>`, so: () => p.andares.some(a => a.tipo === 'forno') },
     { id: 'fix', aj: 'O app aumenta os parafusos sozinho quando o móvel tem rodízio ou forno. Mais parafusos = mais firme.',  t: 'Fixação', v: (o.reforco === 'auto' ? 'Parafusos (automático: ' + (r ? (r.fix.esp === 100 ? 'reforçada, a cada 10 cm' : 'padrão, a cada 15 cm') : '') + ')' : o.reforco === 'reforcada' ? 'Parafusos a cada 10 cm' : 'Parafusos a cada 15 cm') + (r && r.emb ? ' + cadeirinhas no fundo' : ''), seg: [['auto', 'Automático'], ['padrao', 'Padrão 15 cm'], ['reforcada', 'Reforçada 10 cm']], cur: o.reforco, set: v => o.reforco = v },
@@ -320,6 +354,8 @@ $('#form').addEventListener('input', e => {
 });
 $('#form').addEventListener('change', e => {
   const i = e.target, v = parseFloat(String(i.value).replace(',', '.'));
+  if (i.dataset.loja) { const k = i.dataset.loja, l = lojas().find(x => x.id === i.value); abertos.add('lojas'); mudar(() => lojaAplicar(k, l)); if (l) toast(`Loja ${l.nome}: medidas aplicadas no móvel todo. Veja em "O que mudou".`); return; }
+  if (i.dataset.edt === 'corrMarca') { mudar(() => { p.opt.corredica.marca = i.value.trim(); }); return; }
   if (i.dataset.modnome !== undefined) { p.modulos[p.mi || 0].nome = i.value || 'Módulo ' + ((p.mi || 0) + 1); atualizar(false); return; }
   if (i.dataset.aereo) { mudar(() => aereoTodos(i.checked)); toast(i.checked ? 'Agora é aéreo: fundo de 15 mm, sem rodapé, preso na parede.' : 'Agora o móvel fica no chão. Escolha a base em Base do móvel.'); return; }
   if (i.dataset.uso) {
@@ -388,7 +424,7 @@ $('#form').addEventListener('change', e => {
   }
   if (i.dataset.edi) {
     const o = p.opt;
-    mudar(() => ({ rph: () => { if (v > 0) o.rodape.h = Math.round(v * 10); }, rch: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.h = v > 0 ? Math.round(v * 10) : 0; }, rce: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.e = v > 0 ? Math.round(v * 10) : 0; }, chL: () => { if (v >= 1000) p.chapa = { L: v, C: MOVEL.chapaDe(p).C, outra: true }; }, chC: () => { if (v >= 600) p.chapa = { L: MOVEL.chapaDe(p).L, C: v, outra: true }; }, rodh: () => o.rodizio.h = v, perfh: () => o.puxador.h = v, corrf: () => o.corredica.folga = v, grL: () => o.grelha.L = v, grA: () => o.grelha.A = v })[i.dataset.edi]());
+    mudar(() => ({ rph: () => { if (v > 0) o.rodape.h = Math.round(v * 10); }, rch: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.h = v > 0 ? Math.round(v * 10) : 0; }, rce: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.e = v > 0 ? Math.round(v * 10) : 0; }, chL: () => { if (v >= 1000) p.chapa = { L: v, C: MOVEL.chapaDe(p).C, outra: true }; }, chC: () => { if (v >= 600) p.chapa = { L: MOVEL.chapaDe(p).L, C: v, outra: true }; }, rodh: () => o.rodizio.h = v, perfh: () => o.puxador.h = v, corrf: () => o.corredica.folga = v, corrA: () => { if (v > 0) o.corredica.alt = v; }, corrOc: () => { if (v >= 0) o.corredica.folgaOc = v; }, corrMC: () => { if (v >= 0) o.corredica.menosComp = v; }, corrRb: () => { if (v >= 0) o.corredica.rebaixo = v; }, grL: () => o.grelha.L = v, grA: () => o.grelha.A = v })[i.dataset.edi]());
   }
 });
 $('#form').addEventListener('click', e => {
@@ -397,7 +433,9 @@ $('#form').addEventListener('click', e => {
   if (d.tg) { abertos.has(d.tg) ? abertos.delete(d.tg) : abertos.add(d.tg); htmlOpcoes(); return; }
   if (d.sg) { const x = OPCOES().find(x => x.id === d.sg); abertos.add(d.sg); mudar(() => x.set(d.v)); return; }
   if (d.sg2) { const x = OPCOES().find(x => x.id === d.sg2); mudar(() => x.set2(d.v)); return; }
-  if (d.ed) { mudar(() => ({ rodh: () => { o.rodizio.h = +d.v; o.rodizio.roda = { 55: 40, 70: 50, 100: 75 }[d.v] || o.rodizio.roda; }, rodcap: () => o.rodizio.cap = +d.v, rprec: () => o.rodape.recuo = +d.v, tsob: () => o.tamp.sobra = +d.v, tesp: () => o.tamp.esp = +d.v })[d.ed]()); return; }
+  if (d.ed) { mudar(() => ({ rodh: () => { o.rodizio.h = +d.v; o.rodizio.roda = { 55: 40, 70: 50, 100: 75 }[d.v] || o.rodizio.roda; }, rodcap: () => o.rodizio.cap = +d.v, rprec: () => o.rodape.recuo = +d.v, tsob: () => o.tamp.sobra = +d.v, tesp: () => o.tamp.esp = +d.v, corrT: () => { o.corredica = Object.assign(JSON.parse(JSON.stringify(MOVEL.CORR_FICHAS[d.v])), { ficha: d.v, amort: o.corredica.amort, marca: o.corredica.marca }); } })[d.ed]()); return; }
+  if (d.lojanova || d.lojaupd) { const L = lojas(), velho = L.find(x => x.id === d.lojaupd); const nome = velho ? velho.nome : (prompt('Nome da loja (ex.: Madeireira Centro):') || '').trim(); if (!nome) return; const nova = lojaFoto(nome, velho && velho.id); const l2 = L.filter(x => x.id !== nova.id).concat([nova]); lojasSalvar(l2); p.lojas = p.lojas || {}; ['chapas', 'ferragens'].forEach(k => { if (velho ? (p.lojas[k] && p.lojas[k].id === nova.id) : !p.lojas[k]) p.lojas[k] = JSON.parse(JSON.stringify(nova)); }); salvar(); abertos.add('lojas'); htmlOpcoes(); toast(velho ? `Loja ${nome} atualizada com as medidas de agora.` : `Loja ${nome} salva. Ela fica neste aparelho para os próximos projetos.`); return; }
+  if (d.lojadel) { const L = lojas(), l = L.find(x => x.id === d.lojadel); if (!l || !confirm(`Apagar a loja ${l.nome}? Os projetos que já usam ficam como estão.`)) return; lojasSalvar(L.filter(x => x.id !== l.id)); abertos.add('lojas'); htmlOpcoes(); return; }
   const colDe = i => p.andares[i].col || 0;
   if (d.rm !== undefined) { const c = colDe(+d.rm); if (p.andares.filter(a => (a.col || 0) === c).length > 1) mudar(() => p.andares.splice(+d.rm, 1)); else toast('Cada coluna precisa de pelo menos um andar.'); return; }
   if (d.mv !== undefined) { const i = +d.mv, c = colDe(i), idx = p.andares.map((a, k) => k).filter(k => colDe(k) === c), pos = idx.indexOf(i), j = idx[pos + (+d.d)]; if (j !== undefined) mudar(() => { const t = p.andares[i]; p.andares[i] = p.andares[j]; p.andares[j] = t; }); return; }

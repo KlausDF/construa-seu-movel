@@ -128,8 +128,8 @@ function vistas(r) {
         const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF;
         R(fz, by + d.fy, d.eF, d.fh, C.frente); if (d.perf) R(fz, by + d.fy + d.fh, d.eF, d.perf, C.perfil);
         const bz = D0 + d.recuo;
-        R(bz, by + d.y0 + 6, d.cor, 6, C.mdf2); R(bz, by + d.y0 + 12, t, d.bh); R(bz + d.cor - t, by + d.y0 + 12, t, d.bh);
-        it.push({ k: 'l', x1: bz, y1: by + d.y0 + 40, x2: bz + d.cor, y2: by + d.y0 + 40, col: C.cinza, dash: true });
+        const dl = d.cl || d.cor; R(bz, by + d.y0 + 6, dl, 6, C.mdf2); R(bz, by + d.y0 + 12, t, d.bh); R(bz + dl - t, by + d.y0 + 12, t, d.bh);
+        it.push({ k: 'l', x1: bz, y1: by + d.y0 + d.g.cf.linha, x2: bz + d.cor, y2: by + d.y0 + d.g.cf.linha, col: C.cinza, dash: true });
       });
     }
     if (a.tipo === 'forno') { R(D0 + 10, by + a.y0, a.fP, a.fA, C.forno); }
@@ -231,11 +231,11 @@ function figRod(r) {
   return { w: W + 20, h: Dd + 60, x0: -10, y0: -40, items: it };
 }
 function figGaveta(r) {
-  const g = r.gavs[0], it = [], t = r.t, nn = MOVEL.nPar(g.bh, r.fix.esp);
+  const g0 = r.gavs[0], oc = g0.g.cf.tipo === 'oculta', g = Object.assign({}, g0, { cor: g0.cl || g0.cor }), it = [], t = r.t, nn = MOVEL.nPar(g.bh, r.fix.esp);
   it.push({ k: 'r', x: 0, y: 0, w: g.cor, h: g.bh, f: C.mdf });
   MOVEL.pos(g.bh, nn).forEach(y => { it.push({ k: 'c', x: t / 2, y, r: 9, f: C.red }); it.push({ k: 'c', x: g.cor - t / 2, y, r: 9, f: C.red }); });
-  it.push({ k: 'l', x1: 0, y1: 28, x2: g.cor, y2: 28, col: C.orange, dash: true });
-  it.push({ k: 't', x: g.cor / 2, y: 36, s: 'linha da corrediça a 28 mm', sz: 8, col: C.orange });
+  if (oc) { it.push({ k: 'l', x1: 0, y1: g0.g.cf.rebaixo + t, x2: g.cor, y2: g0.g.cf.rebaixo + t, col: C.orange, dash: true }); it.push({ k: 't', x: g.cor / 2, y: g0.g.cf.rebaixo + t + 10, s: `fundo ${n(g0.g.cf.rebaixo)} mm acima da borda (a corrediça passa por baixo)`, sz: 8, col: C.orange }); }
+  else { it.push({ k: 'l', x1: 0, y1: 28, x2: g.cor, y2: 28, col: C.orange, dash: true }); it.push({ k: 't', x: g.cor / 2, y: 36, s: 'linha da corrediça a 28 mm', sz: 8, col: C.orange }); }
   it.push({ k: 't', x: g.cor / 2, y: -45, s: 'Lateral da gaveta ' + g.cor + ' × ' + n(g.bh), sz: 9, b: true });
   const ex = g.cor + 90, w9 = g.bw - 2 * t;
   it.push({ k: 'r', x: ex, y: 0, w: w9, h: g.bh, f: C.mdf });
