@@ -1,7 +1,7 @@
 // Visualização 3D do móvel (three.js, carregado só quando a pessoa abre o 3D).
 // As peças saem das mesmas contas do desenho 2D: medidas em mm, x da esquerda, y do chão, z de trás para a frente.
 (function (root) {
-  const CORES = { Branco: 0xf2f1ec, Preto: 0x2a2a2c, Cinza: 0x8d9096, Amadeirado: 0xb98552 };
+  const CORES = { Branco: 0xf2f1ec, Preto: 0x2a2a2c, Cinza: 0x8d9096, 'Cor lisa': 0x5f7f9c, Amadeirado: 0xb98552 };
   const laco = {}; let zoom = false, THREE = null, tamMov = null, cena, cam, rend, grupo, alvo, esf = { th: -0.6, ph: 1.15, r: 3000 }, el = null, rodando = true, ultimo = null, aberto = false;
 
   function carregar() {
@@ -13,12 +13,12 @@
   function caixas(r, ox, oy, abertas) {
     const p = r.p, o = p.opt, t = r.t, hR = r.hRod, sob = r.sob || 0, out = [];
     const emb = r.emb, tf = r.tf || 6, Dcx = r.Dcx, Din = r.Din || Dcx - (emb ? tf : 0), eP = r.eP || t;
-    const cor = CORES[o.cor] || CORES.Branco;
+    const CC = MOVEL.coresDe(o), cor = CORES[CC.caixa.tipo] || CORES.Branco, corF = CC.duas ? (CORES[CC.frente.tipo] || cor) : cor;
     const B = (x, y, z, w, h, d, c, extra) => { if (w > 0.5 && h > 0.5 && d > 0.5) out.push(Object.assign({ x: ox + x, y: oy + y, z, w, h, d, c: c === undefined ? cor : c }, extra || {})); };
     const X = v => sob + t + v, by = hR;
     // rodízios ou rodapé
     if (o.rodizio && o.rodizio.usa) [[sob + 60, 60], [sob + r.W - 60, 60], [sob + 60, Dcx - 60], [sob + r.W - 60, Dcx - 60]].forEach(([cx, cz]) => { B(cx - 35, hR - 8, cz - 35, 70, 8, 70, 0x555555); out.push({ roda: true, x: ox + cx, y: oy + (o.rodizio.roda || 50) / 2, z: cz, r: (o.rodizio.roda || 50) / 2 }); });
-    if (r.rp) { B(sob, 0, 0, t, r.H - t + hR, Dcx); B(sob + r.W - t, 0, 0, t, r.H - t + hR, Dcx); B(X(0), 0, Dcx - ((o.rodape && o.rodape.recuo) || 30) - t, r.Wi, hR, t); }
+    if (r.rp) { B(sob, 0, 0, t, r.H - t + hR, Dcx); B(sob + r.W - t, 0, 0, t, r.H - t + hR, Dcx); B(X(0), 0, Dcx - ((o.rodape && o.rodape.recuo) || 30) - t, r.Wi, hR, t, CC.rod ? corF : cor); }
     else { B(sob, by, 0, t, r.H - t, Dcx); B(sob + r.W - t, by, 0, t, r.H - t, Dcx); }
     // tampo, base, fundo
     if (o.travessas) { B(sob, by + r.H - t, 0, r.W, t, 100); B(sob, by + r.H - t, Dcx - 100, r.W, t, 100); }
@@ -54,7 +54,7 @@
         const sai = abertas ? Math.min(d.cor || 400, 450) * 0.6 : 0;
         if (interno && !abertas) return;
         const fz = interno ? zf - 120 : zf;
-        B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, eP, 0xffffff, { frente: true });
+        B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, eP, corF, { frente: true });
         if (d.perf) B(X(d.fx), by + d.fy + d.fh, fz + sai, d.fw, d.perf, eP, 0x9aa3ad);
         if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - dc + sai, yb = by + d.fy + 15;
           B(bx, yb, bz, t, bh, dc, 0xece6da); B(bx + d.bw - t, yb, bz, t, bh, dc, 0xece6da); B(bx + t, yb, bz, d.bw - 2 * t, bh, t, 0xece6da); B(bx, yb - 6, bz, d.bw, 6, dc, 0xe0d9c8);
@@ -68,9 +68,9 @@
     // portas (abertas giram na dobradiça)
     (r.portas || []).forEach(d => {
       const x = X(d.x), y = by + d.y, h = d.h + (d.perf || 0);
-      out.push({ x: ox + x, y: oy + y, z: zf, w: d.w, h: d.h, d: eP, c: 0xffffff, frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0, perf: d.perf } });
+      out.push({ x: ox + x, y: oy + y, z: zf, w: d.w, h: d.h, d: eP, c: corF, frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0, perf: d.perf } });
     });
-    if (o.tamp && o.tamp.usa) B(0, by + r.H, emb ? 0 : -tf, p.L, r.tE, Dcx + (emb ? 0 : tf) + (o.tamp.sobra || 0));
+    if (o.tamp && o.tamp.usa) B(0, by + r.H, emb ? 0 : -tf, p.L, r.tE, Dcx + (emb ? 0 : tf) + (o.tamp.sobra || 0), CC.tamp ? corF : cor);
     return out;
   }
 
@@ -83,7 +83,7 @@
       const alt = {}; lay.forEach(e => { if (e.torre === 0) alt[e.nivel] = e.r.p.A; });
       const yDe = nv => Object.keys(alt).filter(k => +k < nv).reduce((s, k) => s + alt[k], 0);
       lay.forEach(e => out.push(...caixas(e.r, e.torre * L, yDe(e.nivel), abertas)));
-      (R.altas || []).forEach(d => { for (let c = 0; c < n; c++) out.push({ x: c * L + R.mods[0].sob + R.mods[0].t + d.x, y: R.mods[0].hRod + d.y, z: R.mods[0].Dcx, w: d.w, h: d.h, d: R.mods[0].eP || 18, c: 0xffffff, frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0 } }); });
+      (R.altas || []).forEach(d => { for (let c = 0; c < n; c++) out.push({ x: c * L + R.mods[0].sob + R.mods[0].t + d.x, y: R.mods[0].hRod + d.y, z: R.mods[0].Dcx, w: d.w, h: d.h, d: R.mods[0].eP || 18, c: (C3 => C3.duas ? (CORES[C3.frente.tipo] || 0xffffff) : (CORES[C3.caixa.tipo] || 0xffffff))(MOVEL.coresDe(R.p.opt)), frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0 } }); });
       return out;
     }
     let off = 0; R.mods.forEach(rk => { for (let q = 0; q < (rk.mod.qtd || 1); q++) { out.push(...caixas(rk, off, 0, abertas)); off += rk.p.L; } });

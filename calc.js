@@ -419,14 +419,14 @@ function calcular(p) {
 
   // ---------- plano de corte (estimativa por faixas) ----------
   const CHP = chapaDe(p);
-  const grandes = lista.filter(x => { const g = Math.max(x.cL, x.cC), m = Math.min(x.cL, x.cC), vv = veioDe(o) && !/^gab/.test(x.cod || ''); return g > CHP.L || m > CHP.C || (vv && x.cC > CHP.C && x.cL > CHP.C); });
+  const grandes = lista.filter(x => { const g = Math.max(x.cL, x.cC), m = Math.min(x.cL, x.cC), vv = veioCor(o, coresDe(o)[corK(o, x)].tipo) && !/^gab/.test(x.cod || ''); return g > CHP.L || m > CHP.C || (vv && x.cC > CHP.C && x.cL > CHP.C); });
   if (grandes.length) al.push({ tipo: 'erro', id: 'chapa', txt: `${grandes.length > 1 ? grandes.length + ' peças são maiores' : 'Uma peça é maior'} que a chapa de ${mmChapa(CHP)}: ${grandes.map(x => `${x.id} ${x.nome} (${r1(x.cL / 10)} × ${r1(x.cC / 10)} cm)`).join('; ')}.`, fix: 'Dividir o móvel em módulos que cabem na chapa' });
-  const chapas = planoCorte(lista, veioDe(o), CHP, o.cor === 'Branco');
+  const chapas = planoCor(lista, o, CHP), fitaC = fitaCor(lista, o);
 
   const vistos = new Set(), alertas = al.filter(x => { x.txt = x.txt.replace(/(\d)\.(\d)/g, '$1,$2'); if (vistos.has(x.txt)) return false; vistos.add(x.txt); return true; });
   av.forEach((x, i) => av[i] = x.replace(/(\d)\.(\d)/g, '$1,$2'));
   const avisos = av.filter((x, i) => av.indexOf(x) === i);
-  return { p, W, D, H, Wi, Hi, Din, Dcx, t, tf, emb, portasExt, hRod, rp, recorte: rp ? recorte : null, paredeFix, tE, sob, andares, prats, colunas, nCol, divCol, cadDiv, cadFundo, cadPint, nGavInt, gis, pratsDiv, usin, portas, pints, suportes, cabs, nPor, eP, pecas: lista, gav, gavs, ferragens: F, fita, fix, cad, nTp, tGrid, kg: r1(kg), total, alertas, avisos, chapas, idDe, nGav, nDiv, forno };
+  return { p, W, D, H, Wi, Hi, Din, Dcx, t, tf, emb, portasExt, hRod, rp, recorte: rp ? recorte : null, paredeFix, tE, sob, andares, prats, colunas, nCol, divCol, cadDiv, cadFundo, cadPint, nGavInt, gis, pratsDiv, usin, portas, pints, suportes, cabs, nPor, eP, pecas: lista, gav, gavs, ferragens: F, fita, fitaC, fix, cad, nTp, tGrid, kg: r1(kg), total, alertas, avisos, chapas, idDe, nGav, nDiv, forno };
 }
 
 function nomeAndar(a, g) { const nc = g ? g.nc : a.n, nl = g ? g.nl : (a.lin || 1); return a.tipo === 'gavetas' ? (nc * nl === 1 ? '1 gaveta' : nc > 1 && nl > 1 ? `${nc * nl} gavetas (${nc} lado a lado × ${nl} empilhadas)` : nl > 1 ? `${nl} gavetas empilhadas` : nc ? `${nc} gavetas lado a lado` : 'gavetas') : a.tipo === 'forno' ? 'nicho do forno' : (a.tipo === 'portas' ? ((a._np || a.np || 0) === 1 ? '1 porta' : (a._np || a.np) ? (a._np || a.np) + ' portas' : 'portas') : 'vão aberto') + (a.pint ? `, ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : '') + (a.cab ? ', cabideiro' : ''); }
@@ -452,6 +452,42 @@ const folgaTras = a => a.folgaT != null ? a.folgaT : a.folga;
 // profundidade do móvel que o forno pede (por fora): forno + espaço atrás + fundo + sobra do tamponamento na frente
 const profForno = (p, a) => a.fP + folgaTras(a) + p.opt.fundo.esp + (p.opt.tamp && p.opt.tamp.usa ? p.opt.tamp.sobra : 0);
 const veioDe = o => o.veio != null ? !!o.veio : o.cor === 'Amadeirado';
+// ---------- marcas e cores do MDF (Klaus 17/12) ----------
+// As 4 maiores fábricas de MDF do Brasil (capacidade 2023). A lista de cores é curta e serve de atalho:
+// o nome exato vem do mostruário da loja (campo livre). Tipo: Branco, Preto, Cinza, Cor lisa, Amadeirado.
+const MARCAS = {
+  Duratex: [['Branco Diamante', 'Branco'], ['Cinza Sagrado', 'Cinza'], ['Prata', 'Cinza'], ['Steel', 'Cinza'], ['Preto', 'Preto'], ['Noturno', 'Preto'], ['Titânio', 'Cinza'], ['Azul Secreto', 'Cor lisa'], ['Verde Real', 'Cor lisa'], ['Mint', 'Cor lisa'], ['Rosa Infinito', 'Cor lisa'],
+    ['Freijó Puro', 'Amadeirado'], ['Carvalho Batur', 'Amadeirado'], ['Carvalho Eterno', 'Amadeirado'], ['Jequitibá Rosa', 'Amadeirado'], ['Cumaru Raiz', 'Amadeirado'], ['Nogueira Caiena', 'Amadeirado'], ['Rovere Sereno', 'Amadeirado'], ['Noce Califórnia', 'Amadeirado']],
+  Arauco: [], Berneck: [], Guararapes: [], Outra: []
+};
+const TIPOS_COR = ['Branco', 'Preto', 'Cinza', 'Cor lisa', 'Amadeirado'];
+const corTxt = c => (c.nome ? c.nome : c.tipo) + (c.marca && c.marca !== 'Outra' ? ' (' + c.marca + ')' : '');
+// cores do móvel: caixa e frentes. Com uma cor só, as duas são iguais.
+function coresDe(o) {
+  const cx = { tipo: o.cor, marca: o.corMarca || '', nome: o.corNome || '' }; cx.txt = corTxt(cx);
+  const d = o.cor2 && o.cor2.usa ? o.cor2 : null;
+  const fr = d ? { tipo: d.cor || 'Branco', marca: d.marca || '', nome: d.nome || '' } : cx; if (d) fr.txt = corTxt(fr);
+  return { caixa: cx, frente: fr, duas: !!d && fr.txt !== cx.txt, tamp: !!(d && d.tamp), rod: !!(d && d.rod) };
+}
+// em que cor sai cada peça: portas e frentes de gaveta na cor das frentes; tamponamento e rodapé conforme a escolha
+function corK(o, x, C) { C = C || coresDe(o); if (!C.duas) return 'caixa'; const k = x.cod || ''; if (k === 'porta' || k === 'frente') return 'frente'; if (k === 'tamp' && C.tamp) return 'frente'; if ((k === 'rodape' || k === 'rodapeT') && C.rod) return 'frente'; return 'caixa'; }
+const veioCor = (o, tipo) => o.veio != null ? !!o.veio : tipo === 'Amadeirado';
+function pintar(lista, o) { const C = coresDe(o); lista.forEach(x => { x.corK = corK(o, x, C); const c = C[x.corK]; x.corTxt = c.txt; x.corTipo = c.tipo; x.veioCor = veioCor(o, c.tipo) && !/^gab/.test(x.cod || ''); }); return C; }
+// plano de corte por cor: cada cor é uma chapa diferente
+function planoCor(lista, o, CH) {
+  const C = pintar(lista, o);
+  if (!C.duas) return planoCorte(lista, veioCor(o, C.caixa.tipo), CH, C.caixa.tipo === 'Branco');
+  const out = []; let algum = false;
+  ['caixa', 'frente'].forEach(k => { const ls = lista.filter(x => x.corK === k); if (!ls.length) return; const c = C[k], v = veioCor(o, c.tipo); algum = algum || v;
+    planoCorte(ls, v, CH, c.tipo === 'Branco').forEach(e => { e.cor = c.txt; e.corK = k; e.veio = v; out.push(e); }); });
+  out.veio = algum; out.ch = CH || CHAPA; out.duas = true; return out;
+}
+// fita por cor (só quando o móvel tem duas cores)
+function fitaCor(lista, o) {
+  const C = coresDe(o); if (!C.duas) return null; const f = {};
+  lista.forEach(x => { if (!x.fitaMm) return; const c = C[x.corK || 'caixa'].txt, k = x.esp >= 25 ? 35 : o.fitaLarg; f[c] = f[c] || {}; f[c][k] = f[c][k] || {}; f[c][k][x.esp] = (f[c][k][x.esp] || 0) + x.fitaMm; });
+  return f;
+}
 function planoCorte(lista, veio, CH, meiaOk) {
   CH = CH || CHAPA; const out = [];
   const porEsp = {};
@@ -719,7 +755,7 @@ function calcProjeto(p) {
   const ids = cod => [...new Set(rs.map(r => r.idDe(cod)).filter(Boolean))].join(', ');
   const soma = k => rs.reduce((s, r) => s + (r[k] || 0) * r.mod.qtd, 0);
   const R = Object.assign({}, rs[0], {
-    p, mods: rs, pecas, ferragens: F, fita, chapas: planoCorte(pecas, veioDe(p.opt), chapaDe(p), p.opt.cor === 'Branco'), alertas: al, avisos: av,
+    p, mods: rs, pecas, ferragens: F, fita, chapas: planoCor(pecas, p.opt, chapaDe(p)), fitaC: fitaCor(pecas, p.opt), alertas: al, avisos: av,
     kg: r1(soma('kg')), total: r1(soma('total')), nGav: soma('nGav'), nPor: soma('nPor'), nDiv: soma('nDiv'),
     gav: rs.flatMap(r => r.gav), gavs: rs.flatMap(r => r.gavs), portas: rs.flatMap(r => r.portas || []).concat(altas), altas, pints: rs.flatMap(r => r.pints || []), suportes: rs.flatMap(r => (r.suportes || []).map(x => Object.assign({}, x, { qtd: x.qtd * r.mod.qtd }))), cabs: rs.flatMap(r => r.cabs || []),
     forno: (rs.find(r => r.forno) || {}).forno, idDe: ids, nMods, niveis, nPil, layout
@@ -809,6 +845,6 @@ function verificar(R) {
   }));
   return { total: res.length, falhas: res.filter(x => !x.ok), itens: res };
 }
-const API = { CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
+const API = { MARCAS, TIPOS_COR, coresDe, corTxt, corK, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);
