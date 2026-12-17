@@ -168,7 +168,7 @@ function pedido(r) {
   c.box('Se alguma medida for diferente, siga nesta ordem:', TEXTOS.DIVERGENCIA.map((t, i) => (i + 1) + '. ' + t).join(' '), [253, 241, 240], RED);
   c.h2('Desenho do móvel (medidas em mm)'); figAberta(c, r, 80);
   c.box('Como ler as medidas.', 'Todas em milímetros, sempre lado maior × lado menor. Medida final = peça pronta, já com a fita. Medida de corte = medida de serrar, com a fita de ' + n(o.fita) + ' mm já descontada (' + n(o.fita) + ' mm por borda fitada). Use UMA das duas colunas, para não descontar a fita duas vezes. Na coluna Fita: + = um lado maior fitado, - = um lado menor fitado (ex.: ++ -- = 4 bordas).', [255, 243, 205], [224, 168, 0]);
-  c.h2('1. Peças'); tabelaPecas(c, r);
+  c.h2('1. Peças'); tabelaPecas(c, r); gabNota(c, r);
   const chs = r.chapas.map(e => { const k = e.chapas.length; const meia = k === 1 && e.chapas[0].meia; return `MDF ${e.esp} mm: ${meia ? 'meia chapa' : k + ' chapa' + (k > 1 ? 's' : '')} (estimativa, chapa de ${MOVEL.mmChapa(r.chapas.ch || MOVEL.CHAPA)})`; });
   c.p('Resumo de material: ' + chs.join('; ') + '. A loja faz o plano de corte no programa dela. O desenho de cada chapa está no fim deste item 2.' + (r.chapas.veio ? ' Veio da madeira respeitado: as peças não giram e o veio fica no sentido do lado maior de cada peça.' : ''));
   c.h2('2. Fita de borda');
@@ -267,6 +267,12 @@ function descricao(r) {
   return `${p.nome}: caixa em MDF ${o.cor.toLowerCase()} de ${o.t} mm, ${cols.length > 1 ? cols.length + ' colunas (' + partes.join('; ') + ')' : partes[0]} (de baixo para cima)${o.tamp.usa ? ', com tamponamento de ' + o.tamp.esp + ' mm por cima' : ''}${o.rodizio.usa ? ', sobre rodízios' : ''}. Montagem com parafusos${r.emb ? ' e cadeirinhas' : ''}.`;
 }
 
+// aviso do bônus: os gabaritos (moldes) de montagem que o app coloca na lista de corte
+function gabNota(c, r) {
+  const g = r.pecas.filter(x => /^gab/.test(x.cod || ''));
+  if (!g.length) return;
+  c.box('Bônus do app: gabaritos de montagem inclusos', `O app Construa seu Móvel já colocou na lista de corte os gabaritos (moldes) em MDF para montar as gavetas: ${g.map(x => x.id + ' ' + x.nome.replace(' (ferramenta)', '')).join(', ')}. Eles saem da sobra da chapa, sem custo a mais, e deixam as corrediças na altura certa e iguais dos dois lados, sem precisar medir. Não fazem parte do móvel: guarde para o próximo.`, [234, 246, 236], [30, 123, 60]);
+}
 function manual(r) {
   const p = r.p, o = p.opt, doc = novo('Manual de montagem: ' + p.nome);
   capa(doc, r, 'Manual de montagem', 'Passo a passo para montar em casa, escrito para quem nunca montou um móvel. ' + descricao(r));
@@ -298,6 +304,7 @@ function manual(r) {
   if (r.nGav && o.puxador.tipo === 'perfil') comp.push(`perfil puxador que sobe ${o.puxador.h} mm acima da chapa e encaixa em MDF 18 mm`);
   r.gav.forEach((g, i) => { if (i === 0) comp.push(`corrediça de ${g.cor} mm`); });
   if (r.forno) comp.push(`forno de ${n(r.forno.fL / 10)} × ${n(r.forno.fA / 10)} × ${n(r.forno.fP / 10)} cm`);
+  gabNota(c, r);
   if (comp.length) c.box('Confira também as peças compradas que definem medidas:', comp.join('; ') + '. Se alguma for diferente, pare: corrija no app pelo botão Editar antes de montar, porque as medidas das peças mudam.', [255, 243, 205], [224, 168, 0]);
   c.tab(['OK', 'Ferragem', 'Qtd'], r.ferragens.map(f => ['[  ]', f.item, f.qtd + (f.un ? ' ' + f.un : '')]), [12, 140, 30]);
   c.p('Ferramentas e materiais de apoio: parafusadeira com bateria carregada, brocas de 2,5, 3 e 8 mm, broca escareadora, ponteira Phillips, trena, esquadro, lápis, grampos, fita crepe, fita dupla face, calços de 2 mm, sobras de MDF para calço, cola branca, pano úmido, óculos de proteção' + (r.forno ? ', serra tico-tico e serra copo de 80 mm (com um adulto)' : '') + (r.nGav && o.puxador.tipo === 'perfil' ? ', arco de serra e lima' : '') + '.');
