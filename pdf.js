@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-17r', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-17s', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -88,7 +88,8 @@ function corPdf(id) { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.c
 function planoPdf(c, r) {
   const doc = c.doc, CH = r.chapas.ch || MOVEL.CHAPA;
   c.h3('Plano de corte (estimativa, chapa de ' + MOVEL.mmChapa(CH) + ')');
-  c.p('Cada cor é uma peça (Nº da tabela). Cinza = sobra. Medidas de corte em mm. A loja pode fazer outro plano no programa dela; este serve para saber quantas chapas comprar.', { fs: 8.5 });
+  c.p('Cada cor é uma peça (Nº da tabela). Cinza com tracejado verde = sobra; as sobras com letra (A, B, C...) estão na lista abaixo de cada chapa. Medidas de corte em mm. A loja pode fazer outro plano no programa dela; este serve para saber quantas chapas comprar.', { fs: 8.5 });
+  let kS = 0; const uteis = ch => (ch.sobras || []).filter(q => Math.min(q.w, q.h) >= 60);
   r.chapas.forEach(e => e.chapas.forEach((ch, i) => {
     const Wm = ch.meia ? CH.L / 2 : CH.L, s = 182 / CH.L, w = Wm * s, hh = CH.C * s;
     c.need(hh + 10);
@@ -98,10 +99,13 @@ function planoPdf(c, r) {
       doc.setFillColor(...corPdf(q.id)); doc.setDrawColor(50, 50, 50); doc.setLineWidth(0.2); doc.rect(x, y, qw, qh, 'FD');
       const m = Math.min(qw, qh); if (m > 4) { doc.setFont('helvetica', 'bold'); doc.setFontSize(Math.max(5, Math.min(9, m * 0.9))); doc.setTextColor(20, 20, 20); doc.text(q.id, x + qw / 2, y + qh / 2 + (m > 12 ? -0.5 : 1), { align: 'center' });
         if (m > 12) { doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.text(`${n(q.w)} x ${n(q.h)}`, x + qw / 2, y + qh / 2 + 3.2, { align: 'center' }); } } });
+    const let1 = uteis(ch).map(q => ({ q, l: kS < 26 ? String.fromCharCode(65 + kS++) : 'S' + (++kS) }));
+    doc.setDrawColor(30, 123, 60); doc.setLineWidth(0.35); doc.setLineDash([1.2, 0.8]); (ch.sobras || []).forEach(q => doc.rect(14 + q.x * s + 0.4, c.y + q.y * s + 0.4, q.w * s - 0.8, q.h * s - 0.8)); doc.setLineDash([]);
+    let1.forEach(({ q, l }) => { const rr = Math.max(1.8, Math.min(4, Math.min(q.w, q.h) * s / 2 - 0.5)), cx = 14 + (q.x + q.w / 2) * s, cy = c.y + (q.y + q.h / 2) * s; doc.setFillColor(30, 123, 60); doc.circle(cx, cy, rr, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(rr * 3.2); doc.text(l, cx, cy + rr * 0.42, { align: 'center' }); doc.setTextColor(0, 0, 0); });
+    ch._let = let1;
     if (r.chapas.veio) { doc.setDrawColor(138, 90, 43); doc.setLineWidth(0.5); const yy = c.y + hh + 3; doc.line(14 + w - 40, yy, 14 + w - 4, yy); doc.line(14 + w - 7, yy - 1.5, 14 + w - 4, yy); doc.line(14 + w - 7, yy + 1.5, 14 + w - 4, yy); doc.setFontSize(7.5); doc.setTextColor(138, 90, 43); doc.text('sentido do veio', 14 + w - 42, yy + 1, { align: 'right' }); doc.setTextColor(0, 0, 0); c.y += 4; }
     c.y += hh + 4;
-    const sb = (ch.sobras || []).filter(q => Math.min(q.w, q.h) >= 60);
-    if (sb.length) c.p('Sobras desta chapa: ' + sb.map(q => `${n(Math.round(Math.max(q.w, q.h)))} x ${n(Math.round(Math.min(q.w, q.h)))} mm (${MOVEL.usoSobra(q.w, q.h)})`).join('; ') + '.', { fs: 8 });
+    if (ch._let.length) c.p('Sobras desta chapa (letra no desenho): ' + ch._let.map(({ q, l }) => `${l}) ${n(Math.round(Math.max(q.w, q.h)))} x ${n(Math.round(Math.min(q.w, q.h)))} mm, ${MOVEL.usoSobra(q.w, q.h)}`).join('; ') + '.', { fs: 8 }); delete ch._let;
   }));
   c.p(r.p.opt.cor === 'Branco' ? 'MDF branco: pergunte se a loja vende meia chapa ou só o pedaço usado. Se comprar inteira, peça as sobras cortadas nas medidas acima.' : 'MDF ' + r.p.opt.cor.toLowerCase() + ': a loja costuma vender só a chapa inteira. A sobra é sua: peça para cortar nas medidas acima e levar junto.', { fs: 8 });
 }

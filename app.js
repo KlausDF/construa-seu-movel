@@ -300,14 +300,18 @@ function svgChapa(c, veio, ch) {
   c.pecas.forEach(q => { const fs = Math.max(40, Math.min(110, Math.min(q.w, q.h) / 3.2));
     g += `<rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" fill="${corPeca(q.id)}" stroke="#333" stroke-width="4"/>`;
     if (Math.min(q.w, q.h) > 90) g += `<text x="${q.x + q.w / 2}" y="${q.y + q.h / 2}" font-size="${fs}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-weight="bold">${q.id}</text>` + (Math.min(q.w, q.h) > 260 ? `<text x="${q.x + q.w / 2}" y="${q.y + q.h / 2 + fs * 1.05}" font-size="${fs * 0.65}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif">${nf(q.w)} × ${nf(q.h)}</text>` : ''); });
-  (c.sobras || []).forEach(q => { g += `<rect x="${q.x + 8}" y="${q.y + 8}" width="${q.w - 16}" height="${q.h - 16}" fill="none" stroke="#1e7b3c" stroke-width="8" stroke-dasharray="30 20"/>`; if (Math.min(q.w, q.h) > 150) g += `<text x="${q.x + q.w / 2}" y="${q.y + q.h / 2}" font-size="${Math.max(40, Math.min(90, Math.min(q.w, q.h) / 4))}" text-anchor="middle" dominant-baseline="middle" fill="#1e7b3c" font-family="sans-serif">sobra ${nf(Math.round(q.w))} × ${nf(Math.round(q.h))}</text>`; });
+  (c.sobras || []).forEach(q => { g += `<rect x="${q.x + 8}" y="${q.y + 8}" width="${q.w - 16}" height="${q.h - 16}" fill="none" stroke="#1e7b3c" stroke-width="8" stroke-dasharray="30 20"/>`;
+    if (q.letra) { const rr = Math.max(45, Math.min(110, Math.min(q.w, q.h) / 2 - 12)); g += `<circle cx="${q.x + q.w / 2}" cy="${q.y + q.h / 2}" r="${rr}" fill="#1e7b3c"/><text x="${q.x + q.w / 2}" y="${q.y + q.h / 2}" font-size="${rr * 1.25}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-weight="bold" font-family="sans-serif">${q.letra}</text>`; } });
   if (veio) g += `<g stroke="#8a5a2b" stroke-width="10" fill="#8a5a2b"><line x1="${W - 520}" y1="${C - 70}" x2="${W - 120}" y2="${C - 70}"/><path d="M${W - 120} ${C - 110} L${W - 50} ${C - 70} L${W - 120} ${C - 30}Z"/></g><text x="${W - 560}" y="${C - 70}" font-size="70" text-anchor="end" dominant-baseline="middle" fill="#8a5a2b" font-family="sans-serif">veio</text>`;
   return `<svg viewBox="-10 -10 ${W + 20} ${C + 20}" style="width:100%;max-width:${c.meia ? 360 : 700}px;height:auto;display:block;background:#fff">${g}</svg>`;
 }
+// sobras aproveitáveis (lado menor ≥ 6 cm) ganham uma letra (A, B, C...) no desenho e na lista, sem texto em cima do desenho
+const sobrasUteis = c => (c.sobras || []).filter(q => Math.min(q.w, q.h) >= 60);
+function letrasSobras(r) { let k = 0; r.chapas.forEach(e => e.chapas.forEach(c => { (c.sobras || []).forEach(q => delete q.letra); sobrasUteis(c).forEach(q => { q.letra = k < 26 ? String.fromCharCode(65 + k) : 'S' + (k + 1); k++; }); })); }
 function sobrasHtml(c) {
-  const sb = (c.sobras || []).filter(q => Math.min(q.w, q.h) >= 60);
+  const sb = sobrasUteis(c);
   if (!sb.length) return '';
-  return `<ul class="sobras">${sb.map(q => `<li><b>Sobra de ${nf(Math.round(Math.max(q.w, q.h)) / 10)} × ${nf(Math.round(Math.min(q.w, q.h)) / 10)} cm</b>: dá para ${esc(MOVEL.usoSobra(q.w, q.h))}.</li>`).join('')}</ul>`;
+  return `<ul class="sobras">${sb.map(q => `<li><span class="sl">${q.letra}</span><b>Sobra de ${nf(Math.round(Math.max(q.w, q.h)) / 10)} × ${nf(Math.round(Math.min(q.w, q.h)) / 10)} cm</b>: dá para ${esc(MOVEL.usoSobra(q.w, q.h))}.</li>`).join('')}</ul>`;
 }
 function renderTab() {
   let h = '';
@@ -317,9 +321,10 @@ function renderTab() {
     Object.keys(r.fita).forEach(l => { let ml = 0; const es = Object.keys(r.fita[l]); es.forEach((e, k) => { ml += r.fita[l][e]; tot += r.fita[l][e]; h += `<tr><td>${esc(p.opt.cor)} ${l} × ${nf(p.opt.fita)} mm</td><td>${e} mm</td><td>${nf(r.fita[l][e] / 1000)} m</td><td>${k === es.length - 1 ? MOVEL.rolosFita(ml).txt : ''}</td></tr>`; }); });
     h += `<tr><td colspan="2"><b>Total (com 5 cm de sobra por borda)</b></td><td><b>${nf(tot / 1000)} m</b></td><td></td></tr></tbody></table><p class="hint">Rolos de 20 m e de 50 m, os mais vendidos. Muitas lojas vendem a fita por metro: aí compre só os metros.</p><h3 style="font-size:16px">Plano de corte (estimativa, chapa ${MOVEL.mmChapa(r.chapas.ch || MOVEL.CHAPA)})</h3><p class="hint">Para mudar o tamanho da chapa, use "Tamanho da chapa" nas opções do projeto.</p>`;
     if (r.chapas.veio) h += '<p class="hint">Veio respeitado: nenhuma peça foi girada. A seta mostra o sentido do veio da chapa.</p>';
+    letrasSobras(r);
     r.chapas.forEach(e => e.chapas.forEach((c, i) => { h += `<p style="margin:10px 0 4px"><b>MDF ${e.esp} mm, ${c.meia ? 'meia chapa' : 'chapa ' + (i + 1)}</b> · aproveitamento de ${c.aprov}%</p>` + svgChapa(c, r.chapas.veio, r.chapas.ch) + sobrasHtml(c); }));
     h += p.opt.cor === 'Branco' ? '<div class="al ok"><b>MDF branco:</b> muitas lojas vendem meia chapa ou só o pedaço que você usa. Pergunte antes de comprar a chapa inteira. Se comprar inteira, peça para a loja cortar as sobras nas medidas acima e levar junto.</div>' : `<div class="al aviso"><b>MDF ${esc(p.opt.cor.toLowerCase())}:</b> a loja costuma vender só a chapa inteira. A sobra é sua: peça para cortar nas medidas acima e levar junto. Ela dá para as ideias de cada sobra, ou para outro móvel na mesma cor.</div>`;
-    h += '<p class="hint">Cada cor é uma peça (Nº da tabela de peças). Tracejado verde = sobra que você pode aproveitar. A loja faz o plano de corte final no programa dela.</p>';
+    h += '<p class="hint">Cada cor é uma peça (Nº da tabela de peças). Tracejado verde = sobra. As sobras com letra (A, B, C...) dá para aproveitar: veja a medida e a ideia de uso na lista abaixo de cada chapa. A loja faz o plano de corte final no programa dela.</p>';
   } else if (aba === 'ferr') h = `<table><thead><tr><th>Item</th><th>Qtd</th><th>Detalhe</th></tr></thead><tbody>${r.ferragens.map(f => `<tr><td>${esc(f.item)}</td><td>${f.qtd} ${esc(f.un)}</td><td>${esc(f.esp)}</td></tr>`).join('')}</tbody></table><p class="hint">Já com cerca de 10% de reserva.</p>`;
   else {
     const V = TESTE || { total: 0, falhas: [], itens: [] };
