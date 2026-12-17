@@ -580,7 +580,6 @@ function htmlCliente() {
     <tr><th>Como é</th><td>${esc(PDFS.descricao(R))}</td></tr></tbody></table>
     <p class="hint">No desenho acima, toque em "Portas abertas" para ver por dentro. As cores da tela são aproximadas: confira a amostra do MDF na loja.</p>
     <div class="acts"><a class="btn pri" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, ok)}">✅ Aprovar este projeto</a><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, muda)}">✏️ Pedir uma mudança</a></div>
-    ${R.mods ? '' : `<div class="acts" style="margin-top:4px"><a class="btn" data-gpt="1" style="text-decoration:none" target="_blank" rel="noopener" href="https://chatgpt.com/?q=${encodeURIComponent(textoGPT())}">🖼️ Ver uma foto ilustrativa (ChatGPT)</a></div><p class="hint">Abre o ChatGPT grátis com a descrição do móvel já escrita. Se ele abrir vazio (acontece no iPhone), toque e segure na caixa de mensagem, escolha <b>Colar</b> e envie: o texto já fica copiado. A foto é só uma ideia de como fica: vale o desenho acima.</p>`}
     <p class="hint">Os botões abrem o WhatsApp com a mensagem pronta${p.prof && soDig(p.prof.tel) ? ' para ' + esc(pr || 'o profissional') : ''}.</p></div>
     <p class="hint" style="text-align:center;font-size:12px;margin:6px 0 20px">Projeto feito com o app Construa seu Móvel em MDF</p>`;
 }
