@@ -1,0 +1,78 @@
+# Regras para móveis novos da biblioteca
+
+**Código REG-BIB · versão 1 · 17/12/2026 09h35 (Brasília) · app 2026-12-17q**
+
+Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
+
+## A. Regras fixas do Klaus
+
+- **A1. Gabaritos sempre.** Todo móvel com gaveta (aparente ou interna) leva na lista de corte:
+  - o "Gabarito da 1ª corrediça" (17,5 mm, apoia no piso do vão);
+  - o "Gabarito entre corrediças" (altura da gaveta − 45 mm), quando há gavetas empilhadas;
+  - o "Taco de recuo", quando a corrediça começa recuada (frente embutida ou gaveteiro interno).
+- **A2. Avisar o Klaus.** Ao entregar um móvel novo, a mensagem diz quais gabaritos entraram nele, ou que ele não leva gabarito porque não tem gaveta.
+- **A3. Nunca só aviso vermelho.** Todo alerta vermelho tem o botão "Corrigir para mim", e o conserto resolve de verdade, sem criar outro alerta.
+- **A4. Sempre em módulos.** Peça grande se resolve dividindo em módulos que cabem na chapa, no elevador e na escada.
+- **A5. Fita onde aparece.** Toda borda aparente leva fita, e portas e frentes de gaveta levam fita nos 4 lados.
+- **A6. Documentos com código.** Todo documento leva código, versão, data e hora de Brasília e a versão do app.
+
+## B. Medidas e limites (com fonte)
+
+- **B1. Chapa.** Toda peça deve caber na chapa de 2750 × 1830 mm, a menor chapa comum. Com veio (amadeirado), a peça não gira: o comprimento fica no sentido de 2750.
+- **B2. Porta.** A porta tem de 15 cm a 60 cm de largura.
+  - A quantidade de dobradiças segue a altura: 2 até 90 cm, 3 até 160 cm, 4 até 200 cm e 5 acima disso.
+  - A porta alta tem no máximo 2,20 m.
+  - A dobradiça nunca fica na altura de uma prateleira nem na junção dos módulos.
+  - Fontes: Blum, Hettich, IKEA PAX e WOODWEB, já no Levantamento.
+- **B3. Folgas.**
+  - Portas: 2 mm nas bordas e 3 mm entre portas.
+  - Frente de gaveta: vão − 4 mm, com 3 mm entre frentes.
+  - A dobradiça entra cerca de 25 mm no vão, por isso o recuo de qualquer peça interna perto dela é de pelo menos 28 mm.
+- **B4. Corrediça telescópica.**
+  - 12,7 mm de cada lado.
+  - Comprimentos de 250 a 600 mm, de 50 em 50 mm.
+  - A caixa da gaveta é o vão menos as 2 corrediças.
+  - O fundo livre deve ser de pelo menos o comprimento da corrediça + 20 mm.
+  - Fontes: catálogos Hettich KA-5632 e Accuride DZ3832.
+- **B5. Gaveta.** A gaveta tem pelo menos 20 cm de largura e 10 cm de altura. O ideal é até 60 cm de largura, e o máximo é 90 cm.
+- **B6. Prateleira.** Em MDF 15/18 mm, a prateleira deve ter até 90 cm de vão livre; acima disso o app avisa.
+  - Com livros ou louça, o recomendado pelas tabelas de flecha (sagulator e Woodbin) e pelo estudo da UnB é de 70 a 80 cm.
+  - **Proposta, ainda não aplicada:** baixar o aviso para 80 cm em estantes de livros.
+- **B7. Prateleira com porta embutida.** A prateleira nunca é mais funda que o espaço por dentro menos a frente: ela não pode bater na porta.
+- **B8. Aéreo.**
+  - O fundo tem 15 mm ou mais, embutido.
+  - É parafusado na parede com 5 × 60 mm, bucha 8 e arruela, a cada 40 cm no máximo, em 2 fileiras.
+- **B9. Forno.**
+  - 10 cm nos lados e em cima.
+  - Atrás, o espaço é escolhido à parte, com mínimo recomendado de 5 cm.
+  - Abertura traseira de pelo menos 45 mm, grelha e furo do plugue.
+- **B10. Corte e fita.**
+  - Nenhuma peça tem menos de 30 mm de largura.
+  - Gabaritos e tacos podem ter 15 mm. **Conferir na loja se cortam tira de 17,5 mm.**
+  - Fita de 22 mm para 15/18 mm e de 35 mm para 25 mm.
+
+## C. O que o teste automático confere (TB-BIB)
+
+O teste roda para cada um dos 22 modelos, na chapa de 1850 e na de 1830, e em 150 variações aleatórias de cada modelo:
+
+1. **C1.** O modelo pronto abre com 0 alertas.
+2. **C2.** O `MOVEL.verificar` passa com 0 falhas: encaixe em mm, gavetas, corrediças, portas sem sobrepor, dobradiças, fita, chapa, plano de corte e veio.
+3. **C3.** Se tem corrediça, tem o "Gabarito da 1ª corrediça" na lista de corte.
+4. **C4.** Porta e frente têm fita nos 4 lados, e a porta tem no máximo 600 mm.
+5. **C5.** Nenhuma peça tem medida zero, negativa ou estreita demais.
+6. **C6.** Toda peça cabe na chapa de 2750 × 1830.
+7. **C7.** Todo alerta vermelho tem um conserto que existe no app. O teste lê os consertos do app.js.
+
+## D. Passo a passo para criar um móvel novo
+
+1. **D1.** Pesquisar as medidas do móvel: altura de uso, profundidade e cargas.
+2. **D2.** Montar o modelo em `modelos.js` usando os andares que já existem.
+3. **D3.** Se faltar um tipo de peça ou alerta, criar junto:
+   - a conta em `calc.js`;
+   - a conferência no `verificar`;
+   - o "corrigir para mim" no `app.js`;
+   - o passo do manual em `textos.js`;
+   - o 2D e o 3D.
+4. **D4.** Rodar `node testes/teste-biblioteca.js` até dar 0 falhas.
+5. **D5.** Abrir no navegador, nos tamanhos celular e computador, conferir 2D, 3D e os 3 PDFs.
+6. **D6.** Avisar o Klaus: o que o móvel tem, quais gabaritos entraram e o resultado do teste.

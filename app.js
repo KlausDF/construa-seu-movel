@@ -434,10 +434,12 @@ $('#alertas').addEventListener('click', e => {
     soma: () => { const c = +(e.target.dataset.col || 0), l = p.andares.filter(a => (a.col || 0) === c); l[0].h = 0; if (l[0].tipo === 'forno') { const g = l.find(a => a.tipo !== 'forno'); if (g) g.h = 0; } },
     fornoL: () => { if (r.nCol > 1) { p.colL = p.colL.map(() => 0); p.colL[f.col] = f.fL + 2 * f.folga; const outras = r.colunas.filter(k => k.c !== f.col).length; const falta = f.fL + 2 * f.folga + outras * 250 + (r.nCol - 1) * o.t - r.Wi; if (falta > 0) p.L += Math.ceil(falta / 10) * 10; } else p.L = f.fL + 2 * f.folga + 2 * o.t + 2 * (o.tamp.usa ? o.tamp.sobra : 0); },
     fornoP: () => p.P = MOVEL.profForno(p, f),
+    corr: () => { const m = r.alertas.find(x => x.id === 'corr'); const d = m && m.falta || 50; p.P += d; toast(`Profundidade aumentada em ${d / 10} cm para caber a corrediça.`); },
     rod: () => o.rodizio.cap = 60,
     fundoAereo: () => o.fundo = { tipo: 'embutido', esp: 15 },
     rodapeBaixo: () => o.rodape.h = (o.rodCasa.h || 0) + 10,
     baixo: () => p.A += 100,
+    parede: () => { p.parede.n = 0; p.parede.larg = 0; toast('Pronto: a parede foi dividida de novo em módulos iguais de até 1 m.'); },
     chapa: () => {
       const als = q => { const R2 = MOVEL.ehMulti(q) ? MOVEL.calcProjeto(q) : MOVEL.calcular(q); return R2.alertas; };
       let nOk = 0;

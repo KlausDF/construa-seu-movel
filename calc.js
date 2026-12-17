@@ -153,7 +153,7 @@ function calcular(p) {
     const eF = a.interno ? t : perf ? 18 : t, f = o.folgaFrente, emb = a.interno || o.frentes === 'embutidas';
     const recuo = a.interno ? t + a.recP : emb ? eF : 0, prof = Din - recuo - 20;
     const cor = CORREDICAS.filter(c => c <= prof).pop() || 0;
-    if (!cor) al.push({ tipo: 'erro', id: 'corr', txt: 'A profundidade é pequena demais para qualquer corrediça (mínimo 250 mm).' });
+    if (!cor) al.push({ tipo: 'erro', id: 'corr', andar: ai, falta: Math.ceil((CORREDICAS[0] - prof) / 10) * 10, txt: 'A profundidade é pequena demais para qualquer corrediça (a menor tem 25 cm).', fix: 'Aumentar a profundidade do móvel até caber a corrediça' });
     // alturas das frentes: repartidas na mesma proporção das linhas
     const totF = emb ? a.hh - 2 * f - (nl - 1) * 3 : a.hh + t - 3 - (nl - 1) * 3;
     const divX = []; let x = 0;
@@ -681,10 +681,10 @@ function calcProjeto(p) {
   if (p.parede && p.parede.L) {
     const pw = p.parede, n = nPil, Lm = rs[0].p.L, sobra = pw.L - n * Lm;
     av.push(`Parede de ${vf(pw.L / 10)} cm: ${n} módulo${n > 1 ? 's' : ''} de ${vf(Lm / 10)} cm lado a lado = ${vf(n * Lm / 10)} cm. Sobra ${vf(sobra / 10)} cm${sobra > 0 ? ' (metade de cada lado, ou feche com uma tira de MDF)' : ''}.`);
-    if (sobra < 0) al.push({ tipo: 'erro', id: 'parede', txt: `Os módulos somam ${vf(n * Lm / 10)} cm e a parede tem ${vf(pw.L / 10)} cm: não cabe. Diminua a largura ou use menos módulos.`, fix: null });
+    if (sobra < 0) al.push({ tipo: 'erro', id: 'parede', txt: `Os módulos somam ${vf(n * Lm / 10)} cm e a parede tem ${vf(pw.L / 10)} cm: não cabe. Diminua a largura ou use menos módulos.`, fix: 'Voltar para a divisão automática da parede' });
     else if (sobra > 150 && !pw.larg) av.push('Sobra mais de 15 cm na parede: veja se não cabe mais um módulo.');
-    if (Lm < 400) al.push({ tipo: 'erro', id: 'parede', txt: `Módulos de ${vf(Lm / 10)} cm ficam estreitos demais para portas e gavetas. Use menos módulos (mínimo 40 cm cada).`, fix: null });
-    if (Lm > 1200) al.push({ tipo: 'erro', id: 'parede', txt: `Módulos de ${vf(Lm / 10)} cm ficam largos demais: as portas passam de 60 cm. Use mais módulos.`, fix: null });
+    if (Lm < 400 && n > 1) al.push({ tipo: 'erro', id: 'parede', txt: `Módulos de ${vf(Lm / 10)} cm ficam estreitos demais para portas e gavetas. Use menos módulos (mínimo 40 cm cada).`, fix: 'Voltar para a divisão automática da parede' });
+    if (Lm > 1200) al.push({ tipo: 'erro', id: 'parede', txt: `Módulos de ${vf(Lm / 10)} cm ficam largos demais: as portas passam de 60 cm. Use mais módulos.`, fix: 'Voltar para a divisão automática da parede' });
   }
   const ids = cod => [...new Set(rs.map(r => r.idDe(cod)).filter(Boolean))].join(', ');
   const soma = k => rs.reduce((s, r) => s + (r[k] || 0) * r.mod.qtd, 0);
@@ -768,7 +768,7 @@ function verificar(R) {
     ok(!fora.length, `plano de corte: chapa ${i + 1} de ${e.esp} mm sem peça para fora da chapa${fora.length ? ' (' + fora.map(q => q.id).join(', ') + ')' : ''}`);
     let bate = ''; c.pecas.forEach((q, j) => c.pecas.slice(j + 1).forEach(u => { if (q.x < u.x + u.w - 0.01 && u.x < q.x + q.w - 0.01 && q.y < u.y + u.h - 0.01 && u.y < q.y + q.h - 0.01) bate = q.id + ' e ' + u.id; }));
     ok(!bate, `plano de corte: chapa ${i + 1} de ${e.esp} mm sem peças uma sobre a outra${bate ? ' (' + bate + ')' : ''}`);
-    if (R.chapas.veio) { const gir = c.pecas.filter(q => q.veio && q.w < q.h - 0.01); ok(!gir.length, `veio: chapa ${i + 1} de ${e.esp} mm, toda peça com o lado maior no sentido do veio${gir.length ? ' (' + gir.map(q => q.id).join(', ') + ')' : ''}`); }
+    if (R.chapas.veio) { const gir = c.pecas.filter(q => { if (!q.veio) return false; const pc = R.pecas.find(x => x.id === q.id); return pc ? Math.abs(q.w - pc.cL) > 0.01 : q.w < q.h - 0.01; }); ok(!gir.length, `veio: chapa ${i + 1} de ${e.esp} mm, toda peça com o comprimento (1ª medida da lista) no sentido do veio${gir.length ? ' (' + gir.map(q => q.id).join(', ') + ')' : ''}`); }
   }));
   return { total: res.length, falhas: res.filter(x => !x.ok), itens: res };
 }
