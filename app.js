@@ -202,7 +202,7 @@ function htmlOpcoes() {
 
 // ---------- resultado ----------
 let portasAbertas = false, TESTE = null, ver3d = false;
-try { ver3d = localStorage.getItem('csm_3d') === '1'; } catch (e) { }
+try { const v = localStorage.getItem('csm_3d'); ver3d = v === '1' || (v === null && /^#v/.test(location.hash)); } catch (e) { }   // o cliente abre direto no 3D
 document.addEventListener('click', e => { const b = e.target.closest('[data-v3d]'); if (b) { ver3d = b.dataset.v3d === '1'; try { localStorage.setItem('csm_3d', ver3d ? '1' : '0'); } catch (er) { } render(); return; }
   if (e.target.closest('[data-enq]')) DESENHO3D.enquadrar(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-vport]'); if (b) { portasAbertas = b.dataset.vport === '1'; render(); } });
@@ -223,10 +223,10 @@ function render() {
   const temFrente = temPorta || (R && R.gavs && R.gavs.length);
   const chips3 = `<button class="chip ${ver3d ? '' : 'on'}" data-v3d="0">Medidas 2D</button><button class="chip ${ver3d ? 'on' : ''}" data-v3d="1">3D</button>`;
   const chipsP = (temFrente || DESENHO.DES.abertas) ? `<button class="chip ${DESENHO.DES.abertas ? '' : 'on'}" data-vport="0">${ver3d ? 'Fechado' : 'Portas fechadas'}</button><button class="chip ${DESENHO.DES.abertas ? 'on' : ''}" data-vport="1">${ver3d ? 'Aberto' : 'Portas abertas (ver por dentro)'}</button>` : '';
-  if (ver3d && !CLIENTE) {
+  if (ver3d) {
     $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}<button class="chip" data-enq="1">⛶ Enquadrar</button></div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div><p class="hint" style="margin:6px 4px 0">Arraste para girar · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
     DESENHO3D.mostrar($('#v3d'), R, !!portasAbertas).catch(() => { $('#v3d').innerHTML = '<p class="hint" style="padding:30px;text-align:center">Não foi possível abrir o 3D neste aparelho. Use as medidas 2D.</p>'; });
-  } else $('#draw').insertAdjacentHTML('afterbegin', `<div class="vbar">${CLIENTE ? '' : chips3 + (chipsP ? '<span class="vsep"></span>' : '')}${chipsP}</div>`);
+  } else $('#draw').insertAdjacentHTML('afterbegin', `<div class="vbar">${chips3 + (chipsP ? '<span class="vsep"></span>' : '')}${chipsP}</div>`);
   $('#draw').insertAdjacentHTML('beforeend', '<div class="puxa" role="button" aria-label="Recolher ou abrir o desenho"></div>'); puxaDesenho(drawMini); if (CLIENTE) $('#draw').classList.remove('mini');
   let h = '';
   if (mudou.length) h += `<div class="al mud"><b>O que mudou</b><ul style="margin:4px 0 0;padding-left:20px">${mudou.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
@@ -606,7 +606,7 @@ function htmlCliente() {
     <p class="hint">Projeto para aprovação · código ${esc(cod)} · versão v${p.versao}${cl ? ' · para ' + esc(cl) : ''}${pr ? ' · feito por ' + esc(pr) : ''}</p>
     <table><tbody>${med}<tr><th>Material</th><td>MDF ${esc(o.cor.toLowerCase())} de ${o.t} mm, bordas com fita ${esc(o.cor.toLowerCase().replace(/o$/, "a"))}</td></tr>
     <tr><th>Como é</th><td>${esc(PDFS.descricao(R))}</td></tr></tbody></table>
-    <p class="hint">No desenho acima, toque em "Portas abertas" para ver por dentro. As cores da tela são aproximadas: confira a amostra do MDF na loja.</p>
+    <p class="hint">No desenho acima, toque em "3D" para ver o móvel de todos os lados (gire com o dedo) e em "Aberto" ou "Portas abertas" para ver por dentro. As cores da tela são aproximadas: confira a amostra do MDF na loja.</p>
     <div class="acts"><a class="btn pri" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, ok)}">✅ Aprovar este projeto</a><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${wa(p.prof && p.prof.tel, muda)}">✏️ Pedir uma mudança</a></div>
     <p class="hint">Os botões abrem o WhatsApp com a mensagem pronta${p.prof && soDig(p.prof.tel) ? ' para ' + esc(pr || 'o profissional') : ''}.</p></div>
     <p class="hint" style="text-align:center;font-size:12px;margin:6px 0 20px">Projeto feito com o app Construa seu Móvel em MDF</p>`;
