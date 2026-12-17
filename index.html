@@ -25,6 +25,7 @@ main{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);grid-templ
 .puxa{display:none}
 .docs .doc{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .docs .doc b{display:block}.docs .doc span{font-size:13px;color:var(--mut)}
+.docs .rotChk{display:flex;gap:6px;align-items:flex-start;font-size:13px;margin-top:6px;font-weight:600}.docs .rotChk input{width:18px;height:18px;min-height:0;flex:none;margin:0}.docs .rotChk{align-items:center;cursor:pointer;color:#1e2a44}.docs #docRot.off b{color:var(--mut)}#docRot{background:#f2f8f3;border-radius:8px;padding:10px 8px}
 .docs .todos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .barra{display:none}
 @media(max-width:900px){.barra{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;padding:10px;background:#fff;border-top:1px solid var(--line);z-index:6}.barra button{flex:1}}
@@ -164,7 +165,8 @@ body.cliente #bTour{display:none}
     <div class="doc"><div><b>3. Manual de montagem</b><span>Passo a passo para montar, até para quem nunca montou.</span></div><button class="pri" data-env="manual">Enviar</button><button data-bx="manual">Baixar</button></div>
     <div class="doc"><div><b>4. Link para o cliente aprovar</b><span>O cliente abre no celular, vê o desenho e as medidas e aprova pelo WhatsApp. Ele não consegue mudar nada.</span></div><button class="pri" data-cli="env">Enviar</button><button data-cli="copy">Copiar</button></div>
     <div class="doc"><div><b>5. Contrato e recibo</b><span>Para o profissional: combina valor, prazo e garantia com o cliente, com recibo da entrada e do restante. Você digita os valores.</span></div><button class="pri" data-ct="1">Preencher</button><span></span></div>
-    <div class="todos"><button class="pri" data-env="todos">Enviar os 3</button><button data-bx="todos">Baixar os 3</button></div>
+    <div class="doc" id="docRot"><div><b>6. Roteiro de produção (passo a passo)</b><span>Folha para imprimir e marcar, feita para este móvel: medir o lugar e as peças compradas, lojas, revisar, aprovar, cortar e montar.</span><label class="rotChk"><input type="checkbox" id="rotOn" checked> Incluir no "Enviar todos" e "Baixar todos" (desligue quando já for rotina)</label></div><button class="pri" data-env="roteiro">Enviar</button><button data-bx="roteiro">Baixar</button></div>
+    <div class="todos"><button class="pri" data-env="todos" id="bEnvTodos">Enviar os 4</button><button data-bx="todos" id="bBxTodos">Baixar os 4</button></div>
     <p class="hint">"Enviar" abre o WhatsApp, o e-mail ou outro app do seu celular com o PDF já anexado. No computador, o PDF é baixado e o app mostra como anexar.</p>
   </div>
   <div class="card c-docs">
@@ -184,14 +186,14 @@ body.cliente #bTour{display:none}
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="calc.js?v=17q"></script>
-<script src="modelos.js?v=17q"></script>
-<script src="textos.js?v=17q"></script>
-<script src="desenho.js?v=17q"></script>
-<script src="desenho3d.js?v=17q"></script>
+<script src="calc.js?v=17r"></script>
+<script src="modelos.js?v=17r"></script>
+<script src="textos.js?v=17r"></script>
+<script src="desenho.js?v=17r"></script>
+<script src="desenho3d.js?v=17r"></script>
 <script>window.APP_LINK = "https://klausdf.github.io/construa-seu-movel/";</script>
-<script src="pdf.js?v=17q"></script>
-<script src="app.js?v=17q"></script>
-<script src="tour.js?v=17q"></script>
+<script src="pdf.js?v=17r"></script>
+<script src="app.js?v=17r"></script>
+<script src="tour.js?v=17r"></script>
 </body>
 </html>
