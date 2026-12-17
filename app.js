@@ -285,7 +285,7 @@ function render() {
   if (!r.alertas.length) h += `<div class="al ok">As contas fecham${TESTE ? ` e o teste automático conferiu ${TESTE.total} itens (encaixe, medidas e fita)` : ''}. Pode gerar os PDFs.</div>`;
   $('#alertas').innerHTML = h;
   document.querySelectorAll('#docs button').forEach(b => b.disabled = R.alertas.length > 0);
-  $('#docCod').textContent = R.alertas.length ? 'Corrija os avisos em vermelho para liberar os documentos.' : `Código ${PDFS.codigo(p)} · os 3 documentos saem com o mesmo código, para não misturar versões. Montagem: ${TEXTOS.esforco(R).txt}.`;
+  $('#docCod').textContent = R.alertas.length ? 'Corrija os avisos em vermelho para liberar os documentos.' : `Código ${PDFS.codigo(p)} · todos os documentos saem com o mesmo código, para não misturar versões. Montagem: ${TEXTOS.esforco(R).txt}.`;
   if (CLIENTE) htmlCliente();
   $('#bDesfazer').disabled = $('#bDesfazer2').disabled = !pilha.length;
   renderTab();
@@ -509,10 +509,14 @@ $('#tabs').addEventListener('click', e => { const b = e.target.closest('button')
 $('#bDestravar').onclick = () => { p.versao += 1; p.status = 'orçamento'; preencher(); atualizar(false); toast(`Versão v${p.versao} criada. Agora você pode editar.`); };
 const arq = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
 // ---------- documentos: baixar e enviar ----------
-const DOCS = { loja: ['1-pedido-loja', 'Pedido para a loja'], pedido: ['2-pedido-completo-construtor', 'Pedido completo (construtor)'], manual: ['3-manual-montagem', 'Manual de montagem'], contrato: ['5-contrato-recibo', 'Contrato e recibo'] };
+const DOCS = { loja: ['1-pedido-loja', 'Pedido para a loja'], pedido: ['2-pedido-completo-construtor', 'Pedido completo (construtor)'], manual: ['3-manual-montagem', 'Manual de montagem'], contrato: ['5-contrato-recibo', 'Contrato e recibo'], roteiro: ['0-roteiro-producao', 'Roteiro de produção'] };
+// Roteiro de produção (regra do Klaus 17/12): sai junto com os documentos até virar rotina; o profissional pode desligar.
+const ROTK = 'csm_roteiro_v1', rotOn = () => localStorage.getItem(ROTK) !== '0';
+const docsTodos = () => (rotOn() ? ['roteiro'] : []).concat(['loja', 'pedido', 'manual']);
+function rotUI() { const on = rotOn(), k = docsTodos().length; $('#rotOn').checked = on; $('#bEnvTodos').textContent = 'Enviar os ' + k; $('#bBxTodos').textContent = 'Baixar os ' + k; $('#docRot').classList.toggle('off', !on); }
 function marcarOrcamento() { if (p.status === 'rascunho') { p.status = 'orçamento'; preencher(); atualizar(false); } }
 function gerar(tipo) { const doc = PDFS[tipo](R); return { doc, nome: `${DOCS[tipo][0]}-${arq(p.nome)}-v${p.versao}.pdf` }; }
-function baixar(tipos) { marcarOrcamento(); tipos.forEach((t, i) => setTimeout(() => seguro(() => { const g = gerar(t); g.doc.save(g.nome); }), i * 700)); toast(tipos.length > 1 ? 'Baixando os 3 documentos...' : 'Baixando o PDF...'); }
+function baixar(tipos) { marcarOrcamento(); tipos.forEach((t, i) => setTimeout(() => seguro(() => { const g = gerar(t); g.doc.save(g.nome); }), i * 700)); toast(tipos.length > 1 ? `Baixando os ${tipos.length} documentos...` : 'Baixando o PDF...'); }
 async function enviar(tipos) {
   marcarOrcamento();
   let arqs;
@@ -535,11 +539,13 @@ async function enviar(tipos) {
 }
 $('#docs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
-  const all = ['loja', 'pedido', 'manual'];
+  const all = docsTodos();
   if (b.dataset.env) enviar(b.dataset.env === 'todos' ? all : [b.dataset.env]);
   if (b.dataset.bx) baixar(b.dataset.bx === 'todos' ? all : [b.dataset.bx]);
   if (b.dataset.ct) formContrato();
 });
+$('#rotOn').addEventListener('change', e => { localStorage.setItem(ROTK, e.target.checked ? '1' : '0'); rotUI(); toast(e.target.checked ? 'O roteiro de produção vai junto com os documentos.' : 'Roteiro desligado. Você ainda pode baixar só ele quando quiser.'); });
+rotUI();
 function formContrato() {
   const k = p.contrato || {}, f = (id, l, ph, t) => `<div><label>${l}</label><input data-ctf="${id}" ${t ? 'inputmode="' + t + '"' : ''} placeholder="${ph || ''}" value="${esc(k[id] || '')}"></div>`;
   dialogo(`<h3 style="margin-top:0">Contrato e recibo</h3><p class="hint">Preencha o que já souber. O que ficar vazio sai com uma linha para escrever à mão. Nome, WhatsApp e cidade vêm de "Profissional e cliente". Os valores são seus: o app não sugere preço.</p>

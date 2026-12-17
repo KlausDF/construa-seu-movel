@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 4 · 17/12/2026 10h31 (Brasília) · app 2026-12-17q**
+**Código REG-BIB · versão 5 · 17/12/2026 14h15 (Brasília) · app 2026-12-17r**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -18,6 +18,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 - **A5. Fita onde aparece.** Toda borda aparente leva fita, e portas e frentes de gaveta levam fita nos 4 lados.
 - **A7. A altura nunca muda sozinha (Klaus, 17/12).** Quando mudam os espaços, as folgas ou as peças de dentro, a altura do móvel fica igual em todos os móveis. Quem absorve a diferença é a gaveta ou o vão do andar automático. Largura e profundidade podem se ajustar (ex.: espaço do forno). A altura só muda quando a pessoa digita outra altura ou aperta um "corrigir para mim" que diz isso.
 - **A8. Forno: espaço mínimo de 5 cm** nos lados, em cima e atrás, com os botões "Mínimo possível" e "Padrão".
+- **A9. Roteiro de produção em todo móvel (Klaus, 17/12).** Todo móvel gera o documento "6. Roteiro de produção (passo a passo)" (`PDFS.roteiro`), feito com os dados dele: medidas do lugar, peças compradas que definem medidas (quadro ATENÇÃO), lojas e marcas, perguntas à loja, gabaritos, avisos, aprovação, corte, recebimento e montagem, mais a folha de anotações. Ele vai junto no "Enviar todos" e no "Baixar todos" até virar rotina; o profissional desliga numa caixinha (fica guardado no aparelho, `csm_roteiro_v1`). Móvel novo: conferir que o roteiro sai sem erro.
 - **A6. Documentos com código.** Todo documento leva código, versão, data e hora de Brasília e a versão do app.
 
 ## B. Medidas e limites (com fonte)
@@ -86,5 +87,5 @@ O teste roda para cada um dos 22 modelos, na chapa de 1850 e na de 1830, e em 15
    - o passo do manual em `textos.js`;
    - o 2D e o 3D.
 4. **D4.** Rodar `node testes/teste-biblioteca.js` até dar 0 falhas.
-5. **D5.** Abrir no navegador, nos tamanhos celular e computador, conferir 2D, 3D e os 3 PDFs.
+5. **D5.** Abrir no navegador, nos tamanhos celular e computador, conferir 2D, 3D, os 3 PDFs e o roteiro de produção.
 6. **D6.** Avisar o Klaus: o que o móvel tem, quais gabaritos entraram e o resultado do teste.
