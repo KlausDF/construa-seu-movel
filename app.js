@@ -584,17 +584,31 @@ async function enviar(tipos) {
   const txt = tipos.length === 1 && tipos[0] === 'loja'
     ? `Olá! Segue o pedido de orçamento do móvel "${p.nome}" (código ${cod}). Peço o orçamento do corte, da fita e das ferragens. Obrigado!`
     : `Documentos do móvel "${p.nome}" (código ${cod}), feitos no app Construa seu Móvel em MDF.`;
-  if (navigator.canShare && navigator.canShare({ files: arqs })) {
+  // no computador não usa o "compartilhar" do sistema: ele abria um WhatsApp novo (Klaus 17/12). Baixa e usa o que já está aberto.
+  if (!EH_PC && navigator.canShare && navigator.canShare({ files: arqs })) {
     try { await navigator.share({ files: arqs, title: p.nome, text: txt }); return; }
     catch (e) { if (e.name === 'AbortError') return; }
   }
   arqs.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); }, i * 600));
-  dialogo(`<h3 style="margin-top:0">${arqs.length > 1 ? 'Os PDFs foram baixados' : 'O PDF foi baixado'}</h3>
+  MSG_ENV = txt; const nomes = arqs.map(f => esc(f.name)).join('<br>'), um = arqs.length === 1;
+  if (EH_PC) dialogo(`<h3 style="margin-top:0">${um ? 'O PDF foi baixado' : `Os ${arqs.length} PDFs foram baixados`}</h3>
+    <p class="hint">Estão na pasta <b>Downloads</b>:<br><span class="arqn">${nomes}</span></p>
+    <p>Use o WhatsApp que você já tem aberto:</p>
+    <ol><li>Clique em <b>Copiar a mensagem</b> (abaixo).</li><li>No seu WhatsApp, abra a conversa da pessoa e cole a mensagem (Ctrl+V).</li><li>Clique no clipe (anexar), escolha <b>Documento</b> e selecione ${um ? 'o arquivo' : 'os arquivos'} na pasta Downloads${um ? '' : ' (segure Ctrl para marcar vários)'}.</li><li>Envie.</li></ol>
+    <div class="acts"><button class="pri" data-copiamsg="1">Copiar a mensagem</button>
+    <a class="btn" style="text-decoration:none" target="csm_whatsweb" rel="noopener" href="https://web.whatsapp.com/send?text=${encodeURIComponent(txt)}">Não tenho aberto: abrir o WhatsApp Web</a>
+    <a class="btn" style="text-decoration:none" href="mailto:?subject=${encodeURIComponent(p.nome + ' · ' + cod)}&body=${encodeURIComponent(txt)}">Abrir o e-mail</a></div>`);
+  else dialogo(`<h3 style="margin-top:0">${um ? 'O PDF foi baixado' : 'Os PDFs foram baixados'}</h3>
     <p>Este aparelho não anexa o arquivo sozinho. Faça assim:</p>
-    <ol><li>Abra o WhatsApp ou o e-mail pelo botão abaixo. A mensagem já vai escrita.</li><li>Toque no clipe (anexar) e escolha ${arqs.length > 1 ? 'os arquivos' : 'o arquivo'} <b>${arqs.map(f => esc(f.name)).join(', ')}</b>, que está na pasta Downloads.</li><li>Envie.</li></ol>
+    <ol><li>Abra o WhatsApp ou o e-mail pelo botão abaixo. A mensagem já vai escrita.</li><li>Toque no clipe (anexar) e escolha ${um ? 'o arquivo' : 'os arquivos'} <b>${arqs.map(f => esc(f.name)).join(', ')}</b>, que está na pasta Downloads.</li><li>Envie.</li></ol>
     <div class="acts"><a class="btn pri" style="text-decoration:none;background:#1e7b3c;color:#fff" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Abrir o WhatsApp</a>
     <a class="btn" style="text-decoration:none" href="mailto:?subject=${encodeURIComponent(p.nome + ' · ' + cod)}&body=${encodeURIComponent(txt)}">Abrir o e-mail</a></div>`);
 }
+const EH_PC = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) && matchMedia('(pointer:fine)').matches;
+let MSG_ENV = '';
+document.addEventListener('click', async e => { const b = e.target.closest('[data-copiamsg]'); if (!b) return; let ok = false;
+  try { await navigator.clipboard.writeText(MSG_ENV); ok = true; } catch (er) { const ta = document.createElement('textarea'); ta.value = MSG_ENV; b.after(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (x) { } ta.remove(); }
+  b.textContent = ok ? '✓ Mensagem copiada: cole no WhatsApp' : 'Não consegui copiar'; });
 $('#docs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const all = docsTodos();
