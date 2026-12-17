@@ -94,7 +94,9 @@ function atencao(r) {
   if (r.nGav && o.puxador.tipo === 'perfil') rows.push(['Perfil puxador', `Para MDF 18 mm, encaixe por cima (tipo SP0046); ${n(o.puxador.h)} mm acima da chapa`, 'Quanto o perfil sobe acima da chapa e se o encaixe é para 18 mm.', '1. Meça no perfil da loja quanto ele sobe acima da chapa. 2. No app, Perfil > Editar > digite a medida. 3. A frente das gavetas muda de altura. 4. Gere o pedido novo.']);
   if (r.recorte) rows.push(['Rodapé da casa', `${o.rodCasa.h} mm de altura × ${o.rodCasa.e} mm de espessura (recorte de ${r.recorte.h} × ${r.recorte.e} mm nas laterais)`, 'Altura e espessura do rodapé na parede onde o móvel vai encostar.', '1. Meça com a trena em 2 pontos. 2. No app, Base do móvel > Editar > Rodapé da casa. 3. O recorte das laterais muda. 4. Gere o pedido novo.']);
   if (o.rodizio.usa) rows.push(['Rodízio', `${o.rodizio.h} mm do chão até a placa, roda de ${o.rodizio.roda} mm, ${o.rodizio.cap} kg cada, 2 com freio`, 'A altura total do chão até a placa.', '1. Meça do chão até a placa de cima. 2. No app, Rodízio > Editar > escolha a altura. 3. A altura da caixa e dos andares muda. 4. Gere o pedido novo.']);
-  r.gav.forEach((g, i) => { if (i === 0) rows.push(['Corrediça', `Telescópica${o.corredica.amort ? ' com amortecedor' : ''}, ${r.gavs.map(x => x.cor).filter((v, j, a) => a.indexOf(v) === j).join(' e ')} mm, ${n(o.corredica.folga)} mm por lado, ${HC_TXT} mm de altura`, 'O comprimento, a folga por lado e a altura (o gabarito usa 45 mm).', '1. Leia na embalagem o comprimento e a folga. 2. No app, Corrediça > Editar. 3. A caixa da gaveta muda. 4. Gere o pedido novo. Nunca compre maior que o do projeto.']); });
+  const CF = MOVEL.corrDe(o);
+  if (r.gav.length && CF.tipo === 'oculta') rows.push(['Corrediça oculta', `${CF.marca || CF.nome}${o.corredica.amort ? ', com amortecedor' : ''}, ${r.gavs.map(x => x.cor).filter((v, j, a) => a.indexOf(v) === j).join(' e ')} mm. Gaveta ${n(CF.folgaOc)} mm mais estreita que o vão, ${CF.menosComp ? n(CF.menosComp) + ' mm mais curta que a corrediça' : 'do comprimento da corrediça'}, fundo ${n(CF.rebaixo)} mm acima da borda`, 'No manual da marca: quanto a gaveta é mais estreita que o vão, o comprimento da gaveta, a altura do fundo e a grossura máxima da lateral. Cada marca é diferente.', '1. Leia o manual que vem na caixa. 2. No app, Corrediça > Editar > mude os números. 3. A caixa da gaveta muda. 4. Gere o pedido novo. Nunca troque de marca depois de cortar.']);
+  r.gav.forEach((g, i) => { if (i === 0 && CF.tipo !== 'oculta') rows.push(['Corrediça', `Telescópica${o.corredica.amort ? ' com amortecedor' : ''}, ${r.gavs.map(x => x.cor).filter((v, j, a) => a.indexOf(v) === j).join(' e ')} mm, ${n(o.corredica.folga)} mm por lado, ${HC_TXT} mm de altura`, 'O comprimento, a folga por lado e a altura (o gabarito usa 45 mm).', '1. Leia na embalagem o comprimento e a folga. 2. No app, Corrediça > Editar. 3. A caixa da gaveta muda. 4. Gere o pedido novo. Nunca compre maior que o do projeto.']); });
   if (r.forno) {
     rows.push(['Grelha de ventilação', `Recorte de cerca de ${o.grelha.L} × ${o.grelha.A} mm`, 'O tamanho do recorte que a grelha pede.', '1. Leia na embalagem a medida do recorte. 2. No app, Grelha > Editar. 3. Só a usinagem do fundo muda. 4. Gere o pedido novo.']);
     rows.push(['Forno', `${n(r.forno.fL / 10)} × ${n(r.forno.fA / 10)} × ${n(r.forno.fP / 10)} cm, cerca de ${r.forno.peso} kg`, 'As medidas do forno real.', '1. Meça largura, altura e fundo do forno (com puxador e pés). 2. No app, Forno > Editar. 3. O nicho e o móvel podem mudar. 4. Gere o pedido novo.']);
@@ -327,7 +329,29 @@ function passos(r) {
     const gb = g.gab || { A: 17.5, Bs: [], Lg: g.cor, rel: 0 }, gid = (pre, h) => (r.pecas.find(x => x.cod === 'gab' && x.nome.startsWith(pre) && (Math.abs(x.L - h) < 0.6 || Math.abs(x.C - h) < 0.6)) || {}).id || '';
     const idA = gid('Gabarito da 1ª', gb.A), Bu = [...new Set(gb.Bs)], idB = Bu.map(b => gid('Gabarito entre', b));
     const lados2 = gx ? 'nas laterais da caixa do gaveteiro interno (ainda fora do móvel, com a caixa em pé no chão)' : nC > 1 ? `nas peças em pé dos dois lados do vão${g.nc > 1 ? ' e nas divisórias das gavetas' : ''}` : `nas laterais${g.nc > 1 ? ' e nas divisórias' : ''}`;
-    const taco = gb.rel ? `, com o taco de ${n(gb.rel)} mm na ponta da frente, virado para cima` : '';
+    const taco = gb.rel ? `, com o taco de ${n(gb.rel)} mm na ponta da frente, virado para cima` : '', oc = g.cf && g.cf.tipo === 'oculta';
+    if (oc) {
+      P.push({ t: (gx ? 'Corrediças ocultas na caixa do gaveteiro interno' : 'Corrediças ocultas no móvel') + tit, tp: `${10 + 5 * ng} min · 1 pessoa`, usa: `${ng} ${ng > 1 ? 'pares' : 'par'} de corrediças ocultas de ${g.cor} mm, parafusos 3,5 × 14${idB.filter(Boolean).length ? ', o gabarito ' + idB.filter(Boolean).join(' e ') : ''}, o manual da corrediça.`,
+        sub: ['Leia o manual que veio com a corrediça. Se ele pedir medidas diferentes das do app, pare e corrija no app (Corrediça > Editar) antes de cortar.',
+          `1ª corrediça: apoie o trilho deitado direto no piso do vão, encostado ${lados2}, ${gb.rel ? `a ${n(gb.rel)} mm da frente${gx ? ' da caixa' : ''}` : `com a ponta rente à frente${gx ? ' da caixa' : ' do móvel'}`}, e parafuse: primeiro o furo da frente e o de trás, depois os outros.`,
+          ...(Bu.length ? [`Corrediça de cima: apoie o gabarito ${idB.join(' / ')} (${Bu.map(n).join(' / ')} mm) em cima do trilho que você acabou de prender${taco}. Apoie o próximo trilho em cima dele e parafuse. Repita até a última.`] : []),
+          g.nc > 1 ? 'Faça o mesmo em cada lado de cada gaveta. Nas divisórias, os trilhos dos dois lados ficam na mesma altura.' : 'Faça o mesmo do outro lado.'],
+        at: 'Os dois trilhos de cada gaveta têm que ficar na mesma altura e paralelos, senão a gaveta trava.',
+        se: 'Se a gaveta não encaixar ou ficar torta, confira se os trilhos estão na mesma altura e na mesma distância da frente. Siga o manual da marca para regular as travas.',
+        conf: `Os trilhos ficam no piso de cada gaveta${gb.rel ? `, começando a ${n(gb.rel)} mm da frente` : ''}, iguais dos dois lados.` });
+      if (gx && gx._depois) gx._depois.forEach(s => P.push(s));
+      const d0 = g.gavs[0];
+      P.push({ t: 'Caixas das gavetas (corrediça oculta)' + tit, tp: `${25 * ng} min · 1 pessoa`, usa: `Para cada gaveta: 2 laterais ${id('glat')}, 1 fundo ${id('gfun')}, 2 peças ${id('gfr')}, cola, parafusos 4,0 × 40, esquadro, furadeira.`,
+        sub: [`A caixa tem ${n(d0.bw)} mm de largura por fora e ${n(d0.cl)} mm de comprimento (a corrediça passa por baixo).`,
+          `Nas laterais ${id('glat')}, risque uma linha a ${n(g.cf.rebaixo)} mm da borda de baixo. O fundo ${id('gfun')} fica entre as laterais, com a face de baixo nessa linha. Parafuse pelas laterais, a cada 15 cm.`,
+          `Apoie a frente interna e a traseira ${id('gfr')} em cima do fundo, entre as laterais, e parafuse pelas laterais. Por baixo do fundo fica livre: é ali que o trilho corre.`,
+          'Confira o esquadro pelas diagonais.',
+          'Faça os furos e encaixes que o manual da corrediça pede (furo atrás nas laterais e as travas da frente, embaixo do fundo). Cada marca é diferente.'],
+        at: 'Não use fundo de 6 mm pregado por baixo: ele bateria no trilho.',
+        se: 'Se a gaveta não encaixar no trilho, confira a largura por fora e o furo de trás, como no manual da marca.',
+        conf: 'Encaixe cada gaveta nos trilhos: ela encaixa com um clique, entra e sai lisa' + (r.p.opt.corredica.amort ? ' e fecha sozinha no fim.' : '.'), fig: gi === 0 ? 'gaveta' : null });
+      return;
+    }
     P.push({ t: (gx ? 'Corrediças na caixa do gaveteiro interno' : 'Corrediças no móvel') + tit + ', com o gabarito', tp: `${10 + 5 * ng} min · 1 pessoa`, usa: `${ng} ${ng > 1 ? 'pares' : 'par'} de corrediças de ${g.cor} mm, parafusos 3,5 × 14, o gabarito ${[idA].concat(idB).filter(Boolean).join(' e ')} (vem cortado da loja), cola.`,
       sub: [`Monte o gabarito uma vez só${gb.rel ? `: cole o taco ${id('gabt')} em pé na ponta da frente da borda de cima de cada tira do gabarito. Deixe secar 30 minutos` : ''}. Escreva "FRENTE" na ponta da frente. Ele não vai no móvel: serve para pôr todas as corrediças na altura certa sem medir.`,
         'Separe cada corrediça nas duas partes: a de fora vai no móvel e a de dentro vai na gaveta (aperte a trava plástica para soltar).',
@@ -375,11 +399,32 @@ function passos(r) {
     const sub = [`Este vão tem ${x.ys.length} prateleira${x.ys.length > 1 ? 's' : ''} ${id('pint')} de ${n(x.larg)} × ${n(x.prof)} mm. ${x.ys.length > 1 ? 'Elas ficam' : 'Ela fica'} a ${lst(rel)} mm do piso do vão (medido da peça de baixo do vão até a face de baixo da prateleira).`,
       `${lados[0].toUpperCase() + lados.slice(1)}, marque cada altura e risque com o esquadro de frente a trás.`];
     if (x.fixa) sub.push(`Embaixo de cada linha, encoste ${nC2} cadeirinhas com a face de cima na linha, a ${lst(MOVEL.pos(x.prof, nC2).map(z => z + frente))} mm da frente. Faça furo-piloto de 2,5 mm e parafuse.`, 'Apoie a prateleira sobre as cadeirinhas, com a borda com fita para a frente, e parafuse por baixo, com furo-piloto de 2,5 mm.');
-    else sub.push(`Em cada linha, marque 2 pontos: a ${lst(pz)} mm da frente.`, 'Enrole fita crepe na broca de 5 mm a 10 mm da ponta. Fure cada ponto bem reto, até a fita encostar.', 'Coloque os 4 pinos e apoie a prateleira, com a borda com fita para a frente.');
-    P.push({ t: `Prateleiras internas${tit}`, tp: `${10 + 10 * x.ys.length} min · 1 pessoa`, usa: x.fixa ? `${x.ys.length} prateleira${x.ys.length > 1 ? 's' : ''} ${id('pint')}, ${x.ys.length * 2 * nC2} cadeirinhas com parafusos, trena, esquadro, lápis, broca de 2,5 mm.` : `${x.ys.length} prateleira${x.ys.length > 1 ? 's' : ''} ${id('pint')}, ${4 * x.ys.length} pinos de 5 mm, broca de 5 mm, fita crepe, trena, esquadro, lápis.`,
+    else {
+      const furos = x.ys.map(y => Math.round((y - x.yb) / 32)), gid = (r.pecas.find(q => q.cod === 'gabp' && Math.abs(q.L - x.gabL) < 0.6) || {}).id || id('gabp'), noGav = x.yb > a.y0 + 0.5;
+      sub.length = 1;
+      sub.push(`Prepare o gabarito ${gid} uma vez só: risque uma linha no meio dele, de ponta a ponta. Escreva "BAIXO" numa ponta. A partir dessa ponta, marque um ponto na linha a cada 32 mm e numere 1, 2, 3... Fure cada ponto com broca de 5 mm, bem reto, atravessando a tira.`,
+        `${lados[0].toUpperCase() + lados.slice(1)}, risque 2 linhas em pé: a ${lst(pz)} mm da frente.`,
+        `Apoie o gabarito em pé no piso do vão${noGav ? ' (em cima da prateleira sobre o gaveteiro)' : ''}, com a ponta "BAIXO" para baixo e a linha do meio em cima da linha riscada. Segure firme ou prenda com fita crepe.`,
+        `Enrole fita crepe na broca de 5 mm a 10 mm da ponta. Fure pelos furos nº ${lst(furos)} do gabarito, até a fita encostar. Quer poder mudar a prateleira de lugar depois? Fure todos os furos.`,
+        'Faça o mesmo nas outras 3 linhas, sempre com o gabarito apoiado no piso do vão: assim os 4 furos de cada prateleira ficam na mesma altura, sem medir.',
+        'Coloque os 4 pinos e apoie a prateleira, com a borda com fita para a frente.');
+    }
+    P.push({ t: `Prateleiras internas${tit}`, tp: `${10 + 10 * x.ys.length} min · 1 pessoa`, usa: x.fixa ? `${x.ys.length} prateleira${x.ys.length > 1 ? 's' : ''} ${id('pint')}, ${x.ys.length * 2 * nC2} cadeirinhas com parafusos, trena, esquadro, lápis, broca de 2,5 mm.` : `${x.ys.length} prateleira${x.ys.length > 1 ? 's' : ''} ${id('pint')}, ${4 * x.ys.length} pinos de 5 mm, gabarito de furos ${(r.pecas.find(q => q.cod === 'gabp' && Math.abs(q.L - x.gabL) < 0.6) || {}).id || id('gabp')}, broca de 5 mm, fita crepe, trena, lápis.`,
       sub, at: 'Os 4 apoios de cada prateleira têm que ficar na mesma altura, senão ela balança.',
-      se: x.fixa ? 'Se a prateleira ficar torta, solte as cadeirinhas do lado mais alto, acerte na linha e parafuse de novo.' : 'Se a prateleira balançar, meça a altura dos 4 furos. Se um ficou errado, fure de novo 32 mm acima e mude os outros 3 iguais.',
+      se: x.fixa ? 'Se a prateleira ficar torta, solte as cadeirinhas do lado mais alto, acerte na linha e parafuse de novo.' : 'Se a prateleira balançar, confira se os 4 pinos estão no mesmo número de furo do gabarito. Se um furo ficou torto, use o furo de cima (32 mm acima) nos 4 lados.',
       conf: 'A prateleira fica firme e reta, sem balançar' + (r.nPor ? ', e a porta fecha sem bater nela.' : '.') });
+  });
+  (r.suportes || []).forEach(x => {
+    const pos = Array.from({ length: x.n }, (_, i) => x.larg * (i + 1) / (x.n + 1)), pid = (r.pecas.find(q => q.cod === x.cod && Math.abs(q.L - x.larg) < 0.6) || {}).id || id(x.cod);
+    P.push({ t: `Suportes no meio: ${x.nome.toLowerCase()} de ${n(x.larg / 10)} cm`, tp: `${5 + 3 * x.n * x.qtd} min · 1 pessoa`, usa: `${x.n * x.qtd} suportes de prateleira redondos com parafuso, furadeira, broca de 2,5 mm, lápis, trena.`,
+      sub: [`A prateleira ${pid} tem mais de 80 cm. Com peso (livros, louça), ela enverga no meio. Os suportes no fundo seguram o meio dela.`,
+        'Com a prateleira já no lugar, risque no fundo a linha da face de baixo dela. Depois tire a prateleira.',
+        `Na linha, marque ${x.n} pontos a ${lst(pos)} mm do lado esquerdo do vão.`,
+        'Em cada ponto, segure o suporte com o topo encostado na linha, faça furo-piloto de 2,5 mm no centro e parafuse.',
+        'Coloque a prateleira de volta: a parte de trás dela fica apoiada nos suportes.'],
+      at: r.p.opt.fundo.esp < 12 ? 'O fundo é fino: use parafuso 3,5 × 14 mm, para a ponta não sair do outro lado.' : 'Use parafuso 3,5 × 25 mm, que entra firme no fundo de 15 mm ou mais.',
+      se: 'Se a prateleira mudar de altura, mude os suportes junto. Se o suporte ficar baixo e a prateleira não encostar nele, solte e suba até encostar.',
+      conf: 'A prateleira encosta nos suportes e não enverga quando você aperta o meio dela.' });
   });
   (r.cabs || []).forEach(c => {
     const a = c.andar;
@@ -417,9 +462,9 @@ function passos(r) {
     se: 'Se a parede for de gesso (drywall), pare: use bucha própria para drywall e prenda nos montantes de metal. Se um furo cair num tijolo oco que esfarela, mude o furo 3 cm para o lado.',
     conf: 'O armário está no nível, firme, e não mexe quando você puxa a porta.' }); }
   if (r.forno) P.push({ t: 'Forno', tp: '10 min · 2 pessoas', usa: 'O forno.',
-    sub: ['Passe o fio do forno pelo furo do plugue, por trás.', 'Apoie o forno direto no MDF, no meio do nicho.', `Confira ${r.forno.folga / 10} cm livres nos lados, em cima e atrás.`],
+    sub: ['Passe o fio do forno pelo furo do plugue, por trás.', 'Apoie o forno direto no MDF, no meio do nicho.', `Confira ${r.forno.folga / 10} cm livres nos lados e em cima, e ${MOVEL.folgaTras(r.forno) / 10} cm atrás.`],
     at: 'Não encoste nada atrás nem em cima do forno: o ar quente sai pela grelha.',
-    se: `Se o forno não couber com ${r.forno.folga / 10} cm livres em volta, não use o móvel com o forno ligado. Meça o forno de novo e corrija no app pelo Editar.`,
+    se: `Se o forno não couber com ${r.forno.folga / 10} cm livres nos lados e em cima e ${MOVEL.folgaTras(r.forno) / 10} cm atrás, não use o móvel com o forno ligado. Meça o forno de novo e corrija no app pelo Editar.`,
     conf: 'O forno está no meio, com o espaço livre em volta, e a grelha não está tampada.' });
   return P;
 }
@@ -429,7 +474,7 @@ function conferenciaFinal(r) {
   if (r.nGav) c.push('As gavetas abrem e fecham sem raspar' + (r.p.opt.corredica.amort ? ' e fecham sozinhas no fim.' : '.'));
   if (r.nGav && r.p.opt.frentes === 'embutidas') c.push('As frentes estão rente às laterais, com 2 mm de folga igual em volta.');
   if (r.nPor) c.push('As portas abrem e fecham sem raspar, com a folga igual em volta.');
-  if (r.forno) c.push(`O forno tem ${r.forno.folga / 10} cm livres nos lados, em cima e atrás, e a grelha não está tampada.`);
+  if (r.forno) c.push(`O forno tem ${r.forno.folga / 10} cm livres nos lados e em cima, ${MOVEL.folgaTras(r.forno) / 10} cm atrás, e a grelha não está tampada.`);
   if (r.p.opt.tamp.usa) c.push(`O tamponamento está firme, sem parafuso aparente, sobrando ${r.p.opt.tamp.sobra} mm dos lados e da frente.`);
   if (r.p.opt.rodizio.usa) c.push('Os rodízios com freio travam o móvel.');
   return c;

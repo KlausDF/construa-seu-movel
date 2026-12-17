@@ -1,0 +1,71 @@
+// TESTE DA BIBLIOTECA (código TB-BIB) – regras REG-BIB do app Construa seu Móvel.
+// Roda: node testes/teste-biblioteca.js [variações por modelo, padrão 150]
+// Todo modelo novo só entra na biblioteca se este teste passar com 0 falhas.
+const vm = require('vm'), fs = require('fs'), path = require('path');
+const raiz = path.join(__dirname, '..');
+const ctx = { console, process, Math }; vm.createContext(ctx);
+['calc.js', 'modelos.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(raiz, f), 'utf8'), ctx));
+const appJs = fs.readFileSync(path.join(raiz, 'app.js'), 'utf8');
+const consertos = new Set([...appJs.matchAll(/^\s{4}(\w+): \(\) =>/gm)].map(m => m[1]));
+ctx.require_dump = p => fs.writeFileSync('/tmp/falha.json', JSON.stringify(p)); ctx.CONSERTOS = consertos; ctx.NVAR = +process.argv[2] || 150;
+vm.runInContext(`
+const falhas = [], idsSemConserto = new Set(); let checks = 0, varTestadas = 0, varBloq = 0;
+const ok = (c, txt) => { checks++; if (!c) falhas.push(txt); };
+const calc = p => MOVEL.ehMulti(p) ? MOVEL.calcProjeto(p) : MOVEL.calcular(p);
+const temGaveta = R => R.ferragens.some(f => /Corrediça/.test(f.item));
+// num projeto com módulos, o alerta de um módulo é consertado abrindo o módulo (botão "Abrir esse módulo"): confere o alerta original dele
+const alertasSemConserto = R => {
+  const doMod = R.mods ? R.mods.flatMap(m => m.alertas) : [], nomes = R.mods ? R.mods.map(m => m.mod.nome + ': ') : [];
+  const proj = R.alertas.filter(a => !(a.fix === null && nomes.some(n => a.txt.startsWith(n))));
+  return doMod.concat(proj).filter(a => !a.fix || !CONSERTOS.has(a.id));
+};
+let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; const pick = a => a[Math.floor(rnd() * a.length)];
+
+function regras(nome, R, padrao) {
+  // R1: nenhum alerta vermelho sem "corrigir para mim"
+  alertasSemConserto(R).forEach(a => { idsSemConserto.add(a.id); ok(false, nome + ': alerta sem "corrigir para mim" (' + a.id + '): ' + a.txt); });
+  if (padrao) ok(!R.alertas.length, nome + ': o modelo pronto abre com alerta: ' + R.alertas.map(a => a.txt).join(' / '));
+  if (R.alertas.length) return;
+  // R2: o teste completo do móvel (encaixe, gavetas, portas, fita, chapa, plano de corte)
+  const v = MOVEL.verificar(R); checks += v.total; v.falhas.forEach(f => falhas.push(nome + ': ' + f.txt));
+  // R3: tem gaveta => tem gabarito de corrediça na lista de corte
+  if (temGaveta(R) && !R.ferragens.some(f => /oculta/.test(f.item))) ok(R.pecas.some(x => x.cod === 'gab' && /1ª corrediça/.test(x.nome)), nome + ': tem gaveta mas falta o "Gabarito da 1ª corrediça"');
+  // R3b: prateleira regulável => gabarito de furos; prateleira com mais de 80 cm => suportes redondos no fundo
+  if (R.pecas.some(x => x.cod === 'pint' && /regulável/.test(x.nome))) ok(R.pecas.some(x => x.cod === 'gabp'), nome + ': tem prateleira regulável mas falta o "Gabarito de furos das prateleiras"');
+  if (R.pecas.some(x => /^(prat|pint|gpr)$/.test(x.cod) && x.L > 800)) ok(R.ferragens.some(f => /^Suporte de prateleira/.test(f.item)), nome + ': prateleira com mais de 80 cm sem suportes no fundo');
+  // R4: porta e frente com fita nos 4 lados; porta com no máximo 60 cm de largura
+  R.pecas.filter(x => /^(porta|frente|gfi)$/.test(x.cod)).forEach(x => ok(x.mais === 2 && x.menos === 2, nome + ': ' + x.id + ' ' + x.nome + ' sem fita nos 4 lados'));
+  R.pecas.filter(x => x.cod === 'porta').forEach(x => ok(Math.min(x.L, x.C) <= 600, nome + ': ' + x.id + ' porta com ' + Math.min(x.L, x.C) + ' mm de largura (máx. 600)'));
+  // R5: nenhuma peça com medida zero, negativa ou estreita demais para a serra (mín. 30 mm; gabaritos e tacos, 15 mm)
+  R.pecas.forEach(x => ok(x.L > 0 && x.C > 0 && x.qtd > 0 && Math.min(x.L, x.C) >= (/^gab/.test(x.cod) ? 15 : 30), nome + ': ' + x.id + ' ' + x.nome + ' com medida inválida (' + x.L + ' × ' + x.C + ')'));
+  // R6: toda peça cabe na chapa de 2750 × 1830 (a menor chapa comum de MDF no Brasil)
+  const grandes = R.pecas.filter(x => Math.max(x.cL, x.cC) > 2750 || Math.min(x.cL, x.cC) > 1830);
+  ok(!grandes.length, nome + ': peça maior que a chapa de 2750 × 1830: ' + grandes.map(x => x.id).join(', '));
+}
+
+const mexe = o => { o.frentes = pick(['sobrepostas', 'embutidas']); o.puxador = { tipo: pick(['perfil', 'botao']), h: 25 }; o.fundo = pick([{ tipo: 'embutido', esp: 15 }, { tipo: 'sobreposto', esp: 6 }, { tipo: 'embutido', esp: 6 }, { tipo: 'sobreposto', esp: 15 }]); const b = pick(['rod', 'rp', 'chao', 'par']); o.rodizio.usa = b === 'rod'; o.rodape = { usa: b === 'rp', h: pick([80, 100, 120]), recuo: pick([0, 30, 50]) }; o.parede = b === 'par'; o.tamp.usa = !o.parede && rnd() < 0.3; o.portaCheia = rnd() < 0.5; o.rodCasa = rnd() < 0.4 ? { h: pick([70, 90, 100]), e: pick([10, 15, 20]) } : { h: 0, e: 0 }; o.costas = rnd() < 0.2; o.t = pick([15, 15, 18]); o.cor = pick(['Branco', 'Amadeirado']); o.corredica = JSON.parse(JSON.stringify(Object.assign({ amort: true }, MOVEL.CORR_FICHAS[pick(['tele', 'tele', 'oculta', 'blumT'])]))); };
+const resumo = [];
+for (const m of MODELOS.lista) {
+  const f0 = falhas.length;
+  for (const ch of [null, { L: 2750, C: 1830 }]) {
+    const p = MODELOS.criar(m.id); if (ch) p.chapa = ch;
+    regras(m.nome + (ch ? ' (chapa 1830)' : ''), calc(p), true);
+  }
+  for (let i = 0; i < NVAR; i++) {
+    const p = MODELOS.criar(m.id);
+    if (!p.modulos) { mexe(p.opt); p.L = Math.round(p.L * (0.7 + rnd() * 0.8)); p.A = Math.round(p.A * (0.8 + rnd() * 0.5)); p.P = Math.round(p.P * (0.8 + rnd() * 0.4));
+      p.andares.forEach(a => { if (a.tipo === 'gavetas') { a.n = pick([0, 1, 2, 3]); a.lin = pick([1, 2, 3]); } if (a.tipo === 'portas') { a.gi = pick([0, 0, 3, 4]); a.grec = pick([30, 40]); a.gh = pick([0, 0, 400, 600]); a.gtira = rnd() < 0.3; a.pint = pick([0, 1, 3]); a.np = pick([0, 1, 2]); a.pfix = rnd() < 0.3; } if (a.tipo === 'vao') a.pint = pick([0, 1, 2]); if (a.tipo === 'forno' && rnd() < 0.5) a.folgaT = pick([30, 50, 80, 100]); });
+      if (rnd() < 0.2 && !(p.colL && p.colL.length > 1)) MOVEL.dividir(p, pick([2, 3]));
+    } else { if (p.parede && rnd() < 0.5) { p.parede.L = pick([1800, 2200, 2500, 2720, 3000]); p.parede.n = 0; } if (p.pilha && rnd() < 0.5) p.pilha.pe = pick([2400, 2500, 2540, 2600]); }
+    if (rnd() < 0.3) p.chapa = { L: 2750, C: 1830 };
+    const R = calc(p); if (R.alertas.length) varBloq++; else varTestadas++;
+    const fa = falhas.length; regras(m.nome + ' (variação ' + (i + 1) + ')', R, false); if (process.env.DUMP && falhas.length > fa) require_dump(p);
+  }
+  resumo.push((falhas.length === f0 ? 'OK   ' : 'FALHA') + ' ' + m.nome + (falhas.length > f0 ? ' – ' + (falhas.length - f0) + ' falhas' : ''));
+}
+console.log(resumo.join('\\n'));
+const vistos = {}; falhas.forEach(f => { const k = f.replace(/[0-9.,]+/g, '#').replace(/\\(variação #\\)/, ''); if (!vistos[k]) { vistos[k] = 1; console.log('  ✗ ' + f); } });
+console.log('\\nModelos: ' + MODELOS.lista.length + ' · variações testadas: ' + varTestadas + ' · bloqueadas por alerta (com conserto): ' + varBloq + ' · verificações: ' + checks + ' · falhas: ' + falhas.length);
+if (idsSemConserto.size) console.log('Alertas sem conserto: ' + [...idsSemConserto].join(', '));
+process.exitCode = falhas.length ? 1 : 0;
+`, ctx);

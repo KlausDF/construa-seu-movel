@@ -14,7 +14,7 @@ const multi = () => MOVEL.ehMulti(p);
 function guardarMod() { if (!p.modulos) return; const m = p.modulos[p.mi || 0]; CAMPOS.forEach(k => { if (p[k] === undefined) delete m[k]; else m[k] = JSON.parse(JSON.stringify(p[k])); }); }
 function carregarMod(k) { const m = p.modulos[k]; p.mi = k; CAMPOS.forEach(c => { if (m[c] === undefined) delete p[c]; else p[c] = JSON.parse(JSON.stringify(m[c])); }); }
 let CLIENTE = false;
-function salvar() { if (CLIENTE) return; guardarMod(); try { const t = todos(); p.atualizado = Date.now(); t[p.id] = p; localStorage.setItem(KEY, JSON.stringify(t)); localStorage.setItem(KEY_AT, p.id); } catch (e) { } }
+function salvar() { if (CLIENTE) return; guardarMod(); try { const t = todos(), ant = t[p.id], sem = x => JSON.stringify(Object.assign({}, x, { atualizado: 0 })); if (!ant || sem(ant) !== sem(p)) p.atualizado = Date.now(); else p.atualizado = ant.atualizado; t[p.id] = p; localStorage.setItem(KEY, JSON.stringify(t)); localStorage.setItem(KEY_AT, p.id); } catch (e) { } }
 function novoId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function carregar() {
   const t = todos(); let id = null; try { id = localStorage.getItem(KEY_AT); } catch (e) { }
@@ -137,8 +137,9 @@ function htmlAndares() {
       if (dica.length) corpo += `<p class="hint">= ${dica.join('; ')}.</p>`;
     }
     else corpo = `<div class="row"><div><label>Largura do forno</label><input data-a="${i}" data-k="fLcm" type="number" step="0.1" value="${a.fL / 10}"></div><div><label>Altura</label><input data-a="${i}" data-k="fAcm" type="number" step="0.1" value="${a.fA / 10}"></div><div><label>Fundo</label><input data-a="${i}" data-k="fPcm" type="number" step="0.1" value="${a.fP / 10}"></div></div>
-      <div class="row2"><div><label>Peso (kg)</label><input data-a="${i}" data-k="peso" type="number" value="${a.peso}"></div><div><label>Espaço livre em volta (cm)</label><input data-a="${i}" data-k="folgacm" type="number" step="0.5" value="${a.folga / 10}"></div></div>
-      <p class="hint">Forno de bancada: 10 cm livres nos lados, em cima e atrás. A altura do nicho é calculada.</p>`;
+      <div class="row"><div><label>Peso (kg)</label><input data-a="${i}" data-k="peso" type="number" value="${a.peso}"></div><div><label>Espaço nos lados e em cima (cm)</label><input data-a="${i}" data-k="folgacm" type="number" step="0.5" value="${a.folga / 10}"></div><div><label>Espaço atrás (cm)</label><input data-a="${i}" data-k="folgaTcm" type="number" step="0.5" min="0" value="${MOVEL.folgaTras(a) / 10}"></div></div>
+      <div class="seg" style="margin-top:6px"><button data-fmin="${i}">Mínimo possível: 5 cm em volta</button><button data-fpad="${i}">Padrão: 10 cm em volta</button></div>
+      <p class="hint">Forno de bancada: o normal é 10 cm livres nos lados, em cima e atrás (confira no manual do forno). Por segurança, o app nunca usa menos de 5 cm. Ao mudar os espaços, o móvel muda junto: a largura (forno + espaços dos lados) e a profundidade (forno + espaço atrás + fundo${p.opt.tamp.usa ? ' + sobra do tampo' : ''}). A altura do móvel nunca muda: o espaço de cima aumenta ou diminui a gaveta ou o vão do andar automático. O app refaz as gavetas e as corrediças.</p>`;
     const hh = r && r.andares[i] ? ` · ${nf(r.andares[i].hh / 10)} cm` : '';
     return `<div class="andar"><div class="top"><b>${i + 1}º</b><select data-a="${i}" data-k="tipo" aria-label="Tipo do andar ${i + 1}">
       <option value="gavetas" ${a.tipo === 'gavetas' ? 'selected' : ''}>Gavetas</option><option value="portas" ${a.tipo === 'portas' ? 'selected' : ''}>Portas</option><option value="forno" ${a.tipo === 'forno' ? 'selected' : ''}>Nicho de forno</option><option value="vao" ${a.tipo === 'vao' ? 'selected' : ''}>Vão aberto</option></select>
@@ -160,9 +161,52 @@ function htmlAndares() {
 }
 
 // Painel de opções. Itens comprados têm "Padrão" + botão Editar.
+// ---------- forno: as folgas mandam no tamanho do móvel (nunca menos de 5 cm) ----------
+const FORNO_MIN = 50;
+function ajustarForno(ai, lados, tras, abaixo) {
+  const a = p.andares[ai], f = r && r.forno, o = p.opt, t = o.t, tamp = o.tamp.usa ? o.tamp.sobra : 0, antes = [p.L, p.A, p.P];
+  if (lados != null && a.folgaT == null) a.folgaT = a.folga;   // o espaço atrás fica como estava
+  if (lados != null) { a.folga = lados;
+    if (r && r.nCol > 1 && f && p.colL) { const nec = a.fL + 2 * lados; p.colL[f.col] = nec; p.L = Math.round(p.L + nec - f.w); }
+    else p.L = a.fL + 2 * lados + 2 * t + 2 * tamp; }   // regra do Klaus: a altura do móvel nunca muda; a gaveta ou o vão ao lado absorve a diferença
+  if (tras != null) a.folgaT = tras;
+  p.P = MOVEL.profForno(p, a);
+  const cm = v => nf(v / 10), mudouT = antes[0] !== p.L || antes[1] !== p.A || antes[2] !== p.P;
+  if (!mudouT && !abaixo) return;
+  setTimeout(() => { $('#P').value = p.P / 10; $('#L').value = p.L / 10; $('#A').value = p.A / 10; toast((abaixo ? 'O mínimo é 5 cm: usei 5 cm. ' : '') + (mudouT ? `Móvel: ${cm(antes[0])} × ${cm(antes[1])} × ${cm(antes[2])} → ${cm(p.L)} × ${cm(p.A)} × ${cm(p.P)} cm. Gavetas e corrediças refeitas.` : 'O tamanho do móvel não mudou.')); }, 50);
+}
+// ---------- lojas e marcas ----------
+// Cada loja vende marcas diferentes, e cada marca tem medidas próprias. A loja guarda as medidas das peças compradas;
+// escolher a loja aplica essas medidas no projeto todo (todos os módulos) e o "O que mudou" mostra o efeito.
+const LKEY = 'csm_lojas_v1';
+function lojas() { let l = []; try { l = JSON.parse(localStorage.getItem(LKEY)) || []; } catch (e) { } ['chapas', 'ferragens'].forEach(k => { const x = p.lojas && p.lojas[k]; if (x && x.id && !l.some(y => y.id === x.id)) l.push(x); }); return l; }
+function lojasSalvar(l) { try { localStorage.setItem(LKEY, JSON.stringify(l.filter(x => !x.soProjeto))); } catch (e) { } }
+function optsTodos() { return [p.opt].concat((p.modulos || []).map(m => m.opt).filter(Boolean)); }
+function lojaFoto(nome, id) { const o = p.opt, c = MOVEL.chapaDe(p); return { id: id || 'l' + Date.now().toString(36), nome, chapa: { L: c.L, C: c.C }, fita: o.fita, fitaLarg: o.fitaLarg, corredica: JSON.parse(JSON.stringify(o.corredica)), rodizio: { h: o.rodizio.h, roda: o.rodizio.roda, cap: o.rodizio.cap }, puxadorH: o.puxador.h, atualizado: Date.now() }; }
+function lojaResumo(l) { const cf = MOVEL.corrDe({ corredica: l.corredica }); return `chapa ${l.chapa.L} × ${l.chapa.C}, fita ${l.fitaLarg} × ${nf(l.fita)} mm, ${cf.marca || cf.nome}, rodízio ${nf(l.rodizio.h / 10)} cm, perfil ${l.puxadorH} mm`; }
+function lojaAplicar(k, l) {
+  p.lojas = p.lojas || {};
+  if (!l) { delete p.lojas[k]; return; }
+  p.lojas[k] = JSON.parse(JSON.stringify(l));
+  if (k === 'chapas') { p.chapa = { L: l.chapa.L, C: l.chapa.C, outra: !MOVEL.CHAPAS.some(([a, b]) => a === l.chapa.L && b === l.chapa.C) }; optsTodos().forEach(o => { o.fita = l.fita; o.fitaLarg = l.fitaLarg; }); }
+  else optsTodos().forEach(o => { o.corredica = Object.assign(JSON.parse(JSON.stringify(l.corredica)), { amort: o.corredica.amort }); Object.assign(o.rodizio, l.rodizio); o.puxador.h = l.puxadorH; });
+}
+// a loja escolhida ainda bate com as medidas do projeto? (se alguém mudou uma medida à mão depois)
+function lojaMudou(k) { const l = p.lojas && p.lojas[k]; if (!l) return false; const f = lojaFoto('', l.id);
+  return k === 'chapas' ? (f.chapa.L !== l.chapa.L || f.chapa.C !== l.chapa.C || f.fita !== l.fita || f.fitaLarg !== l.fitaLarg)
+    : (JSON.stringify(Object.assign({}, f.corredica, { amort: 0 })) !== JSON.stringify(Object.assign({}, l.corredica, { amort: 0 })) || f.rodizio.h !== l.rodizio.h || f.puxadorH !== l.puxadorH); }
+function lojasTxt() { const t = k => { const l = p.lojas && p.lojas[k]; return l ? l.nome + (lojaMudou(k) ? ' (com medidas mudadas depois)' : '') : 'não escolhida'; }; return `Chapas: ${t('chapas')} · Ferragens: ${t('ferragens')}`; }
+function lojasEd() {
+  const L = lojas(), cur = k => p.lojas && p.lojas[k] ? p.lojas[k].id : '';
+  const sel = (k, lbl) => `<label>${lbl}</label><select data-loja="${k}"><option value="">Nenhuma (medidas padrão do app)</option>${L.map(l => `<option value="${esc(l.id)}" ${cur(k) === l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select>`;
+  return sel('chapas', 'Loja das chapas, do corte e da fita') + sel('ferragens', 'Loja das ferragens (corrediça, perfil, rodízio)')
+    + `<div class="seg"><button data-lojanova="1">+ Salvar as medidas de agora como uma loja</button></div>`
+    + (L.length ? `<p class="hint">${L.map(l => `<b>${esc(l.nome)}</b>: ${esc(lojaResumo(l))}. <button class="lnk" data-lojaupd="${esc(l.id)}">Atualizar com as medidas de agora</button> <button class="lnk" data-lojadel="${esc(l.id)}">Apagar</button>`).join('<br>')}</p>` : '<p class="hint">Nenhuma loja salva ainda. Ajuste as medidas das peças que a loja vende (Tamanho da chapa, Fita, Corrediça, Puxador, Base) e salve com o nome da loja.</p>');
+}
 function OPCOES() {
-  const o = p.opt;
+  const o = p.opt, CF = MOVEL.corrDe(o), fichaK = o.corredica.ficha || (CF.tipo === 'oculta' ? 'oculta' : 'tele');
   return [
+    { id: 'lojas', aj: 'Cada loja vende marcas diferentes, e cada marca tem medidas próprias (corrediça, perfil, rodízio, chapa, fita). Salve cada loja uma vez, com as medidas das peças que ela vende. Depois é só escolher a loja: o app refaz o móvel inteiro e mostra o que mudou. Pode comprar as chapas numa loja e as ferragens em outra.', t: 'Lojas e marcas', v: lojasTxt(), ed: lojasEd() },
     { id: 'parede', aj: 'Qualquer móvel pode virar aéreo. Na parede: sai o rodízio e o rodapé, o fundo passa a ser de 15 mm embutido e parafusado, e o móvel é parafusado na parede pelo fundo. O app conta os parafusos e buchas e mostra onde furar.', t: 'Onde fica: chão ou parede', v: o.parede ? 'Preso na parede (aéreo)' : 'No chão', seg: [[false, 'No chão'], [true, 'Na parede (aéreo)']], cur: !!o.parede, set: v => aereoTodos(v === 'true') },
     { id: 'chapa', aj: 'Pergunte na loja o tamanho da chapa de MDF que ela vende. As mais comuns são 2750 × 1850 mm e 2750 × 1830 mm. O plano de corte, a conta de chapas e a conferência das peças usam essa medida. Vale para o projeto todo.', t: 'Tamanho da chapa', v: MOVEL.mmChapa(MOVEL.chapaDe(p)) + (p.chapa ? '' : ' (padrão)'),
       seg: [['2750x1850', '2750 × 1850'], ['2750x1830', '2750 × 1830'], ['2750x1840', '2750 × 1840'], ['outra', 'Outra']], cur: p.chapa && p.chapa.outra ? 'outra' : MOVEL.chapaDe(p).L + 'x' + MOVEL.chapaDe(p).C,
@@ -186,8 +230,13 @@ function OPCOES() {
     { id: 'cobre', aj: 'Metade da chapa é o normal num móvel sozinho. Em módulos encostados (guarda-roupa), a porta cobre a chapa toda e fica só uma fresta de 3 mm entre as portas de cima e de baixo: fica harmonioso.', t: 'Portas: quanto cobrem a caixa', v: o.portaCheia ? 'Chapa toda (módulos encostados)' : 'Metade da chapa', seg: [[false, 'Metade da chapa'], [true, 'Chapa toda']], cur: !!o.portaCheia, set: v => o.portaCheia = v === 'true', so: () => o.frentes !== 'embutidas' && p.andares.some(a => a.tipo === 'portas') },
     { id: 'pux', aj: 'O perfil de alumínio fica no topo da frente e serve de puxador. Ele pede frente de 18 mm. Se comprar um perfil diferente do padrão, meça quanto ele sobe acima da chapa.',  t: 'Puxador', v: o.puxador.tipo === 'perfil' ? `Perfil de alumínio, ${o.puxador.h} mm acima da chapa (padrão 25 mm)` : o.puxador.tipo === 'botao' ? 'Botão ou alça' : 'Sem puxador', seg: [['perfil', 'Perfil de alumínio'], ['botao', 'Botão ou alça'], ['nenhum', 'Nenhum']], cur: o.puxador.tipo, set: v => o.puxador.tipo = v,
       ed: o.puxador.tipo === 'perfil' ? `<p class="hint">Perfil para MDF 18 mm, encaixe por cima (tipo SP0046). As frentes passam a ser de 18 mm. Se comprar outro, meça quanto ele sobe acima da chapa.</p><label>Quanto o perfil sobe acima da chapa (mm)</label><input data-edi="perfh" type="number" value="${o.puxador.h}">` : '' },
-    { id: 'corr', aj: 'O trilho da gaveta. Com amortecedor, a gaveta fecha sozinha e devagar. O comprimento o app escolhe sozinho.',  t: 'Corrediça', v: `Telescópica${o.corredica.amort ? ' com amortecedor' : ''}, ${nf(o.corredica.folga)} mm por lado`, seg: [[true, 'Com amortecedor'], [false, 'Sem amortecedor']], cur: o.corredica.amort, set: v => o.corredica.amort = v === 'true',
-      ed: `<label>Folga por lado (mm), veja na embalagem</label><input data-edi="corrf" type="number" step="0.1" value="${o.corredica.folga}">` },
+    { id: 'corr', aj: 'O trilho da gaveta. A telescópica fica no lado da gaveta. A oculta fica por baixo e não aparece com a gaveta aberta. Cada marca pede medidas diferentes: escolha a ficha e confira no manual da corrediça que você vai comprar. O comprimento o app escolhe sozinho.', t: 'Corrediça',
+      v: `${CF.marca ? CF.marca + ' · ' : ''}${CF.tipo === 'oculta' ? 'Oculta' : 'Telescópica'}${o.corredica.amort ? ' com amortecedor' : ''}, ${CF.tipo === 'oculta' ? `gaveta ${nf(CF.folgaOc)} mm mais estreita que o vão` : `${nf(CF.folga)} mm por lado`}`,
+      seg: [[true, 'Com amortecedor'], [false, 'Sem amortecedor']], cur: o.corredica.amort, set: v => o.corredica.amort = v === 'true',
+      ed: `<label>Tipo e marca (ficha de medidas)</label><div class="seg">${Object.keys(MOVEL.CORR_FICHAS).map(k => `<button data-ed="corrT" data-v="${k}" class="${fichaK === k ? 'on' : ''}">${esc(MOVEL.CORR_FICHAS[k].nome)}</button>`).join('')}</div>
+        <label>Marca e modelo (como está na embalagem)</label><input data-edt="corrMarca" value="${esc(o.corredica.marca || '')}" placeholder="Ex.: FGV, Hafele, Blum Tandem">`
+        + (CF.tipo === 'oculta' ? `<div class="row2"><div><label>Gaveta mais estreita que o vão (mm, total)</label><input data-edi="corrOc" type="number" step="0.5" value="${CF.folgaOc}"></div><div><label>Gaveta mais curta que a corrediça (mm)</label><input data-edi="corrMC" type="number" step="1" value="${CF.menosComp}"></div></div><div class="row2"><div><label>Fundo acima da borda da lateral (mm)</label><input data-edi="corrRb" type="number" step="0.5" value="${CF.rebaixo}"></div><div><label>Altura do trilho (mm)</label><input data-edi="corrA" type="number" step="0.5" value="${CF.alt}"></div></div><p class="hint">Blum Tandem (lateral de 16 mm): largura por dentro = vão - 42 mm, isto é, 10 mm a menos por fora. Salice: gaveta 10 mm mais curta que a corrediça. Confira sempre no manual da sua marca.</p>`
+          : `<div class="row2"><div><label>Folga por lado (mm), veja na embalagem</label><input data-edi="corrf" type="number" step="0.1" value="${CF.folga}"></div><div><label>Altura do trilho (mm)</label><input data-edi="corrA" type="number" step="0.5" value="${CF.alt}"></div></div>`) },
     { id: 'fita', aj: 'A fita cobre as bordas que aparecem. Pergunte à loja a espessura: a de 1 mm é a mais comum em MDF 15 e 18 mm.',  t: 'Fita de borda', v: `${o.fitaLarg} × ${nf(o.fita)} mm`, seg: [[0.45, '0,45 mm'], [1, '1 mm'], [2, '2 mm']], cur: o.fita, set: v => o.fita = +v },
     { id: 'grelha', aj: 'Grelha de alumínio no fundo, atrás do forno, para o ar quente sair. Use a medida de recorte da embalagem.',  t: 'Grelha de ventilação do forno', v: `Recorte de ${o.grelha.L} × ${o.grelha.A} mm`, ed: `<div class="row2"><div><label>Largura do recorte (mm)</label><input data-edi="grL" type="number" value="${o.grelha.L}"></div><div><label>Altura (mm)</label><input data-edi="grA" type="number" value="${o.grelha.A}"></div></div>`, so: () => p.andares.some(a => a.tipo === 'forno') },
     { id: 'fix', aj: 'O app aumenta os parafusos sozinho quando o móvel tem rodízio ou forno. Mais parafusos = mais firme.',  t: 'Fixação', v: (o.reforco === 'auto' ? 'Parafusos (automático: ' + (r ? (r.fix.esp === 100 ? 'reforçada, a cada 10 cm' : 'padrão, a cada 15 cm') : '') + ')' : o.reforco === 'reforcada' ? 'Parafusos a cada 10 cm' : 'Parafusos a cada 15 cm') + (r && r.emb ? ' + cadeirinhas no fundo' : ''), seg: [['auto', 'Automático'], ['padrao', 'Padrão 15 cm'], ['reforcada', 'Reforçada 10 cm']], cur: o.reforco, set: v => o.reforco = v },
@@ -320,6 +369,8 @@ $('#form').addEventListener('input', e => {
 });
 $('#form').addEventListener('change', e => {
   const i = e.target, v = parseFloat(String(i.value).replace(',', '.'));
+  if (i.dataset.loja) { const k = i.dataset.loja, l = lojas().find(x => x.id === i.value); abertos.add('lojas'); mudar(() => lojaAplicar(k, l)); if (l) toast(`Loja ${l.nome}: medidas aplicadas no móvel todo. Veja em "O que mudou".`); return; }
+  if (i.dataset.edt === 'corrMarca') { mudar(() => { p.opt.corredica.marca = i.value.trim(); }); return; }
   if (i.dataset.modnome !== undefined) { p.modulos[p.mi || 0].nome = i.value || 'Módulo ' + ((p.mi || 0) + 1); atualizar(false); return; }
   if (i.dataset.aereo) { mudar(() => aereoTodos(i.checked)); toast(i.checked ? 'Agora é aéreo: fundo de 15 mm, sem rodapé, preso na parede.' : 'Agora o móvel fica no chão. Escolha a base em Base do móvel.'); return; }
   if (i.dataset.uso) {
@@ -381,22 +432,26 @@ $('#form').addEventListener('change', e => {
       else if (k === 'np' || k === 'pint' || k === 'gi' || k === 'grec') { a[k] = +i.value; if (k === 'np' && a.np !== 1) delete a.lado; }
       else if (k === 'pfix' || k === 'cab' || k === 'gtira') a[k] = i.value === '1';
       else if (k === 'lado') a.lado = i.value;
+      else if (k === 'folgaTcm' || k === 'folgacm') { if (v >= 0) { const mm = Math.round(v * 10), ok = Math.max(FORNO_MIN, mm); ajustarForno(+i.dataset.a, k === 'folgacm' ? ok : null, k === 'folgaTcm' ? ok : null, mm < FORNO_MIN); } }
       else if (k.endsWith('cm') && v > 0) a[k.slice(0, -2)] = Math.round(v * 10);
     });
     return;
   }
   if (i.dataset.edi) {
     const o = p.opt;
-    mudar(() => ({ rph: () => { if (v > 0) o.rodape.h = Math.round(v * 10); }, rch: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.h = v > 0 ? Math.round(v * 10) : 0; }, rce: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.e = v > 0 ? Math.round(v * 10) : 0; }, chL: () => { if (v >= 1000) p.chapa = { L: v, C: MOVEL.chapaDe(p).C, outra: true }; }, chC: () => { if (v >= 600) p.chapa = { L: MOVEL.chapaDe(p).L, C: v, outra: true }; }, rodh: () => o.rodizio.h = v, perfh: () => o.puxador.h = v, corrf: () => o.corredica.folga = v, grL: () => o.grelha.L = v, grA: () => o.grelha.A = v })[i.dataset.edi]());
+    mudar(() => ({ rph: () => { if (v > 0) o.rodape.h = Math.round(v * 10); }, rch: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.h = v > 0 ? Math.round(v * 10) : 0; }, rce: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.e = v > 0 ? Math.round(v * 10) : 0; }, chL: () => { if (v >= 1000) p.chapa = { L: v, C: MOVEL.chapaDe(p).C, outra: true }; }, chC: () => { if (v >= 600) p.chapa = { L: MOVEL.chapaDe(p).L, C: v, outra: true }; }, rodh: () => o.rodizio.h = v, perfh: () => o.puxador.h = v, corrf: () => o.corredica.folga = v, corrA: () => { if (v > 0) o.corredica.alt = v; }, corrOc: () => { if (v >= 0) o.corredica.folgaOc = v; }, corrMC: () => { if (v >= 0) o.corredica.menosComp = v; }, corrRb: () => { if (v >= 0) o.corredica.rebaixo = v; }, grL: () => o.grelha.L = v, grA: () => o.grelha.A = v })[i.dataset.edi]());
   }
 });
 $('#form').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset, o = p.opt;
+  if (d.fmin !== undefined || d.fpad !== undefined) { const v0 = d.fmin !== undefined ? FORNO_MIN : 100; mudar(() => ajustarForno(+(d.fmin !== undefined ? d.fmin : d.fpad), v0, v0, false)); return; }
   if (d.tg) { abertos.has(d.tg) ? abertos.delete(d.tg) : abertos.add(d.tg); htmlOpcoes(); return; }
   if (d.sg) { const x = OPCOES().find(x => x.id === d.sg); abertos.add(d.sg); mudar(() => x.set(d.v)); return; }
   if (d.sg2) { const x = OPCOES().find(x => x.id === d.sg2); mudar(() => x.set2(d.v)); return; }
-  if (d.ed) { mudar(() => ({ rodh: () => { o.rodizio.h = +d.v; o.rodizio.roda = { 55: 40, 70: 50, 100: 75 }[d.v] || o.rodizio.roda; }, rodcap: () => o.rodizio.cap = +d.v, rprec: () => o.rodape.recuo = +d.v, tsob: () => o.tamp.sobra = +d.v, tesp: () => o.tamp.esp = +d.v })[d.ed]()); return; }
+  if (d.ed) { mudar(() => ({ rodh: () => { o.rodizio.h = +d.v; o.rodizio.roda = { 55: 40, 70: 50, 100: 75 }[d.v] || o.rodizio.roda; }, rodcap: () => o.rodizio.cap = +d.v, rprec: () => o.rodape.recuo = +d.v, tsob: () => o.tamp.sobra = +d.v, tesp: () => o.tamp.esp = +d.v, corrT: () => { o.corredica = Object.assign(JSON.parse(JSON.stringify(MOVEL.CORR_FICHAS[d.v])), { ficha: d.v, amort: o.corredica.amort, marca: o.corredica.marca }); } })[d.ed]()); return; }
+  if (d.lojanova || d.lojaupd) { const L = lojas(), velho = L.find(x => x.id === d.lojaupd); const nome = velho ? velho.nome : (prompt('Nome da loja (ex.: Madeireira Centro):') || '').trim(); if (!nome) return; const nova = lojaFoto(nome, velho && velho.id); const l2 = L.filter(x => x.id !== nova.id).concat([nova]); lojasSalvar(l2); p.lojas = p.lojas || {}; ['chapas', 'ferragens'].forEach(k => { if (velho ? (p.lojas[k] && p.lojas[k].id === nova.id) : !p.lojas[k]) p.lojas[k] = JSON.parse(JSON.stringify(nova)); }); salvar(); abertos.add('lojas'); htmlOpcoes(); toast(velho ? `Loja ${nome} atualizada com as medidas de agora.` : `Loja ${nome} salva. Ela fica neste aparelho para os próximos projetos.`); return; }
+  if (d.lojadel) { const L = lojas(), l = L.find(x => x.id === d.lojadel); if (!l || !confirm(`Apagar a loja ${l.nome}? Os projetos que já usam ficam como estão.`)) return; lojasSalvar(L.filter(x => x.id !== l.id)); abertos.add('lojas'); htmlOpcoes(); return; }
   const colDe = i => p.andares[i].col || 0;
   if (d.rm !== undefined) { const c = colDe(+d.rm); if (p.andares.filter(a => (a.col || 0) === c).length > 1) mudar(() => p.andares.splice(+d.rm, 1)); else toast('Cada coluna precisa de pelo menos um andar.'); return; }
   if (d.mv !== undefined) { const i = +d.mv, c = colDe(i), idx = p.andares.map((a, k) => k).filter(k => colDe(k) === c), pos = idx.indexOf(i), j = idx[pos + (+d.d)]; if (j !== undefined) mudar(() => { const t = p.andares[i]; p.andares[i] = p.andares[j]; p.andares[j] = t; }); return; }
@@ -432,11 +487,13 @@ $('#alertas').addEventListener('click', e => {
     rep: () => e.target.dataset.colrep ? (p.colL[p.colL.length - 1] = 0) : p.andares.forEach(x => { if (x.larg && x.larg.length) x.larg[x.larg.length - 1] = 0; if (x.alt && x.alt.length) x.alt[x.alt.length - 1] = 0; if (x.larg) x.larg.length = Math.min(x.larg.length, 8); }),
     soma: () => { const c = +(e.target.dataset.col || 0), l = p.andares.filter(a => (a.col || 0) === c); l[0].h = 0; if (l[0].tipo === 'forno') { const g = l.find(a => a.tipo !== 'forno'); if (g) g.h = 0; } },
     fornoL: () => { if (r.nCol > 1) { p.colL = p.colL.map(() => 0); p.colL[f.col] = f.fL + 2 * f.folga; const outras = r.colunas.filter(k => k.c !== f.col).length; const falta = f.fL + 2 * f.folga + outras * 250 + (r.nCol - 1) * o.t - r.Wi; if (falta > 0) p.L += Math.ceil(falta / 10) * 10; } else p.L = f.fL + 2 * f.folga + 2 * o.t + 2 * (o.tamp.usa ? o.tamp.sobra : 0); },
-    fornoP: () => p.P = f.fP + f.folga + o.fundo.esp + (o.tamp.usa ? o.tamp.sobra : 0),
+    fornoP: () => p.P = MOVEL.profForno(p, f),
+    corr: () => { const m = r.alertas.find(x => x.id === 'corr'); const d = m && m.falta || 50; p.P += d; toast(`Profundidade aumentada em ${d / 10} cm para caber a corrediça.`); },
     rod: () => o.rodizio.cap = 60,
     fundoAereo: () => o.fundo = { tipo: 'embutido', esp: 15 },
     rodapeBaixo: () => o.rodape.h = (o.rodCasa.h || 0) + 10,
     baixo: () => p.A += 100,
+    parede: () => { p.parede.n = 0; p.parede.larg = 0; toast('Pronto: a parede foi dividida de novo em módulos iguais de até 1 m.'); },
     chapa: () => {
       const als = q => { const R2 = MOVEL.ehMulti(q) ? MOVEL.calcProjeto(q) : MOVEL.calcular(q); return R2.alertas; };
       let nOk = 0;
@@ -514,18 +571,21 @@ function dialogo(html) { $('#dlgBody').innerHTML = html; $('#dlg').showModal(); 
 $('#dlgFechar').onclick = () => $('#dlg').close();
 $('#bProjetos').onclick = () => {
   const t = Object.values(todos()).sort((a, b) => (b.atualizado || 0) - (a.atualizado || 0));
-  dialogo('<h3 style="margin-top:0">Meus projetos</h3><p class="hint">Ficam salvos neste navegador, neste aparelho. Para levar a outro aparelho ou mandar a alguém, use o link ou o arquivo.</p><div class="acts"><button data-act="link">Copiar link do projeto aberto</button><button data-act="exp">Salvar arquivo do projeto aberto</button><button data-act="imp">Abrir arquivo de projeto</button></div>' + (t.length ? t.map(x => `<div class="proj"><span><b>${esc(x.nome)}</b><br><small>v${x.versao} · ${esc(x.status)}</small></span><button data-abrir="${x.id}">Abrir</button><button data-arq="${x.id}">Arquivo</button><button data-dup="${x.id}">Copiar</button><button data-del="${x.id}">Apagar</button></div>`).join('') : '<p>Nenhum projeto salvo ainda.</p>'));
+  dialogo('<h3 style="margin-top:0">Meus projetos</h3><p class="hint">Ficam salvos neste navegador, neste aparelho. Para levar a outro aparelho ou mandar a alguém, use o link ou o arquivo.</p>' + htmlSinc() + '<h4 class="cat">Um projeto</h4><div class="acts"><button data-act="link">Copiar link do projeto aberto</button><button data-act="exp">Salvar arquivo do projeto aberto</button><button data-act="imp">Abrir arquivo de projeto</button></div>' + (t.length ? t.map(x => `<div class="proj"><span><b>${esc(x.nome)}</b><br><small>v${x.versao} · ${esc(x.status)}</small></span><button data-abrir="${x.id}">Abrir</button><button data-arq="${x.id}">Arquivo</button><button data-dup="${x.id}">Copiar</button><button data-del="${x.id}">Apagar</button></div>`).join('') : '<p>Nenhum projeto salvo ainda.</p>'));
 };
 $('#dlgBody').addEventListener('click', e => {
   const mb = e.target.closest('[data-mod]'); if (mb) { $('#dlg').close(); iniciar(MODELOS.criar(mb.dataset.mod)); toast('Modelo aberto. Agora ajuste as medidas.'); return; }
   const d = e.target.dataset, t = todos();
   if (d.act === 'link') return copiarLink();
+  if (d.act === 'cpEnv') return enviarCopia();
+  if (d.act === 'cpRec') return pedirCopia();
+  if (d.act === 'cpDepois') { const sx = sinc(); sx.adiar = Date.now() + 864e5; sincSalvar(sx); $('#dlg').close(); toast('Combinado. Lembro de novo amanhã.'); return; }
   if (d.act === 'exp') return exportar();
   if (d.act === 'imp') return importar();
   if (d.abrir) { p = t[d.abrir]; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
   if (d.arq) { exportar(t[d.arq]); toast('Arquivo salvo em Downloads: ' + t[d.arq].nome); return; }
   if (d.dup) { const x = JSON.parse(JSON.stringify(t[d.dup])); x.id = novoId(); x.nome += ' (cópia)'; x.status = 'rascunho'; x.versao = 1; x.historico = []; p = x; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
-  if (d.del) { if (e.target.textContent !== 'Confirmar') { e.target.textContent = 'Confirmar'; return; } delete t[d.del]; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { } $('#bProjetos').click(); }
+  if (d.del) { if (e.target.textContent !== 'Confirmar') { e.target.textContent = 'Confirmar'; return; } delete t[d.del]; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { } { const sx = sinc(); sx.apagados = sx.apagados || {}; sx.apagados[d.del] = Date.now(); sincSalvar(sx); } $('#bProjetos').click(); }
 });
 function profSalvo() { try { return JSON.parse(localStorage.getItem('csm_prof_v1')) || null; } catch (e) { return null; } }
 function iniciar(x) { x.id = novoId(); x.historico = []; const pr = profSalvo(); if (pr) x.prof = pr; p = x; pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); window.scrollTo(0, 0); }
@@ -545,6 +605,80 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-nv]'
 $('#bNovo').onclick = () => { salvar(); escolherModelo(false); };
 $('#bDesfazer').onclick = $('#bDesfazer2').onclick = desfazer;
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); desfazer(); } });
+
+// ---------- celular e computador iguais: cópia semanal de tudo (sem servidor) ----------
+// A cópia leva todos os projetos, as lojas e os dados do profissional. Ao receber, nada se perde:
+// projeto novo entra; o mais novo vence; se os dois aparelhos mexeram no mesmo projeto desde a última cópia, ficam as duas versões.
+const SKEY = 'csm_sinc_v1', SEMANA = 7 * 864e5;
+function sinc() { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } }
+function sincSalvar(x) { try { localStorage.setItem(SKEY, JSON.stringify(x)); } catch (e) { } }
+const ehCel = () => /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+const aparelho = () => sinc().aparelho || (ehCel() ? 'Celular' : 'Computador');
+const outro = () => aparelho() === 'Celular' ? 'computador' : 'celular';
+const diasDesde = ts => ts ? Math.floor((Date.now() - ts) / 864e5) : null;
+const quando = ts => { const d = diasDesde(ts); return d === null ? 'nunca' : d === 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
+function htmlSinc() {
+  const sx = sinc(), prin = sx.principal !== false;
+  return `<div class="al ok" style="margin:8px 0"><b>Celular e computador com os mesmos projetos</b><br>
+    <span class="hint">Uma vez por semana: no aparelho que você mais usa, toque em <b>Enviar cópia de tudo</b> e mande o arquivo para você mesmo (WhatsApp ou e-mail). No outro aparelho, abra Meus projetos e toque em <b>Receber cópia</b>. Nada se perde: o app junta os dois e, se você mexeu no mesmo projeto nos dois aparelhos, guarda as duas versões.</span>
+    <div class="row2" style="margin-top:6px"><div><label>Este aparelho é</label><select data-sinc="aparelho">${['Celular', 'Computador'].map(v => `<option ${aparelho() === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div><label>Onde você mais trabalha</label><select data-sinc="principal"><option value="1" ${prin ? 'selected' : ''}>Neste aparelho</option><option value="0" ${prin ? '' : 'selected'}>No ${outro()}</option></select></div></div>
+    <p class="hint" style="margin:6px 0">Última cópia enviada daqui: ${quando(sx.ultimaEnvio)}. Última recebida: ${quando(sx.ultimaReceb)}.</p>
+    <div class="acts"><button data-act="cpEnv">Enviar cópia de tudo</button><button data-act="cpRec">Receber cópia</button></div></div>`;
+}
+document.addEventListener('change', e => { const i = e.target.closest('select[data-sinc]'); if (!i) return; const sx = sinc(); if (i.dataset.sinc === 'aparelho') sx.aparelho = i.value; else sx.principal = i.value === '1'; sincSalvar(sx); $('#bProjetos').click(); });
+function lojasLocais() { try { return JSON.parse(localStorage.getItem(LKEY)) || []; } catch (e) { return []; } }
+function copiaTudo() {
+  salvar(); const sx = sinc();
+  return { app: 'construa-seu-movel', tipo: 'copia', ver: 1, de: aparelho(), em: Date.now(), projetos: todos(), lojas: lojasLocais(), prof: profSalvo(), apagados: sx.apagados || {} };
+}
+async function enviarCopia() {
+  const c = copiaTudo(), n = Object.keys(c.projetos).length, d = new Date(), dt = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // .txt: é o tipo de arquivo que o celular aceita mandar pelo WhatsApp
+  const nome = `copia-construa-seu-movel-${arq(c.de)}-${dt}.txt`, f = new File([JSON.stringify(c)], nome, { type: 'text/plain' });
+  const marca = () => { const sx = sinc(); sx.ultimaEnvio = Date.now(); sx.base = Date.now(); sincSalvar(sx); };
+  const txt = `Cópia de ${n} projeto${n === 1 ? '' : 's'} do Construa seu Móvel (${c.de}, ${d.toLocaleDateString('pt-BR')}). Abra no ${outro()}: Meus projetos > Receber cópia.`;
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f], title: 'Cópia do Construa seu Móvel', text: txt }); marca(); $('#dlg').close(); toast('Cópia enviada. Agora abra no ' + outro() + ': Meus projetos > Receber cópia.'); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nome; a.click(); marca(); $('#dlg').close();
+  dialogo(`<h3 style="margin-top:0">Cópia salva</h3><p>O arquivo <b>${esc(nome)}</b> foi para a pasta Downloads, com ${n} projeto${n === 1 ? '' : 's'}.</p><ol><li>Mande o arquivo para você mesmo: WhatsApp (conversa com você mesmo) ou e-mail.</li><li>No ${outro()}, baixe o arquivo.</li><li>Abra o app no ${outro()} e toque em Meus projetos > <b>Receber cópia</b>.</li></ol>`);
+}
+function pedirCopia() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.txt,.json,text/plain,application/json'; i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { let c; try { c = JSON.parse(t); } catch (e) { } if (!c || c.tipo !== 'copia' || !c.projetos) { toast('Esse arquivo não é uma cópia do app. Use o arquivo "copia-construa-seu-movel".'); return; } receberCopia(c); }); }; i.click(); }
+function receberCopia(c) {
+  salvar();
+  const sx = sinc(), base = sx.base || 0, t = todos(), r0 = { novos: 0, atual: 0, iguais: 0, aqui: 0, duas: 0, apag: 0 };
+  const sem = x => JSON.stringify(Object.assign({}, x, { atualizado: 0 }));
+  Object.values(c.projetos || {}).forEach(x => {
+    const y = t[x.id], apg = (sx.apagados || {})[x.id];
+    if (!y) { if (apg && apg > (x.atualizado || 0)) return; t[x.id] = x; r0.novos++; return; }
+    if (sem(x) === sem(y)) { r0.iguais++; return; }
+    const xa = x.atualizado || 0, ya = y.atualizado || 0;
+    if (xa > base && ya > base) {   // mexeu nos dois aparelhos: fica o mais novo e a outra versão vira cópia
+      const novo = xa >= ya ? x : y, velho = novo === x ? y : x, deOnde = velho === x ? (c.de || 'outro aparelho') : aparelho();
+      t[novo.id] = novo; const cp = JSON.parse(JSON.stringify(velho)); cp.id = novoId(); cp.nome = `${velho.nome} (versão do ${deOnde.toLowerCase()})`; cp.atualizado = Date.now(); t[cp.id] = cp; r0.duas++; return;
+    }
+    if (xa > ya) { t[x.id] = x; r0.atual++; } else r0.aqui++;
+  });
+  Object.keys(c.apagados || {}).forEach(id => { const y = t[id]; if (y && (y.atualizado || 0) < c.apagados[id] && !(c.projetos || {})[id]) { delete t[id]; r0.apag++; } });
+  try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (e) { toast('Não coube no aparelho. Apague projetos antigos e tente de novo.'); return; }
+  // lojas: junta pelo id, a mais nova vence
+  const L = lojasLocais(); (c.lojas || []).forEach(l => { const k = L.findIndex(y => y.id === l.id); if (k < 0) L.push(l); else if ((l.atualizado || 0) > (L[k].atualizado || 0)) L[k] = l; }); lojasSalvar(L);
+  if (c.prof && c.prof.nome && !(profSalvo() || {}).nome) try { localStorage.setItem('csm_prof_v1', JSON.stringify(c.prof)); } catch (e) { }
+  sx.base = Date.now(); sx.ultimaReceb = Date.now(); sx.apagados = Object.assign({}, c.apagados || {}, sx.apagados || {}); sincSalvar(sx);
+  if (t[p.id]) { p = t[p.id]; pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); }
+  const li = [[r0.novos, 'projeto novo', 'projetos novos'], [r0.atual, 'atualizado com a versão mais nova', 'atualizados com a versão mais nova'], [r0.iguais, 'já estava igual', 'já estavam iguais'], [r0.aqui, 'ficou com a versão daqui, que é mais nova', 'ficaram com a versão daqui, que é mais nova'], [r0.duas, 'foi mexido nos dois aparelhos: ficaram as duas versões', 'foram mexidos nos dois aparelhos: ficaram as duas versões'], [r0.apag, 'apagado no outro aparelho', 'apagados no outro aparelho']].filter(x => x[0]).map(([q, a, b]) => `<li>${q} ${q === 1 ? a : b}</li>`).join('');
+  dialogo(`<h3 style="margin-top:0">Cópia recebida</h3><p>Do ${esc((c.de || 'outro aparelho').toLowerCase())}, feita em ${new Date(c.em).toLocaleDateString('pt-BR')}.</p><ul>${li || '<li>Nada mudou.</li>'}</ul>${r0.duas ? '<p class="hint">As versões a mais estão em Meus projetos, com "(versão do ...)" no nome. Abra as duas, fique com a certa e apague a outra.</p>' : ''}${sinc().principal === false ? '<p class="hint">Mexeu em algo aqui? Toque em Enviar cópia de tudo e mande para o aparelho principal.</p>' : ''}<div class="acts"><button data-act="cpEnv">Enviar cópia de tudo</button></div>`);
+}
+// lembrete semanal, só no aparelho principal e só para quem já tem projetos
+function lembrarCopia() {
+  if (CLIENTE || /^#[pv]/.test(location.hash)) return;
+  const sx = sinc(), n = Object.keys(todos()).length; if (sx.principal === false || n < 1) return;
+  if (!sx.inicio) { sx.inicio = Date.now(); sincSalvar(sx); return; }
+  const ult = Math.max(sx.ultimaEnvio || 0, sx.inicio); if (Date.now() - ult < SEMANA || (sx.adiar && Date.now() < sx.adiar)) return;
+  dialogo(`<h3 style="margin-top:0">Hora da cópia da semana</h3><p>${sx.ultimaEnvio ? `A última cópia foi ${quando(sx.ultimaEnvio)}.` : 'Você ainda não fez nenhuma cópia.'} Envie uma cópia de tudo para o ${outro()}: assim os dois ficam com os mesmos projetos e nada se perde se este aparelho quebrar.</p><div class="acts"><button data-act="cpEnv">Enviar cópia de tudo</button><button data-act="cpDepois">Depois</button></div>`);
+}
 
 // ---------- link e arquivo do projeto ----------
 const b64 = { de: s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))), para: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
@@ -627,5 +761,6 @@ let primeira = false;
 try { primeira = !localStorage.getItem(KEY); } catch (e) { }
 p = carregar(); preencher(); atualizar(false);
 if (!lerHash() && primeira) escolherModelo(true);
+else setTimeout(lembrarCopia, 1500);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 }

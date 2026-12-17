@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-17p', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-17q', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -159,6 +159,7 @@ function pedido(r) {
   c.h2('Pedido de orçamento completo: versão do construtor');
   c.box('Este documento é a sua referência.', `Ele tem as duas medidas (final e de corte), os avisos e o que fazer em caso de divergência. Para a loja, envie o "Pedido para a loja", que é curto e só tem o necessário para cortar e orçar. Os dois têm o mesmo código: ${codigo(p)}. Nunca misture documentos com códigos diferentes. Se a loja pedir as medidas de corte, envie a tabela de peças deste documento.`, [234, 241, 251], [21, 101, 192]);
   c.p(`Móvel pronto: ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura${o.rodizio.usa ? ' (com rodízio de ' + n(o.rodizio.h / 10) + ' cm)' : r.rp ? ' (com rodapé de ' + n(r.hRod / 10) + ' cm)' : ''} × ${n(p.P / 10)} cm de profundidade. MDF ${o.cor.toLowerCase()}.`);
+  if (lojasLinha(p)) c.p(lojasLinha(p) + (ferrOutra(p) ? ' Leve o pedido de ferragens para a loja ' + ferrOutra(p) + ' e confira se as marcas são as mesmas da ficha (corrediça, perfil, rodízio).' : ''), { fs: 9 });
   // ATENÇÃO
   c.h2('ATENÇÃO NA HORA DA COMPRA', RED);
   c.p('Estas peças compradas definem medidas do móvel. Confira cada uma antes de cortar.', { fs: 8.5 });
@@ -168,7 +169,7 @@ function pedido(r) {
   c.box('Se alguma medida for diferente, siga nesta ordem:', TEXTOS.DIVERGENCIA.map((t, i) => (i + 1) + '. ' + t).join(' '), [253, 241, 240], RED);
   c.h2('Desenho do móvel (medidas em mm)'); figAberta(c, r, 80);
   c.box('Como ler as medidas.', 'Todas em milímetros, sempre lado maior × lado menor. Medida final = peça pronta, já com a fita. Medida de corte = medida de serrar, com a fita de ' + n(o.fita) + ' mm já descontada (' + n(o.fita) + ' mm por borda fitada). Use UMA das duas colunas, para não descontar a fita duas vezes. Na coluna Fita: + = um lado maior fitado, - = um lado menor fitado (ex.: ++ -- = 4 bordas).', [255, 243, 205], [224, 168, 0]);
-  c.h2('1. Peças'); tabelaPecas(c, r);
+  c.h2('1. Peças'); tabelaPecas(c, r); gabNota(c, r);
   const chs = r.chapas.map(e => { const k = e.chapas.length; const meia = k === 1 && e.chapas[0].meia; return `MDF ${e.esp} mm: ${meia ? 'meia chapa' : k + ' chapa' + (k > 1 ? 's' : '')} (estimativa, chapa de ${MOVEL.mmChapa(r.chapas.ch || MOVEL.CHAPA)})`; });
   c.p('Resumo de material: ' + chs.join('; ') + '. A loja faz o plano de corte no programa dela. O desenho de cada chapa está no fim deste item 2.' + (r.chapas.veio ? ' Veio da madeira respeitado: as peças não giram e o veio fica no sentido do lado maior de cada peça.' : ''));
   c.h2('2. Fita de borda');
@@ -196,7 +197,7 @@ function pedido(r) {
 function ONDE(r, x) {
   r = x._r || r; const o = r.p.opt;
   return ({ lat: 'Lados do móvel', tampo: 'Em cima, sobre as laterais', base: 'Embaixo, entre as laterais', fundo: r.emb ? 'Atrás, entre laterais, tampo e base' : 'Atrás, por fora da caixa',
-    prat: 'Entre os andares', gfi: 'Frente da gaveta interna, atrás da porta', tira: 'Na frente, entre o módulo de cima e o teto', rodape: 'Embaixo da base, entre as laterais, recuada', rodapeT: 'Embaixo da base, atrás, entre as laterais', gil: 'Lados da caixa do gaveteiro interno (montada fora do móvel)', git: 'Em cima e embaixo da caixa do gaveteiro interno, entre as laterais dela', gtf: 'Tiras de cima e de baixo do gaveteiro interno, na frente', gtt: 'Tiras de cima e de baixo do gaveteiro interno, atrás', gpr: 'Apoiada em cima do gaveteiro interno, de lateral a lateral', gef: 'Em pé, entre a lateral do móvel e o gaveteiro, 10 cm para dentro (fecha o espaço da dobradiça)', get: 'Em pé, entre a lateral do móvel e o gaveteiro, atrás', gab: 'Ferramenta: gabarito para pôr as corrediças (não vai no móvel)', gabt: 'Ferramenta: taco colado na ponta do gabarito (não vai no móvel)', porta: 'Na frente do vão, com dobradiças', pint: 'Dentro do vão (prateleira solta ou fixa)', dcol: 'Em pé, entre as colunas (da base ao tampo)', div: 'Entre as gavetas', frente: o.frentes === 'embutidas' ? 'No vão da gaveta' : 'Na frente da gaveta, por fora', glat: 'Lados das gavetas',
+    prat: 'Entre os andares', gfi: 'Frente da gaveta interna, atrás da porta', tira: 'Na frente, entre o módulo de cima e o teto', rodape: 'Embaixo da base, entre as laterais, recuada', rodapeT: 'Embaixo da base, atrás, entre as laterais', gil: 'Lados da caixa do gaveteiro interno (montada fora do móvel)', git: 'Em cima e embaixo da caixa do gaveteiro interno, entre as laterais dela', gtf: 'Tiras de cima e de baixo do gaveteiro interno, na frente', gtt: 'Tiras de cima e de baixo do gaveteiro interno, atrás', gpr: 'Apoiada em cima do gaveteiro interno, de lateral a lateral', gef: 'Em pé, entre a lateral do móvel e o gaveteiro, 10 cm para dentro (fecha o espaço da dobradiça)', get: 'Em pé, entre a lateral do móvel e o gaveteiro, atrás', gab: 'Ferramenta: gabarito para pôr as corrediças (não vai no móvel)', gabt: 'Ferramenta: taco colado na ponta do gabarito (não vai no móvel)', gabp: 'Ferramenta: gabarito para furar os pinos das prateleiras (não vai no móvel)', porta: 'Na frente do vão, com dobradiças', pint: 'Dentro do vão (prateleira solta ou fixa)', dcol: 'Em pé, entre as colunas (da base ao tampo)', div: 'Entre as gavetas', frente: o.frentes === 'embutidas' ? 'No vão da gaveta' : 'Na frente da gaveta, por fora', glat: 'Lados das gavetas',
     gfr: 'Frente e fundo da caixa da gaveta', gfun: 'Embaixo de cada gaveta', tamp: o.tamp.sobra ? `Por cima de tudo, sobra ${o.tamp.sobra} mm` : 'Por cima de tudo, justo' })[x.cod] || '';
 }
 function BORDAS(r, x) {
@@ -229,6 +230,9 @@ function USIN(r, x) {
   return '-';
 }
 
+// lojas do projeto: chapas e ferragens podem ser de lojas diferentes (cada uma com as marcas dela)
+function lojasLinha(p) { const L = p.lojas || {}, a = L.chapas && L.chapas.nome, b = L.ferragens && L.ferragens.nome; if (!a && !b) return ''; return a && b && a === b ? `Loja: ${a} (chapas, corte, fita e ferragens).` : `Loja das chapas, do corte e da fita: ${a || 'a definir'}. Loja das ferragens: ${b || 'a definir'}.`; }
+const ferrOutra = p => { const L = p.lojas || {}; return L.chapas && L.ferragens && L.chapas.id !== L.ferragens.id ? L.ferragens.nome : ''; };
 function loja(r) {
   const p = r.p, o = p.opt, doc = novo('Pedido para a loja: ' + p.nome), cod = codigo(p);
   capa(doc, r, 'Pedido para a loja', `Pedido de orçamento sem preços: a loja faz o plano de corte e o orçamento. ${descricao(r)}`);
@@ -236,6 +240,7 @@ function loja(r) {
   c.h2('Pedido para a loja: corte, fita e ferragens');
   c.tab(['Código do pedido', 'Versão', 'Data', 'Cliente', 'Contato para dúvidas'], [[cod, 'v' + p.versao, hoje(), (p.cli.nome || '-') + (p.cli.tel ? ' · ' + p.cli.tel : ''), (p.prof.nome || p.cli.nome || '-') + (p.prof.tel ? ' · ' + p.prof.tel : '')]], [36, 16, 22, 52, 56]);
   c.box('', `Orçar e cortar as peças abaixo em MDF ${o.cor.toLowerCase()}, com fita ${o.cor.toLowerCase()} ${o.fitaLarg} × ${n(o.fita)} mm. Este pedido tem o mesmo código do pedido completo do cliente (${cod}). Se receber outro pedido deste móvel com código diferente, confirme com o cliente qual vale.`, [234, 241, 251], [21, 101, 192]);
+  if (lojasLinha(p)) c.p(lojasLinha(p) + ' As medidas do projeto seguem as marcas dessas lojas.', { fs: 9 });
   c.h2('1. Peças');
   c.p(`Medidas da peça pronta, já com a fita (lado maior × lado menor, em mm). Desconte a fita no corte (${n(o.fita)} mm por borda fitada). Fita: + = um lado maior fitado, - = um lado menor fitado (ex.: ++ -- = 4 bordas).`, { fs: 8.5 });
   const usin = r.mods ? r.mods.some(m => m.forno && m.emb) : r.forno && r.emb;
@@ -250,7 +255,7 @@ function loja(r) {
   let sec = 3;
   (r.mods || [r]).forEach(rm => { if (rm.forno && rm.emb) { c.need(85); c.h2(`${sec++}. Usinagem: só na peça ${rm.idDe('fundo')} (vista pela face de trás)${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.fig(DESENHO.FIGS.fundo(rm), 70); c.p(`Recorte da grelha: ${o.grelha.L} × ${o.grelha.A} mm (confirmar pela grelha comprada), ${rm.nCol > 1 ? 'a ' + n(rm.usin.gx) + ' mm da borda esquerda (vista de trás)' : 'centralizado'}, a 40 mm da borda de cima. Furo de 80 mm: centro a ${n(rm.usin.px)} mm da borda esquerda (vista de trás) e a ${n(rm.forno.y0 - rm.t + 80)} mm de baixo.`); } });
   (r.mods || [r]).forEach(rm => { if (rm.nPor) { c.need(80); c.h2(`${sec++}. Usinagem: furos das dobradiças nas portas ${rm.idDe('porta')}${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.lista(txtPortas(rm)); c.fig(DESENHO.FIGS.porta(rm, 0), 60); c.p('Se a loja não fizer a furação, o cliente faz em casa com broca de 35 mm (ver manual).', { fs: 8.5 }); } });
-  c.h2(`${sec++}. Ferragens para orçar`);
+  c.h2(`${sec++}. ${ferrOutra(p) ? 'Ferragens (compradas em ' + ferrOutra(p) + ': só para referência, não orçar)' : 'Ferragens para orçar'}`);
   c.tab(['Item', 'Qtd', 'Especificação'], r.ferragens.map(f => [f.item, f.qtd + (f.un ? ' ' + f.un : ''), f.esp]), [70, 26, 86]);
   c.h2(`${sec++}. Observações`);
   const obs = [];
@@ -267,6 +272,12 @@ function descricao(r) {
   return `${p.nome}: caixa em MDF ${o.cor.toLowerCase()} de ${o.t} mm, ${cols.length > 1 ? cols.length + ' colunas (' + partes.join('; ') + ')' : partes[0]} (de baixo para cima)${o.tamp.usa ? ', com tamponamento de ' + o.tamp.esp + ' mm por cima' : ''}${o.rodizio.usa ? ', sobre rodízios' : ''}. Montagem com parafusos${r.emb ? ' e cadeirinhas' : ''}.`;
 }
 
+// aviso do bônus: os gabaritos (moldes) de montagem que o app coloca na lista de corte
+function gabNota(c, r) {
+  const g = r.pecas.filter(x => /^gab/.test(x.cod || ''));
+  if (!g.length) return;
+  c.box('Bônus do app: gabaritos de montagem inclusos', `O app Construa seu Móvel já colocou na lista de corte os gabaritos (moldes) em MDF para a montagem: ${g.map(x => x.id + ' ' + x.nome.replace(' (ferramenta)', '')).join(', ')}. Eles saem da sobra da chapa, sem custo a mais, e deixam ${[g.some(x => x.cod === 'gab') ? 'as corrediças na altura certa e iguais dos dois lados' : '', g.some(x => x.cod === 'gabp') ? 'os furos dos pinos das prateleiras na mesma altura' : ''].filter(Boolean).join(' e ')}, sem precisar medir. Não fazem parte do móvel: guarde para o próximo.`, [234, 246, 236], [30, 123, 60]);
+}
 function manual(r) {
   const p = r.p, o = p.opt, doc = novo('Manual de montagem: ' + p.nome);
   capa(doc, r, 'Manual de montagem', 'Passo a passo para montar em casa, escrito para quem nunca montou um móvel. ' + descricao(r));
@@ -298,6 +309,7 @@ function manual(r) {
   if (r.nGav && o.puxador.tipo === 'perfil') comp.push(`perfil puxador que sobe ${o.puxador.h} mm acima da chapa e encaixa em MDF 18 mm`);
   r.gav.forEach((g, i) => { if (i === 0) comp.push(`corrediça de ${g.cor} mm`); });
   if (r.forno) comp.push(`forno de ${n(r.forno.fL / 10)} × ${n(r.forno.fA / 10)} × ${n(r.forno.fP / 10)} cm`);
+  gabNota(c, r);
   if (comp.length) c.box('Confira também as peças compradas que definem medidas:', comp.join('; ') + '. Se alguma for diferente, pare: corrija no app pelo botão Editar antes de montar, porque as medidas das peças mudam.', [255, 243, 205], [224, 168, 0]);
   c.tab(['OK', 'Ferragem', 'Qtd'], r.ferragens.map(f => ['[  ]', f.item, f.qtd + (f.un ? ' ' + f.un : '')]), [12, 140, 30]);
   c.p('Ferramentas e materiais de apoio: parafusadeira com bateria carregada, brocas de 2,5, 3 e 8 mm, broca escareadora, ponteira Phillips, trena, esquadro, lápis, grampos, fita crepe, fita dupla face, calços de 2 mm, sobras de MDF para calço, cola branca, pano úmido, óculos de proteção' + (r.forno ? ', serra tico-tico e serra copo de 80 mm (com um adulto)' : '') + (r.nGav && o.puxador.tipo === 'perfil' ? ', arco de serra e lima' : '') + '.');
