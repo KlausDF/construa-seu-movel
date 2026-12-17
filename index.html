@@ -104,7 +104,9 @@ body.cliente #bTour{display:none}
 .sobras{margin:4px 0 10px;padding-left:0;list-style:none;font-size:14px;color:#1e5b33}.sobras li{margin:3px 0}.sobras .sl{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1e7b3c;color:#fff;font-weight:700;font-size:13px;margin-right:6px;vertical-align:middle}
 .v3d{width:100%;height:420px;border-radius:10px;overflow:hidden;background:#f7f8fa}.v3d canvas{display:block;width:100%;height:100%}
 .vbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin-bottom:6px}.vsep{width:1px;height:24px;background:var(--line);margin:0 4px}
-@media(max-width:900px){.v3d{height:36vh;margin-bottom:34px}}
+@media(max-width:900px){.v3d{height:56vh;margin-bottom:0}#draw.is3d{max-height:none;overflow:visible}.vbar .chip{padding:5px 10px;font-size:13px}.vbar{gap:4px}}
+.vbar .cheia{display:none}@media(max-width:900px){.vbar .cheia{display:inline-block}}
+body.cheio3d{overflow:hidden}body.cheio3d #draw{position:fixed!important;inset:0;z-index:60;margin:0;border-radius:0;max-height:none;overflow:hidden;padding:8px}body.cheio3d .v3d{height:calc(100vh - 70px);height:calc(100dvh - 70px)}body.cheio3d #draw .puxa,body.cheio3d #draw>.hint,body.cheio3d .abas{display:none!important}
 </style>
 </head>
 <body>
@@ -186,14 +188,14 @@ body.cliente #bTour{display:none}
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="calc.js?v=17s"></script>
-<script src="modelos.js?v=17s"></script>
-<script src="textos.js?v=17s"></script>
-<script src="desenho.js?v=17s"></script>
-<script src="desenho3d.js?v=17s"></script>
+<script src="calc.js?v=17t"></script>
+<script src="modelos.js?v=17t"></script>
+<script src="textos.js?v=17t"></script>
+<script src="desenho.js?v=17t"></script>
+<script src="desenho3d.js?v=17t"></script>
 <script>window.APP_LINK = "https://klausdf.github.io/construa-seu-movel/";</script>
-<script src="pdf.js?v=17s"></script>
-<script src="app.js?v=17s"></script>
-<script src="tour.js?v=17s"></script>
+<script src="pdf.js?v=17t"></script>
+<script src="app.js?v=17t"></script>
+<script src="tour.js?v=17t"></script>
 </body>
 </html>

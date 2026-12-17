@@ -256,6 +256,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-v3d]
   if (e.target.closest('[data-enq]')) DESENHO3D.enquadrar(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-vport]'); if (b) { portasAbertas = b.dataset.vport === '1'; render(); } });
 let drawMini = false; try { drawMini = localStorage.getItem('csm_drawmini') === '1'; } catch (e) { }
+// tela cheia do 3D (Klaus 17/12: no celular o 3D ficava pequeno e cortado)
+let cheia3d = false;
+document.addEventListener('click', e => { if (e.target.closest('[data-cheia]')) { cheia3d = !cheia3d; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && cheia3d) { cheia3d = false; render(); } });
 function puxaDesenho(mini) { drawMini = mini; $('#draw').classList.toggle('mini', mini); const b = $('#draw .puxa'); if (b) b.textContent = mini ? '▼ Puxe para ver o desenho' : '▲ Puxe para recolher o desenho'; try { localStorage.setItem('csm_drawmini', mini ? '1' : '0'); } catch (e) { } }
 (function () {
   let y0 = null, moveu = false;
@@ -273,9 +277,10 @@ function render() {
   const chips3 = `<button class="chip ${ver3d ? '' : 'on'}" data-v3d="0">Medidas 2D</button><button class="chip ${ver3d ? 'on' : ''}" data-v3d="1">3D</button>`;
   const chipsP = (temFrente || DESENHO.DES.abertas) ? `<button class="chip ${DESENHO.DES.abertas ? '' : 'on'}" data-vport="0">${ver3d ? 'Fechado' : 'Portas fechadas'}</button><button class="chip ${DESENHO.DES.abertas ? 'on' : ''}" data-vport="1">${ver3d ? 'Aberto' : 'Portas abertas (ver por dentro)'}</button>` : '';
   if (ver3d) {
-    $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}<button class="chip" data-enq="1">⛶ Enquadrar</button></div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div><p class="hint" style="margin:6px 4px 0">Arraste para girar · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
+    $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}<button class="chip" data-enq="1">⛶ Enquadrar</button><button class="chip cheia" data-cheia="1">${cheia3d ? '✕ Sair da tela cheia' : '⤢ Tela cheia'}</button></div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div><p class="hint" style="margin:6px 4px 0">Arraste para girar · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
     DESENHO3D.mostrar($('#v3d'), R, !!portasAbertas).catch(() => { $('#v3d').innerHTML = '<p class="hint" style="padding:30px;text-align:center">Não foi possível abrir o 3D neste aparelho. Use as medidas 2D.</p>'; });
   } else $('#draw').insertAdjacentHTML('afterbegin', `<div class="vbar">${chips3 + (chipsP ? '<span class="vsep"></span>' : '')}${chipsP}</div>`);
+  $('#draw').classList.toggle('is3d', !!ver3d); document.body.classList.toggle('cheio3d', !!(ver3d && cheia3d));
   $('#draw').insertAdjacentHTML('beforeend', '<div class="puxa" role="button" aria-label="Recolher ou abrir o desenho"></div>'); puxaDesenho(drawMini); if (CLIENTE) $('#draw').classList.remove('mini');
   let h = '';
   if (mudou.length) h += `<div class="al mud"><b>O que mudou</b><ul style="margin:4px 0 0;padding-left:20px">${mudou.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
