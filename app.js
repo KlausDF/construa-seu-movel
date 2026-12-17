@@ -137,8 +137,8 @@ function htmlAndares() {
       if (dica.length) corpo += `<p class="hint">= ${dica.join('; ')}.</p>`;
     }
     else corpo = `<div class="row"><div><label>Largura do forno</label><input data-a="${i}" data-k="fLcm" type="number" step="0.1" value="${a.fL / 10}"></div><div><label>Altura</label><input data-a="${i}" data-k="fAcm" type="number" step="0.1" value="${a.fA / 10}"></div><div><label>Fundo</label><input data-a="${i}" data-k="fPcm" type="number" step="0.1" value="${a.fP / 10}"></div></div>
-      <div class="row2"><div><label>Peso (kg)</label><input data-a="${i}" data-k="peso" type="number" value="${a.peso}"></div><div><label>Espaço livre em volta (cm)</label><input data-a="${i}" data-k="folgacm" type="number" step="0.5" value="${a.folga / 10}"></div></div>
-      <p class="hint">Forno de bancada: 10 cm livres nos lados, em cima e atrás. A altura do nicho é calculada.</p>`;
+      <div class="row"><div><label>Peso (kg)</label><input data-a="${i}" data-k="peso" type="number" value="${a.peso}"></div><div><label>Espaço nos lados e em cima (cm)</label><input data-a="${i}" data-k="folgacm" type="number" step="0.5" value="${a.folga / 10}"></div><div><label>Espaço atrás (cm)</label><input data-a="${i}" data-k="folgaTcm" type="number" step="0.5" min="0" value="${MOVEL.folgaTras(a) / 10}"></div></div>
+      <p class="hint">Forno de bancada: o normal é 10 cm livres nos lados, em cima e atrás (confira no manual do forno). A altura do nicho é calculada. Ao mudar o espaço atrás, a profundidade do móvel se ajusta sozinha (forno + espaço atrás + fundo${p.opt.tamp.usa ? ' + sobra do tampo' : ''}) e o app refaz as gavetas e as corrediças.</p>`;
     const hh = r && r.andares[i] ? ` · ${nf(r.andares[i].hh / 10)} cm` : '';
     return `<div class="andar"><div class="top"><b>${i + 1}º</b><select data-a="${i}" data-k="tipo" aria-label="Tipo do andar ${i + 1}">
       <option value="gavetas" ${a.tipo === 'gavetas' ? 'selected' : ''}>Gavetas</option><option value="portas" ${a.tipo === 'portas' ? 'selected' : ''}>Portas</option><option value="forno" ${a.tipo === 'forno' ? 'selected' : ''}>Nicho de forno</option><option value="vao" ${a.tipo === 'vao' ? 'selected' : ''}>Vão aberto</option></select>
@@ -381,6 +381,7 @@ $('#form').addEventListener('change', e => {
       else if (k === 'np' || k === 'pint' || k === 'gi' || k === 'grec') { a[k] = +i.value; if (k === 'np' && a.np !== 1) delete a.lado; }
       else if (k === 'pfix' || k === 'cab' || k === 'gtira') a[k] = i.value === '1';
       else if (k === 'lado') a.lado = i.value;
+      else if (k === 'folgaTcm') { if (v >= 0) { a.folgaT = Math.round(v * 10); const P0 = p.P; p.P = MOVEL.profForno(p, a); if (p.P !== P0) setTimeout(() => { $('#P').value = p.P / 10; }, 0); if (p.P !== P0) setTimeout(() => toast(`Profundidade do móvel: ${nf(P0 / 10)} → ${nf(p.P / 10)} cm. Gavetas e corrediças refeitas.`), 50); } }
       else if (k.endsWith('cm') && v > 0) a[k.slice(0, -2)] = Math.round(v * 10);
     });
     return;
@@ -432,7 +433,7 @@ $('#alertas').addEventListener('click', e => {
     rep: () => e.target.dataset.colrep ? (p.colL[p.colL.length - 1] = 0) : p.andares.forEach(x => { if (x.larg && x.larg.length) x.larg[x.larg.length - 1] = 0; if (x.alt && x.alt.length) x.alt[x.alt.length - 1] = 0; if (x.larg) x.larg.length = Math.min(x.larg.length, 8); }),
     soma: () => { const c = +(e.target.dataset.col || 0), l = p.andares.filter(a => (a.col || 0) === c); l[0].h = 0; if (l[0].tipo === 'forno') { const g = l.find(a => a.tipo !== 'forno'); if (g) g.h = 0; } },
     fornoL: () => { if (r.nCol > 1) { p.colL = p.colL.map(() => 0); p.colL[f.col] = f.fL + 2 * f.folga; const outras = r.colunas.filter(k => k.c !== f.col).length; const falta = f.fL + 2 * f.folga + outras * 250 + (r.nCol - 1) * o.t - r.Wi; if (falta > 0) p.L += Math.ceil(falta / 10) * 10; } else p.L = f.fL + 2 * f.folga + 2 * o.t + 2 * (o.tamp.usa ? o.tamp.sobra : 0); },
-    fornoP: () => p.P = f.fP + f.folga + o.fundo.esp + (o.tamp.usa ? o.tamp.sobra : 0),
+    fornoP: () => p.P = MOVEL.profForno(p, f),
     rod: () => o.rodizio.cap = 60,
     fundoAereo: () => o.fundo = { tipo: 'embutido', esp: 15 },
     rodapeBaixo: () => o.rodape.h = (o.rodCasa.h || 0) + 10,

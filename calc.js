@@ -375,8 +375,10 @@ function calcular(p) {
   }
   if (forno) {
     if (forno.fL + 2 * forno.folga > forno.w + 0.5) al.push({ tipo: 'erro', id: 'fornoL', txt: `O forno precisa de ${forno.fL + 2 * forno.folga} mm de largura livre (forno + ${forno.folga} mm de cada lado), mas o nicho tem ${forno.w} mm.`, fix: nCol > 1 ? 'Alargar a coluna do forno' : 'Aumentar a largura do móvel' });
-    if (forno.fP + forno.folga > Din + 0.5) al.push({ tipo: 'erro', id: 'fornoP', txt: `O forno precisa de ${forno.fP + forno.folga} mm de fundo (forno + ${forno.folga} mm atrás), mas o nicho tem ${Din} mm.`, fix: 'Aumentar a profundidade do móvel' });
-    av.push('Forno de bancada: deixe 10 cm livres nos lados, em cima e atrás. O forno apoia direto no MDF.');
+    const fT = folgaTras(forno);
+    if (forno.fP + fT > Din + 0.5) al.push({ tipo: 'erro', id: 'fornoP', txt: `O forno precisa de ${forno.fP + fT} mm de fundo (forno + ${fT} mm atrás), mas o nicho tem ${Din} mm.`, fix: 'Aumentar a profundidade do móvel' });
+    if (fT < 50) av.push(`Só ${r1(fT / 10)} cm livres atrás do forno: confira no manual do forno. A maioria pede pelo menos 5 cm atrás para o ar quente sair pela grelha.`);
+    av.push(`Forno de bancada: ${r1(forno.folga / 10)} cm livres nos lados e em cima e ${r1(fT / 10)} cm atrás. O forno apoia direto no MDF.`);
   }
   if (o.travessas && o.tamp.usa) av.push('Tampo em travessas com tamponamento por cima: o tamponamento fica apoiado só nas travessas. Para pia, desligue o tamponamento.');
   if (o.parede) av.push('Armário de parede: prenda em parede de tijolo ou concreto, com os suportes e buchas da lista. Em drywall, use bucha própria e reforço.');
@@ -418,6 +420,10 @@ function usoSobra(w, h) {
   if (g >= 200 && m >= 60) return 'gabaritos de montagem, calços e tacos de apoio';
   return 'calços';
 }
+// espaço livre atrás do forno: escolhido à parte (a.folgaT) ou igual ao dos lados e de cima
+const folgaTras = a => a.folgaT != null ? a.folgaT : a.folga;
+// profundidade do móvel que o forno pede (por fora): forno + espaço atrás + fundo + sobra do tamponamento na frente
+const profForno = (p, a) => a.fP + folgaTras(a) + p.opt.fundo.esp + (p.opt.tamp && p.opt.tamp.usa ? p.opt.tamp.sobra : 0);
 const veioDe = o => o.veio != null ? !!o.veio : o.cor === 'Amadeirado';
 function planoCorte(lista, veio, CH, meiaOk) {
   CH = CH || CHAPA; const out = [];
@@ -766,6 +772,6 @@ function verificar(R) {
   }));
   return { total: res.length, falhas: res.filter(x => !x.ok), itens: res };
 }
-const API = { usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
+const API = { folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);

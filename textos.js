@@ -417,9 +417,9 @@ function passos(r) {
     se: 'Se a parede for de gesso (drywall), pare: use bucha própria para drywall e prenda nos montantes de metal. Se um furo cair num tijolo oco que esfarela, mude o furo 3 cm para o lado.',
     conf: 'O armário está no nível, firme, e não mexe quando você puxa a porta.' }); }
   if (r.forno) P.push({ t: 'Forno', tp: '10 min · 2 pessoas', usa: 'O forno.',
-    sub: ['Passe o fio do forno pelo furo do plugue, por trás.', 'Apoie o forno direto no MDF, no meio do nicho.', `Confira ${r.forno.folga / 10} cm livres nos lados, em cima e atrás.`],
+    sub: ['Passe o fio do forno pelo furo do plugue, por trás.', 'Apoie o forno direto no MDF, no meio do nicho.', `Confira ${r.forno.folga / 10} cm livres nos lados e em cima, e ${MOVEL.folgaTras(r.forno) / 10} cm atrás.`],
     at: 'Não encoste nada atrás nem em cima do forno: o ar quente sai pela grelha.',
-    se: `Se o forno não couber com ${r.forno.folga / 10} cm livres em volta, não use o móvel com o forno ligado. Meça o forno de novo e corrija no app pelo Editar.`,
+    se: `Se o forno não couber com ${r.forno.folga / 10} cm livres nos lados e em cima e ${MOVEL.folgaTras(r.forno) / 10} cm atrás, não use o móvel com o forno ligado. Meça o forno de novo e corrija no app pelo Editar.`,
     conf: 'O forno está no meio, com o espaço livre em volta, e a grelha não está tampada.' });
   return P;
 }
@@ -429,7 +429,7 @@ function conferenciaFinal(r) {
   if (r.nGav) c.push('As gavetas abrem e fecham sem raspar' + (r.p.opt.corredica.amort ? ' e fecham sozinhas no fim.' : '.'));
   if (r.nGav && r.p.opt.frentes === 'embutidas') c.push('As frentes estão rente às laterais, com 2 mm de folga igual em volta.');
   if (r.nPor) c.push('As portas abrem e fecham sem raspar, com a folga igual em volta.');
-  if (r.forno) c.push(`O forno tem ${r.forno.folga / 10} cm livres nos lados, em cima e atrás, e a grelha não está tampada.`);
+  if (r.forno) c.push(`O forno tem ${r.forno.folga / 10} cm livres nos lados e em cima, ${MOVEL.folgaTras(r.forno) / 10} cm atrás, e a grelha não está tampada.`);
   if (r.p.opt.tamp.usa) c.push(`O tamponamento está firme, sem parafuso aparente, sobrando ${r.p.opt.tamp.sobra} mm dos lados e da frente.`);
   if (r.p.opt.rodizio.usa) c.push('Os rodízios com freio travam o móvel.');
   return c;
