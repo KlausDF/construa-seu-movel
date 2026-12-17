@@ -14,7 +14,7 @@ const multi = () => MOVEL.ehMulti(p);
 function guardarMod() { if (!p.modulos) return; const m = p.modulos[p.mi || 0]; CAMPOS.forEach(k => { if (p[k] === undefined) delete m[k]; else m[k] = JSON.parse(JSON.stringify(p[k])); }); }
 function carregarMod(k) { const m = p.modulos[k]; p.mi = k; CAMPOS.forEach(c => { if (m[c] === undefined) delete p[c]; else p[c] = JSON.parse(JSON.stringify(m[c])); }); }
 let CLIENTE = false;
-function salvar() { if (CLIENTE) return; guardarMod(); try { const t = todos(); p.atualizado = Date.now(); t[p.id] = p; localStorage.setItem(KEY, JSON.stringify(t)); localStorage.setItem(KEY_AT, p.id); } catch (e) { } }
+function salvar() { if (CLIENTE) return; guardarMod(); try { const t = todos(), ant = t[p.id], sem = x => JSON.stringify(Object.assign({}, x, { atualizado: 0 })); if (!ant || sem(ant) !== sem(p)) p.atualizado = Date.now(); else p.atualizado = ant.atualizado; t[p.id] = p; localStorage.setItem(KEY, JSON.stringify(t)); localStorage.setItem(KEY_AT, p.id); } catch (e) { } }
 function novoId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function carregar() {
   const t = todos(); let id = null; try { id = localStorage.getItem(KEY_AT); } catch (e) { }
@@ -167,7 +167,7 @@ const LKEY = 'csm_lojas_v1';
 function lojas() { let l = []; try { l = JSON.parse(localStorage.getItem(LKEY)) || []; } catch (e) { } ['chapas', 'ferragens'].forEach(k => { const x = p.lojas && p.lojas[k]; if (x && x.id && !l.some(y => y.id === x.id)) l.push(x); }); return l; }
 function lojasSalvar(l) { try { localStorage.setItem(LKEY, JSON.stringify(l.filter(x => !x.soProjeto))); } catch (e) { } }
 function optsTodos() { return [p.opt].concat((p.modulos || []).map(m => m.opt).filter(Boolean)); }
-function lojaFoto(nome, id) { const o = p.opt, c = MOVEL.chapaDe(p); return { id: id || 'l' + Date.now().toString(36), nome, chapa: { L: c.L, C: c.C }, fita: o.fita, fitaLarg: o.fitaLarg, corredica: JSON.parse(JSON.stringify(o.corredica)), rodizio: { h: o.rodizio.h, roda: o.rodizio.roda, cap: o.rodizio.cap }, puxadorH: o.puxador.h }; }
+function lojaFoto(nome, id) { const o = p.opt, c = MOVEL.chapaDe(p); return { id: id || 'l' + Date.now().toString(36), nome, chapa: { L: c.L, C: c.C }, fita: o.fita, fitaLarg: o.fitaLarg, corredica: JSON.parse(JSON.stringify(o.corredica)), rodizio: { h: o.rodizio.h, roda: o.rodizio.roda, cap: o.rodizio.cap }, puxadorH: o.puxador.h, atualizado: Date.now() }; }
 function lojaResumo(l) { const cf = MOVEL.corrDe({ corredica: l.corredica }); return `chapa ${l.chapa.L} × ${l.chapa.C}, fita ${l.fitaLarg} × ${nf(l.fita)} mm, ${cf.marca || cf.nome}, rodízio ${nf(l.rodizio.h / 10)} cm, perfil ${l.puxadorH} mm`; }
 function lojaAplicar(k, l) {
   p.lojas = p.lojas || {};
@@ -555,18 +555,21 @@ function dialogo(html) { $('#dlgBody').innerHTML = html; $('#dlg').showModal(); 
 $('#dlgFechar').onclick = () => $('#dlg').close();
 $('#bProjetos').onclick = () => {
   const t = Object.values(todos()).sort((a, b) => (b.atualizado || 0) - (a.atualizado || 0));
-  dialogo('<h3 style="margin-top:0">Meus projetos</h3><p class="hint">Ficam salvos neste navegador, neste aparelho. Para levar a outro aparelho ou mandar a alguém, use o link ou o arquivo.</p><div class="acts"><button data-act="link">Copiar link do projeto aberto</button><button data-act="exp">Salvar arquivo do projeto aberto</button><button data-act="imp">Abrir arquivo de projeto</button></div>' + (t.length ? t.map(x => `<div class="proj"><span><b>${esc(x.nome)}</b><br><small>v${x.versao} · ${esc(x.status)}</small></span><button data-abrir="${x.id}">Abrir</button><button data-arq="${x.id}">Arquivo</button><button data-dup="${x.id}">Copiar</button><button data-del="${x.id}">Apagar</button></div>`).join('') : '<p>Nenhum projeto salvo ainda.</p>'));
+  dialogo('<h3 style="margin-top:0">Meus projetos</h3><p class="hint">Ficam salvos neste navegador, neste aparelho. Para levar a outro aparelho ou mandar a alguém, use o link ou o arquivo.</p>' + htmlSinc() + '<h4 class="cat">Um projeto</h4><div class="acts"><button data-act="link">Copiar link do projeto aberto</button><button data-act="exp">Salvar arquivo do projeto aberto</button><button data-act="imp">Abrir arquivo de projeto</button></div>' + (t.length ? t.map(x => `<div class="proj"><span><b>${esc(x.nome)}</b><br><small>v${x.versao} · ${esc(x.status)}</small></span><button data-abrir="${x.id}">Abrir</button><button data-arq="${x.id}">Arquivo</button><button data-dup="${x.id}">Copiar</button><button data-del="${x.id}">Apagar</button></div>`).join('') : '<p>Nenhum projeto salvo ainda.</p>'));
 };
 $('#dlgBody').addEventListener('click', e => {
   const mb = e.target.closest('[data-mod]'); if (mb) { $('#dlg').close(); iniciar(MODELOS.criar(mb.dataset.mod)); toast('Modelo aberto. Agora ajuste as medidas.'); return; }
   const d = e.target.dataset, t = todos();
   if (d.act === 'link') return copiarLink();
+  if (d.act === 'cpEnv') return enviarCopia();
+  if (d.act === 'cpRec') return pedirCopia();
+  if (d.act === 'cpDepois') { const sx = sinc(); sx.adiar = Date.now() + 864e5; sincSalvar(sx); $('#dlg').close(); toast('Combinado. Lembro de novo amanhã.'); return; }
   if (d.act === 'exp') return exportar();
   if (d.act === 'imp') return importar();
   if (d.abrir) { p = t[d.abrir]; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
   if (d.arq) { exportar(t[d.arq]); toast('Arquivo salvo em Downloads: ' + t[d.arq].nome); return; }
   if (d.dup) { const x = JSON.parse(JSON.stringify(t[d.dup])); x.id = novoId(); x.nome += ' (cópia)'; x.status = 'rascunho'; x.versao = 1; x.historico = []; p = x; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
-  if (d.del) { if (e.target.textContent !== 'Confirmar') { e.target.textContent = 'Confirmar'; return; } delete t[d.del]; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { } $('#bProjetos').click(); }
+  if (d.del) { if (e.target.textContent !== 'Confirmar') { e.target.textContent = 'Confirmar'; return; } delete t[d.del]; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { } { const sx = sinc(); sx.apagados = sx.apagados || {}; sx.apagados[d.del] = Date.now(); sincSalvar(sx); } $('#bProjetos').click(); }
 });
 function profSalvo() { try { return JSON.parse(localStorage.getItem('csm_prof_v1')) || null; } catch (e) { return null; } }
 function iniciar(x) { x.id = novoId(); x.historico = []; const pr = profSalvo(); if (pr) x.prof = pr; p = x; pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); window.scrollTo(0, 0); }
@@ -586,6 +589,80 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-nv]'
 $('#bNovo').onclick = () => { salvar(); escolherModelo(false); };
 $('#bDesfazer').onclick = $('#bDesfazer2').onclick = desfazer;
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); desfazer(); } });
+
+// ---------- celular e computador iguais: cópia semanal de tudo (sem servidor) ----------
+// A cópia leva todos os projetos, as lojas e os dados do profissional. Ao receber, nada se perde:
+// projeto novo entra; o mais novo vence; se os dois aparelhos mexeram no mesmo projeto desde a última cópia, ficam as duas versões.
+const SKEY = 'csm_sinc_v1', SEMANA = 7 * 864e5;
+function sinc() { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } }
+function sincSalvar(x) { try { localStorage.setItem(SKEY, JSON.stringify(x)); } catch (e) { } }
+const ehCel = () => /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+const aparelho = () => sinc().aparelho || (ehCel() ? 'Celular' : 'Computador');
+const outro = () => aparelho() === 'Celular' ? 'computador' : 'celular';
+const diasDesde = ts => ts ? Math.floor((Date.now() - ts) / 864e5) : null;
+const quando = ts => { const d = diasDesde(ts); return d === null ? 'nunca' : d === 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`; };
+function htmlSinc() {
+  const sx = sinc(), prin = sx.principal !== false;
+  return `<div class="al ok" style="margin:8px 0"><b>Celular e computador com os mesmos projetos</b><br>
+    <span class="hint">Uma vez por semana: no aparelho que você mais usa, toque em <b>Enviar cópia de tudo</b> e mande o arquivo para você mesmo (WhatsApp ou e-mail). No outro aparelho, abra Meus projetos e toque em <b>Receber cópia</b>. Nada se perde: o app junta os dois e, se você mexeu no mesmo projeto nos dois aparelhos, guarda as duas versões.</span>
+    <div class="row2" style="margin-top:6px"><div><label>Este aparelho é</label><select data-sinc="aparelho">${['Celular', 'Computador'].map(v => `<option ${aparelho() === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div><label>Onde você mais trabalha</label><select data-sinc="principal"><option value="1" ${prin ? 'selected' : ''}>Neste aparelho</option><option value="0" ${prin ? '' : 'selected'}>No ${outro()}</option></select></div></div>
+    <p class="hint" style="margin:6px 0">Última cópia enviada daqui: ${quando(sx.ultimaEnvio)}. Última recebida: ${quando(sx.ultimaReceb)}.</p>
+    <div class="acts"><button data-act="cpEnv">Enviar cópia de tudo</button><button data-act="cpRec">Receber cópia</button></div></div>`;
+}
+document.addEventListener('change', e => { const i = e.target.closest('select[data-sinc]'); if (!i) return; const sx = sinc(); if (i.dataset.sinc === 'aparelho') sx.aparelho = i.value; else sx.principal = i.value === '1'; sincSalvar(sx); $('#bProjetos').click(); });
+function lojasLocais() { try { return JSON.parse(localStorage.getItem(LKEY)) || []; } catch (e) { return []; } }
+function copiaTudo() {
+  salvar(); const sx = sinc();
+  return { app: 'construa-seu-movel', tipo: 'copia', ver: 1, de: aparelho(), em: Date.now(), projetos: todos(), lojas: lojasLocais(), prof: profSalvo(), apagados: sx.apagados || {} };
+}
+async function enviarCopia() {
+  const c = copiaTudo(), n = Object.keys(c.projetos).length, d = new Date(), dt = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // .txt: é o tipo de arquivo que o celular aceita mandar pelo WhatsApp
+  const nome = `copia-construa-seu-movel-${arq(c.de)}-${dt}.txt`, f = new File([JSON.stringify(c)], nome, { type: 'text/plain' });
+  const marca = () => { const sx = sinc(); sx.ultimaEnvio = Date.now(); sx.base = Date.now(); sincSalvar(sx); };
+  const txt = `Cópia de ${n} projeto${n === 1 ? '' : 's'} do Construa seu Móvel (${c.de}, ${d.toLocaleDateString('pt-BR')}). Abra no ${outro()}: Meus projetos > Receber cópia.`;
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f], title: 'Cópia do Construa seu Móvel', text: txt }); marca(); $('#dlg').close(); toast('Cópia enviada. Agora abra no ' + outro() + ': Meus projetos > Receber cópia.'); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nome; a.click(); marca(); $('#dlg').close();
+  dialogo(`<h3 style="margin-top:0">Cópia salva</h3><p>O arquivo <b>${esc(nome)}</b> foi para a pasta Downloads, com ${n} projeto${n === 1 ? '' : 's'}.</p><ol><li>Mande o arquivo para você mesmo: WhatsApp (conversa com você mesmo) ou e-mail.</li><li>No ${outro()}, baixe o arquivo.</li><li>Abra o app no ${outro()} e toque em Meus projetos > <b>Receber cópia</b>.</li></ol>`);
+}
+function pedirCopia() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.txt,.json,text/plain,application/json'; i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { let c; try { c = JSON.parse(t); } catch (e) { } if (!c || c.tipo !== 'copia' || !c.projetos) { toast('Esse arquivo não é uma cópia do app. Use o arquivo "copia-construa-seu-movel".'); return; } receberCopia(c); }); }; i.click(); }
+function receberCopia(c) {
+  salvar();
+  const sx = sinc(), base = sx.base || 0, t = todos(), r0 = { novos: 0, atual: 0, iguais: 0, aqui: 0, duas: 0, apag: 0 };
+  const sem = x => JSON.stringify(Object.assign({}, x, { atualizado: 0 }));
+  Object.values(c.projetos || {}).forEach(x => {
+    const y = t[x.id], apg = (sx.apagados || {})[x.id];
+    if (!y) { if (apg && apg > (x.atualizado || 0)) return; t[x.id] = x; r0.novos++; return; }
+    if (sem(x) === sem(y)) { r0.iguais++; return; }
+    const xa = x.atualizado || 0, ya = y.atualizado || 0;
+    if (xa > base && ya > base) {   // mexeu nos dois aparelhos: fica o mais novo e a outra versão vira cópia
+      const novo = xa >= ya ? x : y, velho = novo === x ? y : x, deOnde = velho === x ? (c.de || 'outro aparelho') : aparelho();
+      t[novo.id] = novo; const cp = JSON.parse(JSON.stringify(velho)); cp.id = novoId(); cp.nome = `${velho.nome} (versão do ${deOnde.toLowerCase()})`; cp.atualizado = Date.now(); t[cp.id] = cp; r0.duas++; return;
+    }
+    if (xa > ya) { t[x.id] = x; r0.atual++; } else r0.aqui++;
+  });
+  Object.keys(c.apagados || {}).forEach(id => { const y = t[id]; if (y && (y.atualizado || 0) < c.apagados[id] && !(c.projetos || {})[id]) { delete t[id]; r0.apag++; } });
+  try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (e) { toast('Não coube no aparelho. Apague projetos antigos e tente de novo.'); return; }
+  // lojas: junta pelo id, a mais nova vence
+  const L = lojasLocais(); (c.lojas || []).forEach(l => { const k = L.findIndex(y => y.id === l.id); if (k < 0) L.push(l); else if ((l.atualizado || 0) > (L[k].atualizado || 0)) L[k] = l; }); lojasSalvar(L);
+  if (c.prof && c.prof.nome && !(profSalvo() || {}).nome) try { localStorage.setItem('csm_prof_v1', JSON.stringify(c.prof)); } catch (e) { }
+  sx.base = Date.now(); sx.ultimaReceb = Date.now(); sx.apagados = Object.assign({}, c.apagados || {}, sx.apagados || {}); sincSalvar(sx);
+  if (t[p.id]) { p = t[p.id]; pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); }
+  const li = [[r0.novos, 'projeto novo', 'projetos novos'], [r0.atual, 'atualizado com a versão mais nova', 'atualizados com a versão mais nova'], [r0.iguais, 'já estava igual', 'já estavam iguais'], [r0.aqui, 'ficou com a versão daqui, que é mais nova', 'ficaram com a versão daqui, que é mais nova'], [r0.duas, 'foi mexido nos dois aparelhos: ficaram as duas versões', 'foram mexidos nos dois aparelhos: ficaram as duas versões'], [r0.apag, 'apagado no outro aparelho', 'apagados no outro aparelho']].filter(x => x[0]).map(([q, a, b]) => `<li>${q} ${q === 1 ? a : b}</li>`).join('');
+  dialogo(`<h3 style="margin-top:0">Cópia recebida</h3><p>Do ${esc((c.de || 'outro aparelho').toLowerCase())}, feita em ${new Date(c.em).toLocaleDateString('pt-BR')}.</p><ul>${li || '<li>Nada mudou.</li>'}</ul>${r0.duas ? '<p class="hint">As versões a mais estão em Meus projetos, com "(versão do ...)" no nome. Abra as duas, fique com a certa e apague a outra.</p>' : ''}${sinc().principal === false ? '<p class="hint">Mexeu em algo aqui? Toque em Enviar cópia de tudo e mande para o aparelho principal.</p>' : ''}<div class="acts"><button data-act="cpEnv">Enviar cópia de tudo</button></div>`);
+}
+// lembrete semanal, só no aparelho principal e só para quem já tem projetos
+function lembrarCopia() {
+  if (CLIENTE || /^#[pv]/.test(location.hash)) return;
+  const sx = sinc(), n = Object.keys(todos()).length; if (sx.principal === false || n < 1) return;
+  if (!sx.inicio) { sx.inicio = Date.now(); sincSalvar(sx); return; }
+  const ult = Math.max(sx.ultimaEnvio || 0, sx.inicio); if (Date.now() - ult < SEMANA || (sx.adiar && Date.now() < sx.adiar)) return;
+  dialogo(`<h3 style="margin-top:0">Hora da cópia da semana</h3><p>${sx.ultimaEnvio ? `A última cópia foi ${quando(sx.ultimaEnvio)}.` : 'Você ainda não fez nenhuma cópia.'} Envie uma cópia de tudo para o ${outro()}: assim os dois ficam com os mesmos projetos e nada se perde se este aparelho quebrar.</p><div class="acts"><button data-act="cpEnv">Enviar cópia de tudo</button><button data-act="cpDepois">Depois</button></div>`);
+}
 
 // ---------- link e arquivo do projeto ----------
 const b64 = { de: s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))), para: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
@@ -668,5 +745,6 @@ let primeira = false;
 try { primeira = !localStorage.getItem(KEY); } catch (e) { }
 p = carregar(); preencher(); atualizar(false);
 if (!lerHash() && primeira) escolherModelo(true);
+else setTimeout(lembrarCopia, 1500);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 }
