@@ -523,7 +523,7 @@ const b64 = { de: s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').repla
 function pacote(x) { const y = JSON.parse(JSON.stringify(x)); delete y.historico; delete y.atualizado; return y; }
 function receber(x, origem) { if (!x || !x.andares || !x.opt) throw new Error('arquivo inválido'); x.nome = x.nome || 'Projeto recebido'; const pr = p.prof; iniciar(Object.assign(MOVEL.padrao(), x)); toast('Projeto aberto (' + origem + ').'); }
 async function copiarLink() {
-  const url = location.origin + location.pathname + '#p.' + await comp(JSON.stringify(pacote(p)));
+  const url = location.origin + location.pathname + '#p' + await comp(JSON.stringify(pacote(p)));
   try { await navigator.clipboard.writeText(url); toast('Link copiado. Quem abrir vê uma cópia deste projeto.'); }
   catch (e) { dialogo('<h3>Link do projeto</h3><p class="hint">Copie e envie:</p><textarea style="width:100%;height:120px">' + esc(url) + '</textarea>'); }
 }
@@ -539,7 +539,7 @@ async function decomp(t) {
   return b64.de(t[0] === 'b' ? t.slice(1) : t);
 }
 function lerHash() {
-  const m = location.hash.match(/^#([vp])(?:[.=](.*))?$/); if (!m) return false;
+  const m = location.hash.match(/^#([vp])[.=]?(.*)$/); if (!m) return false;
   const tipo = m[1], dado = m[2] || '';
   (async () => {
     let x = null; try { x = JSON.parse(await decomp(dado)); if (!x || !x.andares || !x.opt) x = null; } catch (e) { x = null; }
@@ -557,7 +557,7 @@ window.addEventListener('hashchange', lerHash);
 // ---------- link para o cliente: só ver e aprovar ----------
 let PROJ_CLI = null;
 let LINKCLI = { j: '', url: '' };
-function linkCliente() { const j = JSON.stringify(pacote(p)); if (LINKCLI.j !== j) { LINKCLI = { j, url: location.origin + location.pathname + '#v.b' + b64.para(j) }; comp(j).then(c => { if (LINKCLI.j === j) LINKCLI.url = location.origin + location.pathname + '#v.' + c; }); } return LINKCLI.url; }
+function linkCliente() { const j = JSON.stringify(pacote(p)); if (LINKCLI.j !== j) { LINKCLI = { j, url: location.origin + location.pathname + '#vb' + b64.para(j) }; comp(j).then(c => { if (LINKCLI.j === j) LINKCLI.url = location.origin + location.pathname + '#v' + c; }); } return LINKCLI.url; }
 function soDig(t) { let d = String(t || '').replace(/\D/g, ''); if (d.length === 10 || d.length === 11) d = '55' + d; return d.length >= 12 ? d : ''; }
 function wa(tel, txt) { return `https://wa.me/${soDig(tel)}?text=${encodeURIComponent(txt)}`; }
 function abrirCliente(x) {
