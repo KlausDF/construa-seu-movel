@@ -91,7 +91,7 @@ const DIVERGENCIA = [
 
 function atencao(r) {
   const o = r.p.opt, rows = [];
-  if (r.nGav && o.puxador.tipo === 'perfil') rows.push(['Perfil puxador', `Para MDF 18 mm, encaixe por cima (tipo SP0046); ${n(o.puxador.h)} mm acima da chapa`, 'Quanto o perfil sobe acima da chapa e se o encaixe é para 18 mm.', '1. Meça no perfil da loja quanto ele sobe acima da chapa. 2. No app, Perfil > Editar > digite a medida. 3. A frente das gavetas muda de altura. 4. Gere o pedido novo.']);
+  if (r.nGav && o.puxador.tipo === 'perfil') rows.push(['Perfil puxador', `Para MDF 18 mm, encaixe na borda (tipo SP0046); ${n(o.puxador.h)} mm acima da chapa`, 'Quanto o perfil sobe acima da chapa e se o encaixe é para 18 mm.', '1. Meça no perfil da loja quanto ele sobe acima da chapa. 2. No app, Perfil > Editar > digite a medida. 3. A frente das gavetas muda de altura. 4. Gere o pedido novo.']);
   if (r.recorte) rows.push(['Rodapé da casa', `${o.rodCasa.h} mm de altura × ${o.rodCasa.e} mm de espessura (recorte de ${r.recorte.h} × ${r.recorte.e} mm nas laterais)`, 'Altura e espessura do rodapé na parede onde o móvel vai encostar.', '1. Meça com a trena em 2 pontos. 2. No app, Base do móvel > Editar > Rodapé da casa. 3. O recorte das laterais muda. 4. Gere o pedido novo.']);
   if (o.rodizio.usa) rows.push(['Rodízio', `${o.rodizio.h} mm do chão até a placa, roda de ${o.rodizio.roda} mm, ${o.rodizio.cap} kg cada, 2 com freio`, 'A altura total do chão até a placa.', '1. Meça do chão até a placa de cima. 2. No app, Rodízio > Editar > escolha a altura. 3. A altura da caixa e dos andares muda. 4. Gere o pedido novo.']);
   const CF = MOVEL.corrDe(o);
@@ -376,10 +376,10 @@ function passos(r) {
       se: 'Se a caixa raspar, confira a largura e se as corrediças do móvel estão paralelas. Se a caixa ficou torta, solte a traseira e ajuste o esquadro.',
       conf: 'Encaixe cada caixa nos trilhos: ela entra e sai lisa, sem raspar' + (r.p.opt.corredica.amort ? ', e fecha sozinha no fim.' : '.'), fig: gi === 0 ? 'gaveta' : null });
   });
-  if (r.nGav && o.puxador.tipo === 'perfil') P.push({ t: 'Perfil puxador', tp: '20 min · 1 pessoa + adulto para serrar', usa: 'Perfil de alumínio, arco de serra, lima, trena, fita crepe.',
-    sub: [`Marque no perfil ${(() => { const q = {}; r.gavs.forEach(d => q[d.fw] = (q[d.fw] || 0) + 1); return Object.keys(q).map(w => q[w] + ' pedaço' + (q[w] > 1 ? 's' : '') + ' de ' + w + ' mm').join(' e '); })()}. Enrole fita crepe no lugar do corte, para não riscar.`,
+  if ((r.nGav || r.nPor) && o.puxador.tipo === 'perfil') P.push({ t: 'Perfil puxador', tp: '20 min · 1 pessoa + adulto para serrar', usa: 'Perfil de alumínio, arco de serra, lima, trena, fita crepe.',
+    sub: [`Marque no perfil ${(() => { const q = {}; r.gavs.filter(d => !d.g.andar.interno).forEach(d => q[d.fw] = (q[d.fw] || 0) + 1); (r.portas || []).forEach(d => { const l = d.perfPos === 'lado' ? d.hTot : d.w; q[l] = (q[l] || 0) + 1; }); return Object.keys(q).map(w => q[w] + ' pedaço' + (q[w] > 1 ? 's' : '') + ' de ' + w + ' mm').join(' e '); })()}. Enrole fita crepe no lugar do corte, para não riscar.`,
       'Com o adulto: corte com o arco de serra, bem reto. Lixe a rebarba com a lima.',
-      'Encaixe o perfil por cima de cada frente, apertando com a mão. Se estiver duro, use um taco de madeira e batidas leves.'],
+      (r.nGav ? 'Encaixe o perfil por cima de cada frente de gaveta' : 'Encaixe o perfil') + ((r.portas || []).length ? (o.puxador.pos === 'lado' ? '; nas portas, em pé, na borda do lado oposto à dobradiça' : '; nas portas, na borda de cima') : '') + '. Aperte com a mão. Se estiver duro, use um taco de madeira e batidas leves.'],
     at: 'A borda do alumínio cortado corta a mão. Lixe antes de pegar.',
     se: 'Se o perfil não encaixar justo, não force com martelo. Confira se ele é para MDF de 18 mm. Se for de outro tipo, pare e corrija no app pelo Editar.',
     conf: 'O perfil está firme, rente às duas pontas da frente.' });
@@ -436,7 +436,7 @@ function passos(r) {
   });
   if (r.nPor) {
     const dobs = [...new Set(r.portas.map(d => d.dob))], nd = r.portas.reduce((s, d) => s + d.nd, 0);
-    const grupos = {}; r.portas.forEach(d => { const k = d.w + 'x' + d.h; grupos[k] = grupos[k] || d; });
+    const grupos = {}; r.portas.forEach(d => { const k = (d.wc || d.w) + 'x' + d.h; grupos[k] = grupos[k] || d; });
     P.push({ t: `Portas (${id('porta')}) e dobradiças`, tp: `${15 * r.nPor} min · 2 pessoas + 1 adulto para furar`, usa: `${r.nPor} porta${r.nPor > 1 ? 's' : ''} ${id('porta')}, ${nd} dobradiças de caneco 35 mm (${dobs.join(' e ')}), parafusos 3,5 × 14, broca de 35 mm (se a loja não furou), fita crepe, calços de ${r.p.opt.frentes === 'embutidas' ? 2 : 3} mm, chave Phillips.`,
       sub: ['Se a loja já fez os furos de 35 mm nas portas, pule para o item 4.',
         `Deite a porta com a face de dentro para cima. Do lado da dobradiça, marque o centro de cada furo a 22 mm da borda, nestas alturas (de baixo da porta): ${Object.values(grupos).map(d => `porta de ${n(d.h)} mm: ${lst(d.dy)} mm`).join('; ')}.`,
@@ -486,7 +486,7 @@ function textoIA(r) {
     const pct = Math.round(a.hh / r.Hi * 100);
     if (a.tipo === 'gavetas') return `${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`;
     if (a.tipo === 'forno') return `nicho aberto com um forno elétrico de bancada (${n(a.hh / 10)} cm, ${pct}%), com um palmo livre em volta do forno`;
-    if (a.tipo === 'portas') return `${a._np === 1 ? '1 porta fechada' : (a._np || 2) + ' portas fechadas lado a lado'} (${n(a.hh / 10)} cm, ${pct}%)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo' : o.puxador.tipo === 'botao' ? ', com puxador pequeno' : ''}`;
+    if (a.tipo === 'portas') return `${a._np === 1 ? '1 porta fechada' : (a._np || 2) + ' portas fechadas lado a lado'} (${n(a.hh / 10)} cm, ${pct}%)${o.puxador.tipo === 'perfil' ? (o.puxador.pos === 'lado' ? ', com perfil puxador de alumínio fino em pé, na borda do lado oposto às dobradiças' : ', com perfil puxador de alumínio fino no topo') : o.puxador.tipo === 'botao' ? ', com puxador pequeno' : ''}`;
     return `vão aberto sem porta (${n(a.hh / 10)} cm, ${pct}%)${a.pint ? `, com ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : ''}${a.cab ? ', com cabideiro' : ''}`;
   };
   if (cols.length > 1) {

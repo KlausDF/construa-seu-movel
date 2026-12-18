@@ -70,7 +70,7 @@
     // portas (abertas giram na dobradiça)
     (r.portas || []).forEach(d => {
       const x = X(d.x), y = by + d.y, h = d.h + (d.perf || 0);
-      out.push({ x: ox + x, y: oy + y, z: zf, w: d.w, h: d.h, d: eP, c: corF, frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0, perf: d.perf } });
+      out.push({ x: ox + x, y: oy + y, z: zf, w: d.w, h: d.h, d: eP, c: corF, frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0, perf: d.perf, perfLado: d.perfPos === 'lado', wc: d.wc } });
     });
     if (o.tamp && o.tamp.usa) B(0, by + r.H, emb ? 0 : -tf, p.L, r.tE, Dcx + (emb ? 0 : tf) + (o.tamp.sobra || 0), CC.tamp ? corF : cor);
     return out;
@@ -131,6 +131,12 @@
       if (b.porta) {   // pivô na dobradiça
         const piv = new THREE.Group(), dir = b.porta.lado === 'dir';   // lado = lado da dobradiça (o mesmo do furo de caneco no manual)
         piv.position.set(dir ? b.x + b.w : b.x, b.y, b.z + b.d);
+        if (b.porta.perfLado) {   // perfil em pé, na borda oposta à dobradiça
+          const wc = b.porta.wc, pfw = b.w - wc, mc = caixa(Object.assign({}, b, { w: wc })), sg = dir ? -1 : 1;
+          mc.position.set(sg * wc / 2, b.h / 2, -b.d / 2); piv.add(mc);
+          const pf = caixa({ w: pfw, h: b.h, d: b.d, c: 0x9aa3ad }); pf.position.set(sg * (wc + pfw / 2), b.h / 2, -b.d / 2); piv.add(pf);
+          grupo.add(piv); reg(piv, b, { ang: (dir ? 1 : -1) * (b.porta.ang || 1.75) }); return;
+        }
         m.position.set(dir ? -b.w / 2 : b.w / 2, b.h / 2, -b.d / 2); piv.add(m);
         if (b.porta.perf) { const pf = caixa({ w: b.w, h: b.porta.perf, d: b.d, c: 0x9aa3ad }); pf.position.set(dir ? -b.w / 2 : b.w / 2, b.h + b.porta.perf / 2, -b.d / 2); piv.add(pf); }
         grupo.add(piv); reg(piv, b, { ang: (dir ? 1 : -1) * (b.porta.ang || 1.75) }); return;
