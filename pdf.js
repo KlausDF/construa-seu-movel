@@ -8,7 +8,7 @@ const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g,
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
 // cores do móvel (caixa e frentes) para os textos
-const CORS = o => MOVEL.coresDe(o), corDesc = o => { const C = CORS(o); return C.duas ? `${C.caixa.txt} na caixa e ${C.frente.txt} nas frentes` : C.caixa.txt; };
+const CORS = o => MOVEL.coresDe(o), corDesc = o => MOVEL.corResumo(o, true);
 const FITAC = r => r.fitaC || { [CORS(r.p.opt).caixa.txt]: r.fita };
 const codigo = p => 'CSM-' + String(p.id || 'x').slice(-6).toUpperCase() + '-v' + p.versao;
 const hoje = () => { const d = new Date(), z = v => String(v).padStart(2, '0'); return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z(d.getHours()) + 'h' + z(d.getMinutes()); };
@@ -49,7 +49,7 @@ function capa(doc, r, tipo, desc) {
   let y = y0 + h + 6;
   // ficha
   const o = p.opt, ficha = [
-    ['Material', (C => C.duas ? `MDF ${o.t} mm, 2 cores` : `MDF ${(C.caixa.nome || C.caixa.tipo).slice(0, 18)} ${o.t} mm`)(CORS(o))], ['Fita', `${o.fitaLarg} × ${n(o.fita)} mm`],
+    ['Material', (C => C.duas ? `MDF ${o.t} mm, ${C.lista.length} cores` : `MDF ${(C.caixa.nome || C.caixa.tipo).slice(0, 18)} ${o.t} mm`)(CORS(o))], ['Fita', `${o.fitaLarg} × ${n(o.fita)} mm`],
     ['Fundo', `${o.fundo.esp} mm ${o.fundo.tipo}`], ['Base', o.rodizio.usa ? `Rodízio ${n(o.rodizio.h / 10)} cm` : o.parede ? 'Na parede (aéreo)' : r.rp ? `Rodapé ${n(r.hRod / 10)} cm` : 'Direto no chão'],
     ['Gavetas', r.nGav ? `${r.nGav} ${(r.gav || []).every(g => g.andar && g.andar.interno) ? 'atrás das portas' : o.frentes}${o.corredica.amort ? ', amortecedor' : ''}` : 'Sem gavetas'], ['Tampo', o.tamp.usa ? `Tamponamento ${o.tamp.esp} mm` : 'Tampo da caixa']];
   ficha.forEach((f, i) => {
@@ -110,7 +110,7 @@ function planoPdf(c, r) {
     c.y += hh + 4;
     if (ch._let.length) c.p('Sobras desta chapa (letra no desenho): ' + ch._let.map(({ q, l }) => `${l}) ${n(Math.round(Math.max(q.w, q.h)))} x ${n(Math.round(Math.min(q.w, q.h)))} mm, ${MOVEL.usoSobra(q.w, q.h)}`).join('; ') + '.', { fs: 8 }); delete ch._let;
   }));
-  (C => [...new Set([C.caixa, C.duas ? C.frente : null].filter(Boolean))].forEach(cc => c.p(cc.tipo === 'Branco' ? `MDF ${cc.txt}: pergunte se a loja vende meia chapa ou só o pedaço usado. Se comprar inteira, peça as sobras cortadas nas medidas acima.` : `MDF ${cc.txt}: a loja costuma vender só a chapa inteira. A sobra é sua: peça para cortar nas medidas acima e levar junto.`, { fs: 8 })))(CORS(r.p.opt));
+  (C => C.lista.forEach(cc => c.p(cc.tipo === 'Branco' ? `MDF ${cc.txt}: pergunte se a loja vende meia chapa ou só o pedaço usado. Se comprar inteira, peça as sobras cortadas nas medidas acima.` : `MDF ${cc.txt}: a loja costuma vender só a chapa inteira. A sobra é sua: peça para cortar nas medidas acima e levar junto.`, { fs: 8 })))(CORS(r.p.opt));
 }
 
 // cursor de texto simples com quebra de página
@@ -276,7 +276,7 @@ function loja(r) {
 function descricao(r) {
   if (r.mods) return `${r.p.nome}: conjunto de ${r.nMods} módulos em MDF ${corDesc(r.p.opt)} de ${r.p.opt.t} mm. ` + r.mods.map(m => `${m.mod.nome}${m.mod.qtd > 1 ? ' (' + m.mod.qtd + ' iguais)' : ''}: ${n(m.p.L / 10)} × ${n(m.p.A / 10)} × ${n(m.p.P / 10)} cm`).join('; ') + '. Cada módulo é uma caixa própria; no fim, os módulos são unidos com parafusos por dentro.';
   const p = r.p, o = p.opt, cols = r.colunas || [{ andares: r.andares }], partes = cols.map((k, c) => (cols.length > 1 ? `coluna ${c + 1}: ` : '') + k.andares.map(a => MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))).join(' + '));
-  return `${p.nome}: caixa em MDF ${CORS(o).caixa.txt} de ${o.t} mm${CORS(o).duas ? ', frentes em ' + CORS(o).frente.txt : ''}, ${cols.length > 1 ? cols.length + ' colunas (' + partes.join('; ') + ')' : partes[0]} (de baixo para cima)${o.tamp.usa ? ', com tamponamento de ' + o.tamp.esp + ' mm por cima' : ''}${o.rodizio.usa ? ', sobre rodízios' : ''}. Montagem com parafusos${r.emb ? ' e cadeirinhas' : ''}.`;
+  return `${p.nome}: ${CORS(o).duas ? `MDF de ${o.t} mm (${corDesc(o)})` : `caixa em MDF ${CORS(o).caixa.txt} de ${o.t} mm`}, ${cols.length > 1 ? cols.length + ' colunas (' + partes.join('; ') + ')' : partes[0]} (de baixo para cima)${o.tamp.usa ? ', com tamponamento de ' + o.tamp.esp + ' mm por cima' : ''}${o.rodizio.usa ? ', sobre rodízios' : ''}. Montagem com parafusos${r.emb ? ' e cadeirinhas' : ''}.`;
 }
 
 // aviso do bônus: os gabaritos (moldes) de montagem que o app coloca na lista de corte
@@ -452,8 +452,8 @@ function roteiro(r) {
   c.check('Pergunte à loja das chapas:');
   [`o tamanho da chapa (o projeto usa ${MOVEL.mmChapa(CH)});`, `a espessura da fita de borda (o projeto usa ${n(o.fita)} mm);`, 'se o programa de corte deles já desconta a fita (para saber qual coluna de medida usar);',
     ...(gab.length ? ['se cortam as tiras finas dos gabaritos (alguns só cortam acima de 2 ou 3 cm; se não cortarem, faça na hora da montagem com uma sobra);'] : []),
-    ...(CORS(o).caixa.tipo === 'Branco' || (CORS(o).duas && CORS(o).frente.tipo === 'Branco') ? ['se vendem meia chapa de MDF branco;'] : []),
-    ...(CORS(o).caixa.marca || CORS(o).frente.marca ? [`se têm a cor exata (${corDesc(o)}) e, se não tiverem, qual é a parecida;`] : ['quais marcas e cores eles têm (mostre o nome que está no mostruário);']),
+    ...(CORS(o).lista.some(c => c.tipo === 'Branco') ? ['se vendem meia chapa de MDF branco;'] : []),
+    ...(CORS(o).lista.some(c => c.marca) ? [`se têm a cor exata (${corDesc(o)}) e, se não tiverem, qual é a parecida;`] : ['quais marcas e cores eles têm (mostre o nome que está no mostruário);']),
     'o prazo de corte e se entregam.'].forEach((t, i) => c.p('abcdefg'[i] + ') ' + t, { x: 22, w: 170, after: 0.6 }));
   c.y += 1;
 

@@ -212,20 +212,24 @@ function ajustaSob(antes) { const d = sobEf() - antes; if (!d) return; p.L += 2 
 const OP_PECAS = { fundo: ['fundo'], grelha: ['fundo'], rod: ['rodape', 'rodapeT', 'lat'], tamp: ['tamp'], tampoT: ['tampo'], frentes: ['frente', 'porta', 'gfi'], cobre: ['porta'], pux: ['frente', 'gfi'], corr: ['glat', 'gfr', 'gfun', 'gab', 'gabt'], costas: ['lat', 'tampo', 'base', 'fundo'] };
 function opRef(id, k) { const cods = OP_PECAS[id]; let ps = ''; if (cods && R) { const ids = R.pecas.filter(x => cods.includes(x.cod)).map(x => x.id); ps = ids.length ? 'Peças: ' + ids.join(', ') : ''; } else if (R && ['cor', 'fita', 'chapa', 'lojas', 'veio'].includes(id)) ps = 'Vale para todas as peças'; return { cod: 'O' + (k + 1), ps }; }
 // marca e cor do MDF, com a opção de duas cores (caixa e frentes) – Klaus 17/12
+const corResumo = (o, frase) => MOVEL.corResumo(o, frase);
 function htmlCor(o) {
-  const c2 = o.cor2 || {}, duas = !!c2.usa;
-  const selMarca = (k, v) => `<select data-cor="${k}"><option value="">Marca (não sei / tanto faz)</option>${Object.keys(MOVEL.MARCAS).map(m => `<option value="${m}" ${v === m ? 'selected' : ''}>${m === 'Outra' ? 'Outra marca' : m}</option>`).join('')}</select>`;
-  const lista = (k, marca, tipo) => { const l = (MOVEL.MARCAS[marca] || []).filter(([, tp]) => !tipo || tp === tipo); return `<datalist id="dl-${k}">${l.map(([n]) => `<option value="${esc(n)}">`).join('')}</datalist>`; };
-  const nome = (k, v, marca, tipo) => `<input data-cor="${k}" list="dl-${k}" value="${esc(v || '')}" placeholder="${(MOVEL.MARCAS[marca] || []).length ? 'Toque para ver a lista ou digite' : 'Ex.: Freijó, Carvalho, Branco TX'}">${lista(k, marca, tipo)}`;
-  let h = `<label>Marca</label>${selMarca('marca', o.corMarca)}<label>Nome da cor (como está no mostruário)</label>${nome('nome', o.corNome, o.corMarca, o.cor)}`;
-  h += `<label>Uma ou duas cores</label><div class="seg"><button data-cor2="0" class="${duas ? '' : 'on'}">Uma cor</button><button data-cor2="1" class="${duas ? 'on' : ''}">Duas cores (caixa e frentes)</button></div>`;
-  if (duas) {
-    h += `<div class="parede"><h4>Cor das frentes (portas e frentes de gaveta)</h4><div class="seg">${MOVEL.TIPOS_COR.map(k => `<button data-cor2t="${k}" class="${(c2.cor || 'Amadeirado') === k ? 'on' : ''}">${k}</button>`).join('')}</div>`
-      + `<label>Marca</label>${selMarca('marca2', c2.marca)}<label>Nome da cor</label>${nome('nome2', c2.nome, c2.marca, c2.cor)}`
-      + `<label class="rotChk" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" data-cor="tamp" ${c2.tamp ? 'checked' : ''} style="width:18px;height:18px;min-height:0;flex:none"> Tamponamento na cor das frentes</label>`
-      + `<label class="rotChk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-cor="rod" ${c2.rod ? 'checked' : ''} style="width:18px;height:18px;min-height:0;flex:none"> Rodapé na cor das frentes</label>`
-      + `<p class="hint">O resto (laterais, base, tampo, divisórias, prateleiras, fundo e gabaritos) sai na cor da caixa.</p></div>`;
-  }
+  const RR = (typeof R !== 'undefined' && R) || null, temP = !RR || !!((RR.portas && RR.portas.length) || (RR.altas && RR.altas.length)), temG = !RR || !!(RR.gavs && RR.gavs.length);
+  const selMarca = (attr, v) => `<select ${attr}><option value="">Marca (não sei / tanto faz)</option>${Object.keys(MOVEL.MARCAS).map(m => `<option value="${m}" ${v === m ? 'selected' : ''}>${m === 'Outra' ? 'Outra marca' : m}</option>`).join('')}</select>`;
+  const lista = (id, marca, tipo) => { const l = (MOVEL.MARCAS[marca] || []).filter(([, tp]) => !tipo || tp === tipo); return `<datalist id="dl-${id}">${l.map(([n]) => `<option value="${esc(n)}">`).join('')}</datalist>`; };
+  const nome = (attr, id, v, marca, tipo) => `<input ${attr} list="dl-${id}" value="${esc(v || '')}" placeholder="${(MOVEL.MARCAS[marca] || []).length ? 'Toque para ver a lista ou digite' : 'Ex.: Freijó, Carvalho, Branco TX'}">${lista(id, marca, tipo)}`;
+  const tipos = (k, cur) => `<div class="seg">${MOVEL.TIPOS_COR.map(t => `<button data-cz="${k}" data-cf="cor" data-v="${t}" class="${cur === t ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const zona = (k, z) => `${tipos(k, z.cor)}<label>Marca</label>${selMarca(`data-cz="${k}" data-cf="marca"`, z.marca)}<label>Nome da cor</label>${nome(`data-cz="${k}" data-cf="nome"`, k, z.nome, z.marca, z.cor)}`;
+  const modo = (k, ops, cur) => `<div class="seg">${ops.map(([v, l]) => `<button data-czm="${k}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const pt = o.cor2 || {}, ci = o.corIn || {}, gv = o.corGav || {}, gm = gv.modo || 'porta';
+  let h = `<p class="hint" style="margin:0 0 4px">Cada parte pode ter a sua cor. Cada cor vira chapa e fita separadas no pedido. Branco é a chapa mais barata.</p>
+    <div class="parede"><h4>Caixa, por fora (laterais, tampo e base)</h4><p class="hint" style="margin:0">Tipo: ${esc(o.cor)} (botões acima)</p><label>Marca</label>${selMarca('data-cor="marca"', o.corMarca)}<label>Nome da cor (como está no mostruário)</label>${nome('data-cor="nome"', 'nome', o.corNome, o.corMarca, o.cor)}</div>`;
+  h += `<div class="parede"><h4>Por dentro (prateleiras, divisórias, fundo e caixas das gavetas)</h4>${modo('in', [[0, 'Igual à caixa'], [1, 'Outra cor']], ci.usa ? 1 : 0)}${ci.usa ? zona('in', Object.assign({ cor: 'Branco' }, ci)) : ''}
+    ${!ci.usa && o.cor !== 'Branco' ? '<p class="hint">Dica: por dentro em branco deixa o móvel mais barato. A parte de fora continua na cor escolhida.</p>' : ''}</div>`;
+  if (temP || temG) h += `<div class="parede"><h4>${temP ? 'Portas' : 'Frentes de gaveta'}</h4>${modo('pt', [[0, 'Igual à caixa'], [1, 'Outra cor']], pt.usa ? 1 : 0)}${pt.usa ? zona('pt', Object.assign({ cor: 'Amadeirado' }, pt))
+    + `<label class="rotChk" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" data-cor="tamp" ${pt.tamp ? 'checked' : ''} style="width:18px;height:18px;min-height:0;flex:none"> Tamponamento na cor ${temP ? 'das portas' : 'das frentes'}</label>`
+    + `<label class="rotChk" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-cor="rod" ${pt.rod ? 'checked' : ''} style="width:18px;height:18px;min-height:0;flex:none"> Rodapé na cor ${temP ? 'das portas' : 'das frentes'}</label>` : ''}</div>`;
+  if (temP && temG) h += `<div class="parede"><h4>Frentes de gaveta</h4>${modo('gv', [['porta', 'Igual às portas'], ['caixa', 'Igual à caixa'], ['outra', 'Outra cor']], gm)}${gm === 'outra' ? zona('gv', Object.assign({ cor: 'Amadeirado' }, gv)) : ''}</div>`;
   return h;
 }
 function OPCOES() {
@@ -237,10 +241,10 @@ function OPCOES() {
       seg: [['2750x1850', '2750 × 1850'], ['2750x1830', '2750 × 1830'], ['2750x1840', '2750 × 1840'], ['outra', 'Outra']], cur: p.chapa && p.chapa.outra ? 'outra' : MOVEL.chapaDe(p).L + 'x' + MOVEL.chapaDe(p).C,
       set: v => { const c = MOVEL.chapaDe(p); p.chapa = v === 'outra' ? { L: c.L, C: c.C, outra: true } : { L: +v.split('x')[0], C: +v.split('x')[1] }; },
       ed: p.chapa && p.chapa.outra ? `<div class="row2"><div><label>Comprimento (mm)</label><input data-edi="chL" type="number" value="${MOVEL.chapaDe(p).L}"></div><div><label>Largura (mm)</label><input data-edi="chC" type="number" value="${MOVEL.chapaDe(p).C}"></div></div>` : '' },
-    { id: 'cor', aj: 'Escolha o tipo, a marca e o nome da cor como está no mostruário da loja. Branco é o mais barato e o mais fácil de achar. Com "Duas cores", a caixa fica numa cor e as frentes (portas e gavetas) em outra: cada cor vira chapa e fita separadas no pedido.', t: 'Cor e marca do MDF',
-      v: (C => C.duas ? `Caixa: ${C.caixa.txt} · Frentes: ${C.frente.txt}` : C.caixa.txt)(MOVEL.coresDe(o)), seg: MOVEL.TIPOS_COR.map(k => [k, k]), cur: o.cor, set: v => { o.cor = v; const l = MOVEL.MARCAS[o.corMarca] || []; if (o.corNome && l.some(([n, tp]) => n === o.corNome && tp !== v)) o.corNome = ''; },
+    { id: 'cor', aj: 'Escolha o tipo, a marca e o nome da cor como está no mostruário da loja. Branco é o mais barato e o mais fácil de achar. Cada parte pode ter a sua cor: a caixa por fora, a parte de dentro (prateleiras, divisórias, fundo e caixas das gavetas), as portas e as frentes de gaveta. Por dentro em branco deixa o móvel mais barato. Cada cor vira chapa e fita separadas no pedido.', t: 'Cor e marca do MDF',
+      v: corResumo(o), seg: MOVEL.TIPOS_COR.map(k => [k, k]), cur: o.cor, set: v => { o.cor = v; const l = MOVEL.MARCAS[o.corMarca] || []; if (o.corNome && l.some(([n, tp]) => n === o.corNome && tp !== v)) o.corNome = ''; },
       ed: htmlCor(o) },
-    { id: 'veio', so: () => (C => C.caixa.tipo !== 'Branco' || (C.duas && C.frente.tipo !== 'Branco'))(MOVEL.coresDe(o)), aj: 'No MDF amadeirado, o desenho da madeira (veio) corre no sentido do comprimento da chapa. Respeitando o veio, o plano de corte não gira as peças e o veio fica no sentido do lado maior de cada peça (em pé nas portas e laterais). Gasta um pouco mais de chapa.', t: 'Veio da madeira', v: MOVEL.veioDe(o) ? 'Respeitar o veio (as peças não giram no plano de corte)' : 'Pode girar as peças (cor lisa)', seg: [[true, 'Respeitar o veio'], [false, 'Pode girar']], cur: MOVEL.veioDe(o), set: v => o.veio = v === 'true' },
+    { id: 'veio', so: () => MOVEL.coresDe(o).lista.some(c => c.tipo !== 'Branco'), aj: 'No MDF amadeirado, o desenho da madeira (veio) corre no sentido do comprimento da chapa. Respeitando o veio, o plano de corte não gira as peças e o veio fica no sentido do lado maior de cada peça (em pé nas portas e laterais). Gasta um pouco mais de chapa.', t: 'Veio da madeira', v: MOVEL.veioDe(o) ? 'Respeitar o veio (as peças não giram no plano de corte)' : 'Pode girar as peças (cor lisa)', seg: [[true, 'Respeitar o veio'], [false, 'Pode girar']], cur: MOVEL.veioDe(o), set: v => o.veio = v === 'true' },
     { id: 'fundo', aj: 'Embutido (por dentro) deixa o móvel mais firme e no esquadro: bom para móvel que anda ou leva peso. Sobreposto (pregado atrás) é mais simples e barato: bom para estante encostada na parede.',  t: 'Fundo', v: `${o.fundo.esp} mm, ${o.fundo.tipo}`, seg: [['embutido', 'Embutido (por dentro)'], ['sobreposto', 'Sobreposto (por trás)']], cur: o.fundo.tipo, set: v => o.fundo.tipo = v,
       seg2: [[6, '6 mm'], [9, '9 mm'], [15, '15 mm'], [18, '18 mm']], cur2: o.fundo.esp, set2: v => o.fundo.esp = +v },
     { id: 'costas', aj: 'Se o fundo do móvel vai aparecer (ilha, divisória de ambiente), as bordas de trás levam fita.',  t: 'Costas do móvel aparecem?', v: o.costas ? 'Sim (ilha ou meio da sala)' : 'Não (encostado na parede)', seg: [[true, 'Sim, aparecem'], [false, 'Não, fica na parede']], cur: o.costas, set: v => o.costas = v === 'true' },
@@ -361,7 +365,7 @@ function renderTab() {
     if (r.chapas.veio) h += '<p class="hint">Veio respeitado: nenhuma peça foi girada. A seta mostra o sentido do veio da chapa.</p>';
     letrasSobras(r);
     r.chapas.forEach(e => e.chapas.forEach((c, i) => { h += `<p style="margin:10px 0 4px"><b>MDF ${e.esp} mm${e.cor ? ' ' + esc(e.cor) : ''}, ${c.meia ? 'meia chapa' : 'chapa ' + (i + 1)}</b> · aproveitamento de ${c.aprov}%</p>` + svgChapa(c, r.chapas.veio, r.chapas.ch) + sobrasHtml(c); }));
-    (C => [...new Set([C.caixa, C.duas ? C.frente : null].filter(Boolean))].forEach(cc => { h += cc.tipo === 'Branco' ? `<div class="al ok"><b>MDF ${esc(cc.txt)}:</b> muitas lojas vendem meia chapa de MDF branco ou só o pedaço que você usa. Pergunte antes de comprar a chapa inteira. Se comprar inteira, peça para a loja cortar as sobras nas medidas acima e levar junto.</div>` : `<div class="al aviso"><b>MDF ${esc(cc.txt)}:</b> a loja costuma vender só a chapa inteira. A sobra é sua: peça para cortar nas medidas acima e levar junto. Ela dá para as ideias de cada sobra, ou para outro móvel na mesma cor.</div>`; }))(MOVEL.coresDe(p.opt));
+    (C => C.lista.forEach(cc => { h += cc.tipo === 'Branco' ? `<div class="al ok"><b>MDF ${esc(cc.txt)}:</b> muitas lojas vendem meia chapa de MDF branco ou só o pedaço que você usa. Pergunte antes de comprar a chapa inteira. Se comprar inteira, peça para a loja cortar as sobras nas medidas acima e levar junto.</div>` : `<div class="al aviso"><b>MDF ${esc(cc.txt)}:</b> a loja costuma vender só a chapa inteira. A sobra é sua: peça para cortar nas medidas acima e levar junto. Ela dá para as ideias de cada sobra, ou para outro móvel na mesma cor.</div>`; }))(MOVEL.coresDe(p.opt));
     h += '<p class="hint">Cada cor é uma peça (Nº da tabela de peças). Tracejado verde = sobra. As sobras com letra (A, B, C...) dá para aproveitar: veja a medida e a ideia de uso na lista abaixo de cada chapa. A loja faz o plano de corte final no programa dela.</p>';
   } else if (aba === 'ferr') h = `<table><thead><tr><th>Item</th><th>Qtd</th><th>Detalhe</th></tr></thead><tbody>${r.ferragens.map(f => `<tr><td>${esc(f.item)}</td><td>${f.qtd} ${esc(f.un)}</td><td>${esc(f.esp)}</td></tr>`).join('')}</tbody></table><p class="hint">Já com cerca de 10% de reserva.</p>`;
   else {
@@ -414,7 +418,7 @@ $('#form').addEventListener('input', e => {
 $('#form').addEventListener('change', e => {
   const i = e.target, v = parseFloat(String(i.value).replace(',', '.'));
   if (i.dataset.loja) { const k = i.dataset.loja, l = lojas().find(x => x.id === i.value); abertos.add('lojas'); mudar(() => lojaAplicar(k, l)); if (l) toast(`Loja ${l.nome}: medidas aplicadas no móvel todo. Veja em "O que mudou".`); return; }
-  if (i.dataset.cor) { corMuda(i); return; }
+  if (i.dataset.cor || i.dataset.cz) { corMuda(i); return; }
   if (i.dataset.edt === 'corrMarca') { mudar(() => { p.opt.corredica.marca = i.value.trim(); }); return; }
   if (i.dataset.modnome !== undefined) { p.modulos[p.mi || 0].nome = i.value || 'Módulo ' + ((p.mi || 0) + 1); atualizar(false); return; }
   if (i.dataset.aereo) { mudar(() => aereoTodos(i.checked)); toast(i.checked ? 'Agora é aéreo: fundo de 15 mm, sem rodapé, preso na parede.' : 'Agora o móvel fica no chão. Escolha a base em Base do móvel.'); return; }
@@ -674,7 +678,7 @@ const ZB = [['rodizio', 'Rodízios'], ['rodape', 'Rodapé'], ['chao', 'Direto no
 const zTem = (lay, q) => q === 'gav' ? /gav|Gav/.test(lay) : q === 'prat' ? !/^(gav|gavInt)$/.test(lay) : false;
 function zP() { return MODELOS.zero(Object.assign({}, WZ, { L: WZ.Lc * 10, A: WZ.Ac * 10, P: WZ.Pc * 10 })); }
 function montarZero() {
-  WZ = WZ || { nome: 'Meu móvel', Lc: 80, Ac: 90, Pc: 45, base: 'rodape', cols: [{ lay: 'gavPorta', ng: 2, npr: 1 }], fundo: { tipo: 'sobreposto', esp: 6 }, frentes: 'sobrepostas', puxador: 'perfil', cor: 'Branco', cor2: '', tamp: false };
+  WZ = WZ || { nome: 'Meu móvel', Lc: 80, Ac: 90, Pc: 45, base: 'rodape', cols: [{ lay: 'gavPorta', ng: 2, npr: 1 }], fundo: { tipo: 'sobreposto', esp: 6 }, frentes: 'sobrepostas', puxador: 'perfil', cor: 'Branco', cor2: '', corIn: '', corGav: '', tamp: false };
   $('#dlg').classList.add('largo'); if (!$('#dlg').open) $('#dlg').showModal(); zRender();
   $('#dlg').addEventListener('close', () => $('#dlg').classList.remove('largo'), { once: true });
 }
@@ -705,7 +709,9 @@ function zRender() {
     <label>Portas e frentes de gaveta</label>${seg('frentes', [['sobrepostas', 'Por fora, cobrindo a caixa'], ['embutidas', 'Por dentro, rentes']], W.frentes)}
     <label>Puxador</label>${seg('puxador', [['perfil', 'Perfil de alumínio'], ['botao', 'Puxador comum']], W.puxador)}
     <label>Cor da caixa</label>${seg('cor', MOVEL.TIPOS_COR.map(k => [k, k]), W.cor)}
-    <label>Cor das portas e gavetas</label>${seg('cor2', [['', 'A mesma']].concat(MOVEL.TIPOS_COR.filter(k => k !== W.cor).map(k => [k, k])), W.cor2)}
+    <label>Cor das portas</label>${seg('cor2', [['', 'A mesma da caixa']].concat(MOVEL.TIPOS_COR.filter(k => k !== W.cor).map(k => [k, k])), W.cor2)}
+    <label>Cor das frentes de gaveta</label>${seg('corGav', [['', 'Igual às portas'], ['caixa', 'Igual à caixa']].concat(MOVEL.TIPOS_COR.map(k => [k, k])), W.corGav)}
+    <label>Por dentro (prateleiras, divisórias, fundo, gavetas)</label>${seg('corIn', [['', 'Igual à caixa']].concat(W.cor !== 'Branco' ? [['Branco', 'Branco (mais barato)']] : []), W.corIn)}
     ${W.base === 'parede' ? '' : `<label>Tampo extra por cima (tamponamento)</label>${seg('tamp', [['0', 'Não'], ['1', 'Sim, sobrando 1 cm']], W.tamp ? '1' : '0')}`}
   </div><div class="zprev">${prev}${info}<button class="pri" data-z="criar" style="width:100%;margin-top:8px">Criar este móvel</button></div></div>`;
 }
@@ -717,7 +723,7 @@ document.addEventListener('click', e => {
   else if (z === 'lay') W.cols[k].lay = v; else if (z === 'ng') W.cols[k].ng = +v; else if (z === 'pt') W.cols[k].porta = v; else if (z === 'npr') W.cols[k].npr = +v;
   else if (z === 'copia') W.cols = W.cols.map(() => Object.assign({}, W.cols[0]));
   else if (z === 'ftipo') W.fundo.tipo = v; else if (z === 'fesp') W.fundo.esp = +v; else if (z === 'frentes') W.frentes = v; else if (z === 'puxador') W.puxador = v;
-  else if (z === 'cor') { W.cor = v; if (W.cor2 === v) W.cor2 = ''; } else if (z === 'cor2') W.cor2 = v; else if (z === 'tamp') W.tamp = v === '1';
+  else if (z === 'cor') { W.cor = v; if (W.cor2 === v) W.cor2 = ''; if (v === 'Branco') W.corIn = ''; } else if (z === 'cor2') W.cor2 = v; else if (z === 'corGav') W.corGav = v; else if (z === 'corIn') W.corIn = v; else if (z === 'tamp') W.tamp = v === '1';
   zRender();
 });
 document.addEventListener('change', e => { const i = e.target; if (!i.dataset.zi || !WZ) return; const k = i.dataset.zi; if (k === 'nome') WZ.nome = i.value; else { const v = parseFloat(String(i.value).replace(',', '.')); if (v > 0) WZ[k] = v; } zRender(); });
@@ -862,23 +868,27 @@ function abrirCliente(x) {
 function textoGPT() { return TEXTOS.textoIA(r).split('\n').filter(l => !/^Use a imagem em anexo/.test(l)).join('\n'); }
 function copiarSync(t) { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } ta.remove(); return ok; }
 document.addEventListener('click', e => { if (!e.target.closest('[data-gpt]')) return; const t = textoGPT(); const ok = copiarSync(t); if (!ok) try { navigator.clipboard.writeText(t); } catch (er) { } });
-function corMuda(i) { const k = i.dataset.cor, o = p.opt; abertos.add('cor'); mudar(() => { o.cor2 = o.cor2 || { usa: false, cor: 'Amadeirado', marca: '', nome: '', tamp: true, rod: false }; const val = i.type === 'checkbox' ? i.checked : i.value.trim();
+const CZ_PAD = { pt: () => ({ usa: false, cor: 'Amadeirado', marca: '', nome: '', tamp: true, rod: false }), in: () => ({ usa: false, cor: 'Branco', marca: '', nome: '' }), gv: () => ({ modo: 'porta', cor: 'Amadeirado', marca: '', nome: '' }) };
+const CZ_CAMPO = { pt: 'cor2', in: 'corIn', gv: 'corGav' };
+function zonaDe(k) { const o = p.opt, c = CZ_CAMPO[k]; return o[c] = Object.assign(CZ_PAD[k](), o[c] || {}); }
+function corMuda(i) { const o = p.opt; abertos.add('cor');
+  if (i.dataset.cz) { const k = i.dataset.cz, f = i.dataset.cf, val = i.value.trim(); mudar(() => { const z = zonaDe(k); z[f] = val; if (f === 'nome') { const m = (MOVEL.MARCAS[z.marca] || []).find(([n]) => n === val); if (m) z.cor = m[1]; } }); return; }
+  const k = i.dataset.cor; mudar(() => { const val = i.type === 'checkbox' ? i.checked : i.value.trim();
     if (k === 'marca') o.corMarca = val; else if (k === 'nome') { o.corNome = val; const f = (MOVEL.MARCAS[o.corMarca] || []).find(([n]) => n === val); if (f) o.cor = f[1]; }
-    else if (k === 'marca2') o.cor2.marca = val; else if (k === 'nome2') { o.cor2.nome = val; const f = (MOVEL.MARCAS[o.cor2.marca] || []).find(([n]) => n === val); if (f) o.cor2.cor = f[1]; }
-    else if (k === 'tamp') o.cor2.tamp = val; else if (k === 'rod') o.cor2.rod = val; }); }
+    else if (k === 'tamp') zonaDe('pt').tamp = val; else if (k === 'rod') zonaDe('pt').rod = val; }); }
 function corClique(d) {
-  if (d.cor2 !== undefined) { abertos.add('cor'); mudar(() => { const o = p.opt; o.cor2 = o.cor2 || { usa: false, cor: 'Amadeirado', marca: '', nome: '', tamp: true, rod: false }; o.cor2.usa = d.cor2 === '1'; }); return true; }
-  if (d.cor2t) { abertos.add('cor'); mudar(() => { const o = p.opt, c2 = o.cor2; c2.cor = d.cor2t; const l = MOVEL.MARCAS[c2.marca] || []; if (c2.nome && l.some(([n, tp]) => n === c2.nome && tp !== d.cor2t)) c2.nome = ''; }); return true; }
+  if (d.czm) { abertos.add('cor'); mudar(() => { const z = zonaDe(d.czm); if (d.czm === 'gv') z.modo = d.v; else z.usa = d.v === '1'; }); return true; }
+  if (d.cz && d.cf === 'cor') { abertos.add('cor'); mudar(() => { const z = zonaDe(d.cz); z.cor = d.v; const l = MOVEL.MARCAS[z.marca] || []; if (z.nome && l.some(([n, tp]) => n === z.nome && tp !== d.v)) z.nome = ''; }); return true; }
   return false;
 }
 // o cliente escolhe a cor no link dele (Klaus 17/12, ideia do MarcenaPro): só a cor muda, e ela vai junto na mensagem de aprovação
-const corFrase = o => (C => C.duas ? `caixa em ${C.caixa.txt} e frentes em ${C.frente.txt}` : C.caixa.txt)(MOVEL.coresDe(o));
-const corChave = o => JSON.stringify([o.cor, o.corMarca || '', o.corNome || '', o.cor2 && o.cor2.usa ? o.cor2 : 0]);
-$('#cliente').addEventListener('change', e => { if (e.target.dataset.cor) corMuda(e.target); });
+const corFrase = o => corResumo(o, true);
+const corChave = o => JSON.stringify(MOVEL.coresDe(o));
+$('#cliente').addEventListener('change', e => { if (e.target.dataset.cor || e.target.dataset.cz) corMuda(e.target); });
 $('#cliente').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (corClique(d)) return;
   if (d.clit) { mudar(() => OPCOES().find(x => x.id === 'cor').set(d.clit)); return; }
-  if (d.clireset) { mudar(() => { ['cor', 'corMarca', 'corNome', 'cor2'].forEach(k => { const v = PROJ_CLI.opt[k]; if (v === undefined) delete p.opt[k]; else p.opt[k] = JSON.parse(JSON.stringify(v)); }); }); } });
+  if (d.clireset) { mudar(() => { ['cor', 'corMarca', 'corNome', 'cor2', 'corIn', 'corGav'].forEach(k => { const v = PROJ_CLI.opt[k]; if (v === undefined) delete p.opt[k]; else p.opt[k] = JSON.parse(JSON.stringify(v)); }); }); } });
 function htmlCliente() {
   const cod = PDFS.codigo(p), e = TEXTOS.esforco(R), o = p.opt, pr = (p.prof && p.prof.nome) || '', cl = (p.cli && p.cli.nome) || '';
   const med = R.mods ? '' : `<tr><th>Medidas</th><td>${nf(p.L / 10)} cm de largura × ${nf(p.A / 10)} cm de altura × ${nf(p.P / 10)} cm de fundo</td></tr>`;
@@ -887,12 +897,12 @@ function htmlCliente() {
   const muda = `Olá${pr ? ' ' + pr.split(' ')[0] : ''}! Sobre o projeto "${p.nome}" (código ${cod}, versão v${p.versao}),${frCor} gostaria de mudar: `;
   const tipos = MOVEL.TIPOS_COR.map(k => `<button data-clit="${k}" class="${o.cor === k ? 'on' : ''}">${k}</button>`).join('');
   const secCor = `<div class="clicor"><h3 style="margin:14px 0 4px">🎨 Escolha a cor do MDF</h3><p class="hint">Experimente: o desenho e o 3D mudam na hora. Só a cor muda; as medidas continuam as do projeto. ${trocou ? `<b>Você escolheu: ${esc(corFrase(o))}.</b> A cor vai junto na mensagem de aprovação.` : `Cor do projeto: ${esc(corFrase(o))}.`}</p>
-    <label>${o.cor2 && o.cor2.usa ? 'Cor da caixa' : 'Tipo de cor'}</label><div class="seg">${tipos}</div>${htmlCor(o)}
+    <label>${MOVEL.coresDe(o).duas ? 'Cor da caixa (por fora)' : 'Tipo de cor'}</label><div class="seg">${tipos}</div>${htmlCor(o)}
     ${trocou ? `<div class="acts" style="margin-top:8px"><button data-clireset="1">Voltar à cor do projeto</button></div>` : ''}
     <p class="hint">A cor da tela é aproximada. ${esc(pr || 'O profissional')} confirma se a loja tem a cor e se o preço muda.</p></div>`;
   $('#cliente').innerHTML = `<div class="card"><h2>${esc(p.nome)}</h2>
     <p class="hint">Projeto para aprovação · código ${esc(cod)} · versão v${p.versao}${cl ? ' · para ' + esc(cl) : ''}${pr ? ' · feito por ' + esc(pr) : ''}</p>
-    <table><tbody>${med}<tr><th>Material</th><td>${esc(MOVEL.coresDe(o).duas ? `MDF ${o.t} mm: caixa em ${MOVEL.coresDe(o).caixa.txt} e frentes em ${MOVEL.coresDe(o).frente.txt}, bordas com fita da mesma cor de cada peça` : `MDF ${MOVEL.coresDe(o).caixa.txt} de ${o.t} mm, bordas com fita da mesma cor`)}</td></tr>
+    <table><tbody>${med}<tr><th>Material</th><td>${esc(MOVEL.coresDe(o).duas ? `MDF ${o.t} mm: ${corResumo(o, true)}, bordas com fita da mesma cor de cada peça` : `MDF ${MOVEL.coresDe(o).caixa.txt} de ${o.t} mm, bordas com fita da mesma cor`)}</td></tr>
     <tr><th>Como é</th><td>${esc(PDFS.descricao(R))}</td></tr></tbody></table>
     ${secCor}
     <p class="hint">No desenho acima, toque em "3D" para ver o móvel de todos os lados (gire com o dedo) e em "Aberto" ou "Portas abertas" para ver por dentro. As cores da tela são aproximadas: confira a amostra do MDF na loja.</p>

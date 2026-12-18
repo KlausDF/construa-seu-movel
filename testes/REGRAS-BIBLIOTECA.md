@@ -64,7 +64,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - Lojas: cada loja salva as medidas das peças que vende (chapa, fita, corrediça, perfil, rodízio). A loja das chapas e a das ferragens podem ser diferentes. Trocar a loja refaz o móvel todo e mostra "O que mudou".
   - Todo móvel novo deve funcionar com qualquer ficha: o teste sorteia telescópica, oculta genérica e Blum Tandem.
 
-- **B12. Marca e cor do MDF (Klaus, 17/12).** Cada projeto tem tipo, marca (Duratex, Arauco, Berneck, Guararapes ou outra) e nome da cor do mostruário. Com duas cores: portas e frentes de gaveta na cor das frentes; tamponamento e rodapé à escolha; o resto na cor da caixa. Cada cor tem chapas, plano de corte e fita separados (`MOVEL.coresDe`, `planoCor`, `fitaC`). O teste R7 confere.
+- **B12. Marca e cor do MDF (Klaus, 17/12).** Cada projeto tem tipo, marca (Duratex, Arauco, Berneck, Guararapes ou outra) e nome da cor do mostruário. Cores por parte (Klaus, 18/12): caixa por fora (laterais, tampo, base), por dentro (prateleiras, divisórias, fundo, caixas das gavetas e gabaritos; branco deixa mais barato), portas, e frentes de gaveta (iguais às portas, à caixa ou outra cor); tamponamento e rodapé à escolha (cor das portas ou da caixa). Partes com a mesma cor dividem as chapas. Cada cor tem chapas, plano de corte e fita separados (`MOVEL.coresDe`, `planoCor`, `fitaC`). O teste R7 confere.
 
 ## C. O que o teste automático confere (TB-BIB)
 

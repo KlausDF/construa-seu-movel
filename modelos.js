@@ -65,6 +65,8 @@ function zero(W) {
   if (W.puxador === 'botao') o.puxador = { tipo: 'botao', h: 25 };
   o.cor = W.cor || 'Branco';
   if (W.cor2 && W.cor2 !== o.cor) o.cor2 = { usa: true, cor: W.cor2, marca: '', nome: '', tamp: true, rod: false };
+  if (W.corIn && W.corIn !== o.cor) o.corIn = { usa: true, cor: W.corIn, marca: '', nome: '' };
+  if (W.corGav === 'caixa') o.corGav = { modo: 'caixa' }; else if (W.corGav) o.corGav = { modo: 'outra', cor: W.corGav, marca: '', nome: '' };
   const cols = W.cols && W.cols.length ? W.cols : [{ lay: 'porta' }];
   p.colL = cols.length > 1 ? cols.map(c => +c.larg || 0) : undefined; if (!p.colL) delete p.colL;
   p.andares = [];
