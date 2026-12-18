@@ -13,7 +13,7 @@
   function caixas(r, ox, oy, abertas) {
     const p = r.p, o = p.opt, t = r.t, hR = r.hRod, sob = r.sob || 0, out = [];
     const emb = r.emb, tf = r.tf || 6, Dcx = r.Dcx, Din = r.Din || Dcx - (emb ? tf : 0), eP = r.eP || t;
-    const CC = MOVEL.coresDe(o), cor = CORES[CC.caixa.tipo] || CORES.Branco, corF = CC.duas ? (CORES[CC.frente.tipo] || cor) : cor;
+    const CC = MOVEL.coresDe(o), cor = CORES[CC.caixa.tipo] || CORES.Branco, corF = CORES[CC.frente.tipo] || cor, corG = CORES[CC.gaveta.tipo] || cor, corIn = CORES[CC.dentro.tipo] || cor;
     const B = (x, y, z, w, h, d, c, extra) => { if (w > 0.5 && h > 0.5 && d > 0.5) out.push(Object.assign({ x: ox + x, y: oy + y, z, w, h, d, c: c === undefined ? cor : c }, extra || {})); };
     const X = v => sob + t + v, by = hR;
     // rodízios ou rodapé
@@ -38,24 +38,24 @@
       for (let y = 12; y < q.h - 4; y += 14) B(gx, gy + y, gz + 1, q.w, 3, 3, al);
     });
     const z0 = Dcx - Din;   // divisórias e prateleiras ficam na frente do fundo embutido
-    (r.divCol || []).forEach(cx => B(X(cx - t / 2), by + t, z0, t, r.Hi, Din));
+    (r.divCol || []).forEach(cx => B(X(cx - t / 2), by + t, z0, t, r.Hi, Din, corIn));
     (r.andares || []).forEach(a => {
-      if (a.pratY !== undefined) B(X(a.x0), by + a.pratY, z0, a.w, t, Din);
+      if (a.pratY !== undefined) B(X(a.x0), by + a.pratY, z0, a.w, t, Din, corIn);
       if (a.tipo === 'forno') { const fl = a.fL, fa = a.fA, fp = a.fP || 450; const x0 = X(a.x0 + (a.w - fl) / 2); B(x0, by + a.y0, Dcx - fp - 5, fl, fa, fp, 0x2f3440); B(x0 + 30, by + a.y0 + 40, Dcx - 4, fl * 0.62, fa - 90, 3, 0x111418); }
-      const pi = (r.pints || []).find(k => k.andar === a); if (pi) pi.ys.forEach(y => B(X(a.x0 + (a.w - pi.larg) / 2), by + y, Dcx - (pi.prof || Din), pi.larg, t, pi.prof || Din));
+      const pi = (r.pints || []).find(k => k.andar === a); if (pi) pi.ys.forEach(y => B(X(a.x0 + (a.w - pi.larg) / 2), by + y, Dcx - (pi.prof || Din), pi.larg, t, pi.prof || Din, corIn));
       const cb = (r.cabs || []).find(k => k.andar === a); if (cb) out.push({ tubo: true, x: ox + X(a.x0) + 5, y: oy + by + cb.y, z: z0 + Din / 2, w: a.w - 10 });
     });
     // gavetas: frente + caixa (a caixa só aparece com a gaveta aberta)
     const zf = o.frentes === 'embutidas' ? Dcx - eP : Dcx;
     (r.gav || []).forEach(g => {
-      (g.divX || []).forEach(cx => B(X(g.x0 + cx - t / 2), by + g.andar.y0, z0, t, g.andar.hh, Din));
+      (g.divX || []).forEach(cx => B(X(g.x0 + cx - t / 2), by + g.andar.y0, z0, t, g.andar.hh, Din, corIn));
       const interno = g.andar && g.andar.interno;
       g.gavs.forEach(d => {
         const sai = abertas ? Math.min(d.cor || 400, 450) * 0.6 : 0;
         if (interno && !abertas) return;
         const fz = interno ? zf - 120 : zf;
         const ini = out.length, mv = { gav: sai, interno: !!interno };   // tudo o que corre com a gaveta (para o movimento de abrir)
-        B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, eP, corF, { frente: true });
+        B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, eP, interno ? corIn : corG, { frente: true });
         if (d.perf) B(X(d.fx), by + d.fy + d.fh, fz + sai, d.fw, d.perf, eP, 0x9aa3ad);
         if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - dc + sai, yb = by + d.fy + 15;
           B(bx, yb, bz, t, bh, dc, 0xece6da); B(bx + d.bw - t, yb, bz, t, bh, dc, 0xece6da); B(bx + t, yb, bz, d.bw - 2 * t, bh, t, 0xece6da); B(bx, yb - 6, bz, d.bw, 6, dc, 0xe0d9c8);
@@ -128,8 +128,8 @@
         m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), linha)); m.position.set(b.x, b.y, b.z); grupo.add(m); reg(m, b); return;
       }
       const m = caixa(b);
-      if (b.porta) {   // pivô na dobradiça: do lado oposto ao puxador
-        const piv = new THREE.Group(), dir = b.porta.lado === 'esq';
+      if (b.porta) {   // pivô na dobradiça
+        const piv = new THREE.Group(), dir = b.porta.lado === 'dir';   // lado = lado da dobradiça (o mesmo do furo de caneco no manual)
         piv.position.set(dir ? b.x + b.w : b.x, b.y, b.z + b.d);
         m.position.set(dir ? -b.w / 2 : b.w / 2, b.h / 2, -b.d / 2); piv.add(m);
         if (b.porta.perf) { const pf = caixa({ w: b.w, h: b.porta.perf, d: b.d, c: 0x9aa3ad }); pf.position.set(dir ? -b.w / 2 : b.w / 2, b.h + b.porta.perf / 2, -b.d / 2); piv.add(pf); }

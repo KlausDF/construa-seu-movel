@@ -44,9 +44,45 @@ const MODELOS = [
   { cat: 'Aéreos', id: 'aereoGav', nome: 'Aéreo com gavetas', desc: '2 gavetas embaixo e portas com prateleira em cima, preso na parede.', f: p => { Object.assign(p, { nome: 'Aéreo com gavetas', ambiente: 'Outro', L: 800, A: 700, P: 400 }); Object.assign(p.opt, { costas: false, parede: true, portaCheia: true, frentes: 'sobrepostas', puxador: { tipo: 'botao', h: 25 }, fundo: { tipo: 'embutido', esp: 15 } }); p.opt.rodizio.usa = false; p.opt.tamp.usa = false; p.andares = [{ tipo: 'gavetas', n: 2, lin: 1, h: 160 }, { tipo: 'portas', np: 0, pint: 1, h: 0 }]; return p; } },
   { cat: 'Aéreos', id: 'aereoMeia', nome: 'Aéreo meia porta', desc: 'Portas em cima e nicho aberto com prateleira embaixo. Troque a ordem com as setas.', f: p => { Object.assign(p, { nome: 'Aéreo meia porta', ambiente: 'Outro', L: 900, A: 700, P: 350 }); Object.assign(p.opt, { costas: false, parede: true, portaCheia: true, frentes: 'sobrepostas', puxador: { tipo: 'botao', h: 25 }, fundo: { tipo: 'embutido', esp: 15 } }); p.opt.rodizio.usa = false; p.opt.tamp.usa = false; p.andares = [{ tipo: 'vao', h: 250, pint: 0 }, { tipo: 'portas', np: 0, pint: 1, h: 0 }]; return p; } },
   { cat: 'Aéreos', id: 'aereoNicho', nome: 'Aéreo de nichos', desc: 'Prateleiras abertas, sem portas, preso na parede.', f: p => { Object.assign(p, { nome: 'Aéreo de nichos', ambiente: 'Outro', L: 900, A: 600, P: 300 }); Object.assign(p.opt, { costas: false, parede: true, fundo: { tipo: 'embutido', esp: 15 } }); p.opt.rodizio.usa = false; p.opt.tamp.usa = false; p.andares = [{ tipo: 'vao', h: 0 }, { tipo: 'vao', h: 0 }]; return p; } },
-  { cat: 'Outros', id: 'livre', nome: 'Começar do zero', desc: 'Uma caixa simples com um vão. Você monta os andares.', f: p => { Object.assign(p, { nome: 'Meu móvel', ambiente: 'Outro', L: 600, A: 800, P: 400 }); p.opt.costas = false; p.opt.rodizio.usa = false; p.opt.tamp.usa = false; p.andares = [{ tipo: 'vao', h: 0 }]; return p; } }
+  { cat: 'Outros', id: 'livre', nome: 'Começar do zero', desc: 'Monte do seu jeito: colunas, portas inteiras ou só em cima ou embaixo, gavetas, prateleiras, base, fundo e cores.', f: p => { Object.assign(p, { nome: 'Meu móvel', ambiente: 'Outro', L: 600, A: 800, P: 400 }); p.opt.costas = false; p.opt.rodizio.usa = false; p.opt.tamp.usa = false; p.andares = [{ tipo: 'vao', h: 0 }]; return p; } }
 ];
+// ---------- Montar do zero (Klaus 18/12): o usuário escolhe base, colunas e o que vai em cada coluna ----------
+// W = { L, A, P (mm), base: rodizio|rodape|chao|parede, cols: [{ lay, ng, npr, larg, porta: auto|esq|dir|2 (esq/dir = lado da dobradiça) }], fundo: { tipo, esp }, frentes, cor, cor2, tamp, nome }
+const LAYOUTS = [
+  ['prat', 'Só prateleiras (aberto)'], ['porta', 'Porta inteira'], ['gav', 'Só gavetas'],
+  ['gavPorta', 'Gavetas embaixo + porta em cima'], ['portaGav', 'Porta embaixo + gavetas em cima'],
+  ['gavPrat', 'Gavetas embaixo + aberto em cima'], ['pratGav', 'Aberto embaixo + gavetas em cima'],
+  ['portaBaixo', 'Porta só embaixo (aberto em cima)'], ['portaCima', 'Porta só em cima (aberto embaixo)'],
+  ['gavInt', 'Porta com gavetas escondidas dentro']];
+function zero(W) {
+  const p = M.padrao(), o = p.opt;
+  Object.assign(p, { nome: W.nome || 'Meu móvel', ambiente: W.ambiente || 'Outro', L: W.L, A: W.A, P: W.P });
+  o.tamp.usa = !!W.tamp && W.base !== 'parede'; o.costas = false; o.rodizio.usa = W.base === 'rodizio';
+  o.rodape = { usa: W.base === 'rodape', h: 100, recuo: 30 };
+  o.fundo = { tipo: (W.fundo && W.fundo.tipo) || 'sobreposto', esp: (W.fundo && W.fundo.esp) || 6 };
+  if (W.base === 'parede') { o.parede = true; o.portaCheia = true; if (o.fundo.esp < 15 || o.fundo.tipo !== 'embutido') o.fundo = { tipo: 'embutido', esp: 15 }; }
+  if (W.frentes) o.frentes = W.frentes;
+  if (W.puxador === 'botao') o.puxador = { tipo: 'botao', h: 25 };
+  o.cor = W.cor || 'Branco';
+  if (W.cor2 && W.cor2 !== o.cor) o.cor2 = { usa: true, cor: W.cor2, marca: '', nome: '', tamp: true, rod: false };
+  if (W.corIn && W.corIn !== o.cor) o.corIn = { usa: true, cor: W.corIn, marca: '', nome: '' };
+  if (W.corGav === 'caixa') o.corGav = { modo: 'caixa' }; else if (W.corGav) o.corGav = { modo: 'outra', cor: W.corGav, marca: '', nome: '' };
+  const cols = W.cols && W.cols.length ? W.cols : [{ lay: 'porta' }];
+  p.colL = cols.length > 1 ? cols.map(c => +c.larg || 0) : undefined; if (!p.colL) delete p.colL;
+  p.andares = [];
+  cols.forEach((c, k) => {
+    const ng = Math.max(1, Math.min(6, +c.ng || 2)), npr = Math.max(0, Math.min(6, c.npr === undefined ? 1 : +c.npr)), hg = ng * 170, col = cols.length > 1 ? k : undefined;
+    const G = h => ({ tipo: 'gavetas', n: 1, lin: ng, h }), V = h => ({ tipo: 'vao', h, pint: npr }), pt = c.porta === 'esq' || c.porta === 'dir' ? { np: 1, lado: c.porta } : c.porta === '2' ? { np: 2 } : { np: 0 }, D = h => Object.assign({ tipo: 'portas', pint: npr, h }, pt);
+    const L = { prat: [V(0)], porta: [D(0)], gav: [G(0)], gavPorta: [G(hg), D(0)], portaGav: [D(0), G(hg)], gavPrat: [G(hg), V(0)], pratGav: [V(0), G(hg)],
+      portaBaixo: [D(0), V(0)], portaCima: [V(0), D(0)], gavInt: [Object.assign({ tipo: 'portas', gi: ng, h: 0 }, pt)] }[c.lay] || [D(0)];
+    L.forEach(x => { if (!x.pint) delete x.pint; if (col !== undefined) x.col = col; p.andares.push(x); });
+  });
+  // prateleiras que não cabem: o app tira uma por vez até caber (o usuário vê quantas ficaram)
+  for (let k = 0; k < 30; k++) { const al = M.calcular(p).alertas, a = al.find(x => x.id === 'pint' && p.andares[x.andar] && p.andares[x.andar].pint > 0), rd = al.find(x => x.id === 'rod');
+    if (rd) { o.rodizio.cap = [50, 60, 80, 100, 150].find(v => v >= rd.need) || 150; continue; } if (!a) break; p.andares[a.andar].pint--; }
+  return p;
+}
 function criar(id) { const m = MODELOS.find(x => x.id === id) || MODELOS[0]; return m.f(M.padrao()); }
 const CATS = ['Cozinha', 'Sala', 'Quarto', 'Aéreos', 'Outros'];
-root.MODELOS = { lista: MODELOS, criar, CATS };
+root.MODELOS = { lista: MODELOS, criar, CATS, zero, LAYOUTS };
 })(this);

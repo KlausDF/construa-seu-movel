@@ -33,6 +33,7 @@ function padrao() {
   };
 }
 
+const CAPS_ROD = [50, 60, 80, 100, 150];   // capacidades de rodízio comuns na loja (kg por roda)
 const PRAT_LONGA = 800, PASSO_FURO = 32;   // prateleira acima de 80 cm leva suporte no meio, no fundo; furos dos pinos a cada 32 mm (sistema 32)
 const BASE_DOB = 35, ZONA_BASE = 75, FOLGA_BRACO = 25;   // ZONA_BASE: a base da dobradiça ocupa a lateral até uns 65–75 mm da frente; FOLGA_BRACO: quanto a dobradiça entra no vão
 // fichas de corrediça: cada marca pede medidas diferentes. A do projeto fica em o.corredica e pode ser editada.
@@ -83,7 +84,7 @@ function calcular(p) {
   const Din = emb ? D - tf : D - tf;   // fundo embutido: atrás das prateleiras; sobreposto: pregado atrás
   const Dcx = emb ? D : D - tf;       // profundidade de laterais, base e tampo
   const esp = o.reforco === 'reforcada' ? 100 : o.reforco === 'padrao' ? 150 :
-    (o.rodizio.usa || p.andares.some(a => a.tipo === 'forno') ? 100 : 150);
+    (o.rodizio.usa || o.parede || p.andares.some(a => a.tipo === 'forno') ? 100 : 150);   // aéreo (suspenso) também reforçado (Klaus 18/12)
 
   const repartir = (total, lista, n, nome, extra) => {   // lista: medidas escolhidas (0 = automático)
     const v = Array.from({ length: n }, (_, i) => +(lista && lista[i]) || 0);
@@ -398,7 +399,7 @@ function calcular(p) {
   else if (recorte && !o.parede) av.push(`Rodapé da casa de ${r1(rc.h / 10)} × ${r1(rc.e / 10)} cm: ${o.rodizio.usa && hRod > rc.h ? 'o rodízio deixa o móvel acima dele e o móvel encosta na parede.' : `sem o rodapé do móvel, o móvel fica ${r1(rc.e / 10)} cm afastado da parede. Para encostar, escolha "Rodapé do móvel" na Base.`}`);
   if (o.rodizio.usa) {
     const porRoda = r1(total / 3);
-    if (porRoda > o.rodizio.cap) al.push({ tipo: 'erro', id: 'rod', txt: `Cada rodízio precisa aguentar ${porRoda} kg, mas o escolhido aguenta ${o.rodizio.cap} kg.`, fix: 'Usar rodízio de 50 kg ou mais' });
+    if (porRoda > o.rodizio.cap) al.push({ tipo: 'erro', id: 'rod', need: porRoda, txt: `Cada rodízio precisa aguentar ${porRoda} kg, mas o escolhido aguenta ${o.rodizio.cap} kg.`, fix: `Usar rodízio de ${CAPS_ROD.find(v => v >= porRoda) || 150} kg` });
   }
   if (forno) {
     if (forno.fL + 2 * forno.folga > forno.w + 0.5) al.push({ tipo: 'erro', id: 'fornoL', txt: `O forno precisa de ${forno.fL + 2 * forno.folga} mm de largura livre (forno + ${forno.folga} mm de cada lado), mas o nicho tem ${forno.w} mm.`, fix: nCol > 1 ? 'Alargar a coluna do forno' : 'Aumentar a largura do móvel' });
@@ -462,30 +463,44 @@ const MARCAS = {
 };
 const TIPOS_COR = ['Branco', 'Preto', 'Cinza', 'Cor lisa', 'Amadeirado'];
 const corTxt = c => (c.nome ? c.nome : c.tipo) + (c.marca && c.marca !== 'Outra' ? ' (' + c.marca + ')' : '');
-// cores do móvel: caixa e frentes. Com uma cor só, as duas são iguais.
+// cores do móvel por parte (Klaus 17/12 e 18/12): caixa (por fora), dentro, portas e frentes de gaveta.
+// o.cor/corMarca/corNome = caixa; o.corIn = dentro (prateleiras, divisórias, fundo, gavetas por dentro, gabaritos);
+// o.cor2 = portas (e frentes de gaveta, se o.corGav não mandar outra); o.corGav.modo = 'porta' | 'caixa' | 'outra'.
+const corDe = d => { const c = { tipo: d.cor || 'Branco', marca: d.marca || '', nome: d.nome || '' }; c.txt = corTxt(c); return c; };
 function coresDe(o) {
   const cx = { tipo: o.cor, marca: o.corMarca || '', nome: o.corNome || '' }; cx.txt = corTxt(cx);
-  const d = o.cor2 && o.cor2.usa ? o.cor2 : null;
-  const fr = d ? { tipo: d.cor || 'Branco', marca: d.marca || '', nome: d.nome || '' } : cx; if (d) fr.txt = corTxt(fr);
-  return { caixa: cx, frente: fr, duas: !!d && fr.txt !== cx.txt, tamp: !!(d && d.tamp), rod: !!(d && d.rod) };
+  const d = o.cor2 && o.cor2.usa ? o.cor2 : null, fr = d ? corDe(d) : cx;
+  const gm = (o.corGav && o.corGav.modo) || 'porta', gv = gm === 'caixa' ? cx : gm === 'outra' ? corDe(o.corGav) : fr;
+  const dn = o.corIn && o.corIn.usa ? corDe(o.corIn) : cx;
+  const lista = []; [cx, dn, fr, gv].forEach(c => { if (!lista.some(x => x.txt === c.txt)) lista.push(c); });
+  return { caixa: cx, frente: fr, gaveta: gv, dentro: dn, lista, duas: lista.length > 1, tamp: !!(d && d.tamp), rod: !!(d && d.rod) };
 }
-// em que cor sai cada peça: portas e frentes de gaveta na cor das frentes; tamponamento e rodapé conforme a escolha
-function corK(o, x, C) { C = C || coresDe(o); if (!C.duas) return 'caixa'; const k = x.cod || ''; if (k === 'porta' || k === 'frente') return 'frente'; if (k === 'tamp' && C.tamp) return 'frente'; if ((k === 'rodape' || k === 'rodapeT') && C.rod) return 'frente'; return 'caixa'; }
+// resumo das cores por parte: "Caixa: X · Dentro: Y · Portas: Z · Gavetas: W" (só as partes que mudam)
+function corResumo(o, frase) { const C = MOVEL.coresDe(o); if (!C.duas) return C.caixa.txt;
+  const ps = [['caixa', 'caixa', 'por fora'], ['dentro', 'por dentro', 'por dentro'], ['frente', 'portas', 'nas portas'], ['gaveta', 'frentes de gaveta', 'nas frentes de gaveta']].filter(([k], i) => i === 0 || C[k].txt !== C.caixa.txt || (k === 'gaveta' && C.gaveta.txt !== C.frente.txt));
+  return frase ? ps.map(([k, , f]) => `${C[k].txt} ${f}`).join(', ') : ps.map(([k, l]) => `${l[0].toUpperCase() + l.slice(1)}: ${C[k].txt}`).join(' · '); }
+// em que parte (cor) sai cada peça
+const COD_DENTRO = /^(div|dcol|prat|pint|fundo|glat|gfr|gfun|gfi|gil|git|gef|get|gpr|gtf|gtt|gab|gabp|gabt|rodapeT)$/;
+function corK(o, x, C) { C = C || coresDe(o); const k = x.cod || '';
+  if (k === 'porta') return 'frente'; if (k === 'frente') return 'gaveta';
+  if (k === 'tamp') return C.tamp ? 'frente' : 'caixa'; if (k === 'rodape') return C.rod ? 'frente' : 'caixa';
+  if (k === 'rodapeT') return 'dentro';
+  return COD_DENTRO.test(k) ? 'dentro' : 'caixa'; }
 const veioCor = (o, tipo) => o.veio != null ? !!o.veio : tipo === 'Amadeirado';
 function pintar(lista, o) { const C = coresDe(o); lista.forEach(x => { x.corK = corK(o, x, C); const c = C[x.corK]; x.corTxt = c.txt; x.corTipo = c.tipo; x.veioCor = veioCor(o, c.tipo) && !/^gab/.test(x.cod || ''); }); return C; }
-// plano de corte por cor: cada cor é uma chapa diferente
+// plano de corte por cor: cada cor é uma chapa diferente (partes com a mesma cor dividem a chapa)
 function planoCor(lista, o, CH) {
   const C = pintar(lista, o);
   if (!C.duas) return planoCorte(lista, veioCor(o, C.caixa.tipo), CH, C.caixa.tipo === 'Branco');
   const out = []; let algum = false;
-  ['caixa', 'frente'].forEach(k => { const ls = lista.filter(x => x.corK === k); if (!ls.length) return; const c = C[k], v = veioCor(o, c.tipo); algum = algum || v;
-    planoCorte(ls, v, CH, c.tipo === 'Branco').forEach(e => { e.cor = c.txt; e.corK = k; e.veio = v; out.push(e); }); });
+  C.lista.forEach(c => { const ls = lista.filter(x => x.corTxt === c.txt); if (!ls.length) return; const v = veioCor(o, c.tipo); algum = algum || v;
+    planoCorte(ls, v, CH, c.tipo === 'Branco').forEach(e => { e.cor = c.txt; e.corK = ls[0].corK; e.veio = v; out.push(e); }); });
   out.veio = algum; out.ch = CH || CHAPA; out.duas = true; return out;
 }
-// fita por cor (só quando o móvel tem duas cores)
+// fita por cor (só quando o móvel tem mais de uma cor)
 function fitaCor(lista, o) {
   const C = coresDe(o); if (!C.duas) return null; const f = {};
-  lista.forEach(x => { if (!x.fitaMm) return; const c = C[x.corK || 'caixa'].txt, k = x.esp >= 25 ? 35 : o.fitaLarg; f[c] = f[c] || {}; f[c][k] = f[c][k] || {}; f[c][k][x.esp] = (f[c][k][x.esp] || 0) + x.fitaMm; });
+  lista.forEach(x => { if (!x.fitaMm) return; const c = x.corTxt || C[x.corK || 'caixa'].txt, k = x.esp >= 25 ? 35 : o.fitaLarg; f[c] = f[c] || {}; f[c][k] = f[c][k] || {}; f[c][k][x.esp] = (f[c][k][x.esp] || 0) + x.fitaMm; });
   return f;
 }
 function planoCorte(lista, veio, CH, meiaOk) {
@@ -845,6 +860,6 @@ function verificar(R) {
   }));
   return { total: res.length, falhas: res.filter(x => !x.ok), itens: res };
 }
-const API = { MARCAS, TIPOS_COR, coresDe, corTxt, corK, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
+const API = { MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);
