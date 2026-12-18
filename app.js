@@ -119,7 +119,7 @@ function htmlAndares() {
       const so = (k, vals, cur) => `<select data-a="${i}" data-k="${k}">${vals.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
       const ra = r && r.andares[i], np = ra && ra._np;
       if (a.tipo === 'portas') corpo = `<div class="row"><div><label>Portas</label>${so('np', [[0, 'Auto' + (np ? ' (' + np + ')' : '')], [1, '1'], [2, '2']], a.np || 0)}</div>
-        ${(np || a.np) === 1 ? `<div><label>Abre para</label>${so('lado', [['esq', 'Esquerda'], ['dir', 'Direita']], a.lado || 'esq')}</div>` : ''}
+        ${(np || a.np) === 1 ? `<div><label>Abre para (lado da dobradiça)</label>${so('lado', [['esq', 'Esquerda'], ['dir', 'Direita']], a.lado || ((r && (r.portas || []).find(d => d.ai === i)) || {}).lado || 'esq')}</div>` : ''}
         <div><label>Altura (cm)</label><input data-a="${i}" data-k="hcm" type="number" step="0.1" placeholder="automático" value="${a.h ? a.h / 10 : ''}"></div>
         <div><label>Gavetas dentro</label>${so('gi', [0, 1, 2, 3, 4, 5, 6].map(v => [v, v === 0 ? 'Nenhuma' : v]), a.gi || 0)}</div>
         ${a.gi ? `<div><label>Afastar das dobradiças</label>${so('grec', [[30, '3 cm de cada lado (espelho)'], [40, '4 cm de cada lado (espelho)']], a.grec === 40 || a.gcal === 3 ? 40 : 30)}</div>` : ''}
@@ -689,6 +689,7 @@ function zRender() {
   } catch (er) { prev = '<p class="hint">Não consegui desenhar com essas escolhas.</p>'; }
   const cols = W.cols.map((c, k) => `<div class="zcol"><h4>${W.cols.length > 1 ? `Coluna ${k + 1} <span class="hint">(da esquerda para a direita)</span>` : 'O que vai no móvel'}${k === 0 && W.cols.length > 1 ? ` <button class="lnk" data-z="copia">Copiar para todas</button>` : ''}</h4>
     <div class="seg zlay">${MODELOS.LAYOUTS.map(([v, l]) => `<button data-z="lay" data-k="${k}" data-v="${v}" class="${c.lay === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+    ${/porta|Porta|gavInt/.test(c.lay) ? `<label>Porta${c.lay === 'porta' || c.lay === 'gavInt' ? '' : 's desta parte'}</label><div class="seg">${[['auto', 'Automático'], ['esq', '1 porta, abre para a esquerda'], ['dir', '1 porta, abre para a direita'], ['2', '2 portas']].map(([v, l]) => `<button data-z="pt" data-k="${k}" data-v="${v}" class="${(c.porta || 'auto') === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
     ${zTem(c.lay, 'gav') ? `<label>Quantas gavetas${c.lay === 'gavInt' ? ' escondidas atrás da porta' : ''} (uma em cima da outra)</label>${nums('ng', 1, 5, c.ng, k)}` : ''}
     ${zTem(c.lay, 'prat') ? `<label>Prateleiras ${/porta|Porta/.test(c.lay) && !/Baixo|Cima/.test(c.lay) ? 'dentro da porta' : 'em cada parte'}</label>${nums('npr', 0, 5, c.npr, k)}` : ''}</div>`).join('');
   $('#dlgBody').innerHTML = `<h3 style="margin-top:0">Montar do zero</h3>
@@ -713,7 +714,7 @@ document.addEventListener('click', e => {
   const W = WZ, k = +b.dataset.k, v = b.dataset.v, z = b.dataset.z;
   if (z === 'criar') { let x; try { x = zP(); } catch (er) { toast('Não consegui criar com essas escolhas.'); return; } $('#dlg').close(); iniciar(x); toast('Móvel criado. Ajuste o que quiser nos andares e no painel de opções.'); return; }
   if (z === 'base') W.base = v; else if (z === 'ncol') { const n = +v; while (W.cols.length < n) W.cols.push(Object.assign({}, W.cols[W.cols.length - 1])); W.cols.length = n; if (W.Lc < n * 30) W.Lc = n * 40; }
-  else if (z === 'lay') W.cols[k].lay = v; else if (z === 'ng') W.cols[k].ng = +v; else if (z === 'npr') W.cols[k].npr = +v;
+  else if (z === 'lay') W.cols[k].lay = v; else if (z === 'ng') W.cols[k].ng = +v; else if (z === 'pt') W.cols[k].porta = v; else if (z === 'npr') W.cols[k].npr = +v;
   else if (z === 'copia') W.cols = W.cols.map(() => Object.assign({}, W.cols[0]));
   else if (z === 'ftipo') W.fundo.tipo = v; else if (z === 'fesp') W.fundo.esp = +v; else if (z === 'frentes') W.frentes = v; else if (z === 'puxador') W.puxador = v;
   else if (z === 'cor') { W.cor = v; if (W.cor2 === v) W.cor2 = ''; } else if (z === 'cor2') W.cor2 = v; else if (z === 'tamp') W.tamp = v === '1';

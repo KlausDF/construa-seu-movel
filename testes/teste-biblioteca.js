@@ -74,7 +74,7 @@ for (const m of MODELOS.lista) {
   for (let i = 0; i < NVAR * 2; i++) {
     const nc = 1 + Math.floor(rnd() * 4), base = pick(['rodizio', 'rodape', 'chao', 'parede']);
     const W = { L: Math.min(1800, Math.round(nc * (300 + rnd() * 300))), A: base === 'parede' ? Math.round(400 + rnd() * 500) : Math.round(600 + rnd() * 1400), P: Math.round(300 + rnd() * 300), base,
-      cols: Array.from({ length: nc }, () => ({ lay: pick(lays), ng: 1 + Math.floor(rnd() * 5), npr: Math.floor(rnd() * 6) })),
+      cols: Array.from({ length: nc }, () => ({ lay: pick(lays), ng: 1 + Math.floor(rnd() * 5), npr: Math.floor(rnd() * 6), porta: pick(['auto', 'esq', 'dir', '2']) })),
       fundo: { tipo: pick(['sobreposto', 'embutido']), esp: pick([6, 9, 15, 18]) }, frentes: pick(['sobrepostas', 'embutidas']), puxador: pick(['perfil', 'botao']), cor: pick(MOVEL.TIPOS_COR), cor2: pick(['', 'Amadeirado', 'Preto']), tamp: rnd() < 0.4 };
     const p = MODELOS.zero(W), R = calc(p); if (R.alertas.length) zBloq++; else zOk++;
     ok(!R.alertas.some(a => a.id === 'pint' || (a.id === 'rod' && a.need <= 150)), 'Montar do zero: o app deveria ajustar prateleiras e rodízio sozinho: ' + R.alertas.map(a => a.txt).join(' / '));

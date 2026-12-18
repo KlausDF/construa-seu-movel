@@ -47,7 +47,7 @@ const MODELOS = [
   { cat: 'Outros', id: 'livre', nome: 'Começar do zero', desc: 'Monte do seu jeito: colunas, portas inteiras ou só em cima ou embaixo, gavetas, prateleiras, base, fundo e cores.', f: p => { Object.assign(p, { nome: 'Meu móvel', ambiente: 'Outro', L: 600, A: 800, P: 400 }); p.opt.costas = false; p.opt.rodizio.usa = false; p.opt.tamp.usa = false; p.andares = [{ tipo: 'vao', h: 0 }]; return p; } }
 ];
 // ---------- Montar do zero (Klaus 18/12): o usuário escolhe base, colunas e o que vai em cada coluna ----------
-// W = { L, A, P (mm), base: rodizio|rodape|chao|parede, cols: [{ lay, ng, npr, larg }], fundo: { tipo, esp }, frentes, cor, cor2, tamp, nome }
+// W = { L, A, P (mm), base: rodizio|rodape|chao|parede, cols: [{ lay, ng, npr, larg, porta: auto|esq|dir|2 (esq/dir = lado da dobradiça) }], fundo: { tipo, esp }, frentes, cor, cor2, tamp, nome }
 const LAYOUTS = [
   ['prat', 'Só prateleiras (aberto)'], ['porta', 'Porta inteira'], ['gav', 'Só gavetas'],
   ['gavPorta', 'Gavetas embaixo + porta em cima'], ['portaGav', 'Porta embaixo + gavetas em cima'],
@@ -70,9 +70,9 @@ function zero(W) {
   p.andares = [];
   cols.forEach((c, k) => {
     const ng = Math.max(1, Math.min(6, +c.ng || 2)), npr = Math.max(0, Math.min(6, c.npr === undefined ? 1 : +c.npr)), hg = ng * 170, col = cols.length > 1 ? k : undefined;
-    const G = h => ({ tipo: 'gavetas', n: 1, lin: ng, h }), V = h => ({ tipo: 'vao', h, pint: npr }), D = h => ({ tipo: 'portas', np: 0, pint: npr, h });
+    const G = h => ({ tipo: 'gavetas', n: 1, lin: ng, h }), V = h => ({ tipo: 'vao', h, pint: npr }), pt = c.porta === 'esq' || c.porta === 'dir' ? { np: 1, lado: c.porta } : c.porta === '2' ? { np: 2 } : { np: 0 }, D = h => Object.assign({ tipo: 'portas', pint: npr, h }, pt);
     const L = { prat: [V(0)], porta: [D(0)], gav: [G(0)], gavPorta: [G(hg), D(0)], portaGav: [D(0), G(hg)], gavPrat: [G(hg), V(0)], pratGav: [V(0), G(hg)],
-      portaBaixo: [D(0), V(0)], portaCima: [V(0), D(0)], gavInt: [{ tipo: 'portas', np: 0, gi: ng, h: 0 }] }[c.lay] || [D(0)];
+      portaBaixo: [D(0), V(0)], portaCima: [V(0), D(0)], gavInt: [Object.assign({ tipo: 'portas', gi: ng, h: 0 }, pt)] }[c.lay] || [D(0)];
     L.forEach(x => { if (!x.pint) delete x.pint; if (col !== undefined) x.col = col; p.andares.push(x); });
   });
   // prateleiras que não cabem: o app tira uma por vez até caber (o usuário vê quantas ficaram)
