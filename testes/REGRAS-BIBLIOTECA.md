@@ -93,3 +93,4 @@ O teste roda para cada um dos 22 modelos, na chapa de 1850 e na de 1830, e em 15
 4. **D4.** Rodar `node testes/teste-biblioteca.js` até dar 0 falhas.
 5. **D5.** Abrir no navegador, nos tamanhos celular e computador, conferir 2D, 3D, os 3 PDFs e o roteiro de produção.
 6. **D6.** Avisar o Klaus: o que o móvel tem, quais gabaritos entraram e o resultado do teste.
+- **B13. Puxador (Klaus, 18/12, app 18d).** Perfil em cima (desconta a altura da porta), perfil na lateral da porta, do lado oposto à dobradiça (desconta a largura; certo para aéreo rente ao teto e porta alta; nas gavetas o perfil continua em cima), puxador comum ou sem puxador. O teste R9 confere a medida da porta, a peça na lista de corte e o perfil nas ferragens.

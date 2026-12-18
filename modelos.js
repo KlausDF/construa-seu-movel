@@ -62,7 +62,8 @@ function zero(W) {
   o.fundo = { tipo: (W.fundo && W.fundo.tipo) || 'sobreposto', esp: (W.fundo && W.fundo.esp) || 6 };
   if (W.base === 'parede') { o.parede = true; o.portaCheia = true; if (o.fundo.esp < 15 || o.fundo.tipo !== 'embutido') o.fundo = { tipo: 'embutido', esp: 15 }; }
   if (W.frentes) o.frentes = W.frentes;
-  if (W.puxador === 'botao') o.puxador = { tipo: 'botao', h: 25 };
+  if (W.puxador === 'botao' || W.puxador === 'nenhum') o.puxador = { tipo: W.puxador, h: 25 };
+  else if (W.puxador === 'perfilLado') o.puxador = { tipo: 'perfil', h: 25, pos: 'lado' };
   o.cor = W.cor || 'Branco';
   if (W.cor2 && W.cor2 !== o.cor) o.cor2 = { usa: true, cor: W.cor2, marca: '', nome: '', tamp: true, rod: false };
   if (W.corIn && W.corIn !== o.cor) o.corIn = { usa: true, cor: W.corIn, marca: '', nome: '' };

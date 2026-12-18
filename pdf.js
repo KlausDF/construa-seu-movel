@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18c', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18d', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -218,10 +218,10 @@ function BORDAS(r, x) {
   const parte = (q, med, i) => q ? `${q} lado${q > 1 ? 's' : ''} de ${n(med)}${ond[i] ? ' (' + ond[i] + ')' : ''}` : '';
   return [parte(x.mais, x.L, 0), parte(x.menos, x.C, lado)].filter(Boolean).join(' + ');
 }
-function portasDe(r, x) { return (r.portas || []).filter(d => d.w === x.L && d.h === x.C || d.w === x.C && d.h === x.L); }
+function portasDe(r, x) { return (r.portas || []).filter(d => { const w = d.wc || d.w; return w === x.L && d.h === x.C || w === x.C && d.h === x.L; }); }
 function txtPortas(r) {
-  const g = {}; (r.portas || []).forEach(d => { const k = d.w + 'x' + d.h; (g[k] = g[k] || { d, e: 0, dr: 0 }); d.lado === 'esq' ? g[k].e++ : g[k].dr++; });
-  return Object.values(g).map(({ d, e, dr }) => `Porta ${n(d.w)} × ${n(d.h)} mm: ${d.nd} furos de 35 mm (12 mm de fundo), centro a 22 mm da borda da dobradiça e a ${d.dy.map(n).join(', ')} mm da borda de baixo. ${e ? e + ' com dobradiça à esquerda' : ''}${e && dr ? ' e ' : ''}${dr ? dr + ' com dobradiça à direita' : ''} (olhando a porta pela frente).`);
+  const g = {}; (r.portas || []).forEach(d => { const k = (d.wc || d.w) + 'x' + d.h; (g[k] = g[k] || { d, e: 0, dr: 0 }); d.lado === 'esq' ? g[k].e++ : g[k].dr++; });
+  return Object.values(g).map(({ d, e, dr }) => `Porta ${n(d.wc || d.w)} × ${n(d.h)} mm: ${d.nd} furos de 35 mm (12 mm de fundo), centro a 22 mm da borda da dobradiça e a ${d.dy.map(n).join(', ')} mm da borda de baixo. ${e ? e + ' com dobradiça à esquerda' : ''}${e && dr ? ' e ' : ''}${dr ? dr + ' com dobradiça à direita' : ''} (olhando a porta pela frente).`);
 }
 function figAberta(c, r, h) {
   const ab0 = DESENHO.DES.abertas; DESENHO.DES.abertas = false; c.fig(DESENHO.vistas(r), h);
@@ -266,6 +266,7 @@ function loja(r) {
   c.tab(['Item', 'Qtd', 'Especificação'], r.ferragens.map(f => [f.item, f.qtd + (f.un ? ' ' + f.un : ''), f.esp]), [70, 26, 86]);
   c.h2(`${sec++}. Observações`);
   const obs = [];
+  if (o.puxador.tipo === 'perfil' && o.puxador.pos === 'lado' && (r.portas || []).length) obs.push(`As portas ${r.idDe('porta')} levam o perfil puxador em pé, na borda do lado oposto à dobradiça: a chapa da porta já desconta ${o.puxador.h} mm na largura.`);
   if (r.nGav && o.puxador.tipo === 'perfil') obs.push(`As frentes ${r.idDe('frente')} são em MDF de 18 mm porque levam perfil puxador de alumínio para chapa de 18 mm.`);
   obs.push('Não troque medida, espessura, cor ou fita sem falar com o cliente: qualquer mudança gera uma nova versão do pedido, com outro código.', 'Ao entregar, o cliente confere cada peça com a trena (até 1 mm de diferença é aceito).');
   c.lista(obs);

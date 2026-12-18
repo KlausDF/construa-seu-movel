@@ -98,7 +98,8 @@ function vistas(r) {
   });
   (DES.abertas ? [] : r.portas || []).forEach(d => {
     const x = fx + sob + t + d.x, y = by + d.y;
-    R(x, y, d.w, d.h, C.frente); if (d.perf) R(x, y + d.h, d.w, d.perf, C.perfil);
+    if (d.perfPos === 'lado') { const xc = d.lado === 'esq' ? x : x + d.perf; R(xc, y, d.wc, d.h, C.frente); R(d.lado === 'esq' ? x + d.wc : x, y, d.perf, d.h, C.perfil); }
+    else { R(x, y, d.w, d.h, C.frente); if (d.perf) R(x, y + d.h, d.w, d.perf, C.perfil); }
     // d.lado = lado da dobradiça. O tracejado converge para a dobradiça; o puxador fica do outro lado.
     it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + d.w - 4 : x + 4, y2: y + d.h - 4, col: C.cinza, dash: true });
     it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + d.w - 4 : x + 4, y2: y + 4, col: C.cinza, dash: true });
@@ -135,7 +136,7 @@ function vistas(r) {
     if (a.tipo === 'forno') { R(D0 + 10, by + a.y0, a.fP, a.fA, C.forno); }
     const pi = (r.pints || []).find(x => x.andar === a); if (pi) pi.ys.forEach(y => R(D0 + r.Din - pi.prof, by + y, pi.prof, t, C.mdf2));
     const cb = (r.cabs || []).find(x => x.andar === a); if (cb) it.push({ k: 'c', x: D0 + r.Din / 2, y: by + cb.y, r: 14, f: C.perfil });
-    if (a.tipo === 'portas') (r.portas || []).filter(d => d.andar === a).slice(0, 1).forEach(d => { const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF; R(fz, by + d.y, d.eF, d.h, C.frente); if (d.perf) R(fz, by + d.y + d.h, d.eF, d.perf, C.perfil); });
+    if (a.tipo === 'portas') (r.portas || []).filter(d => d.andar === a).slice(0, 1).forEach(d => { const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF; R(fz, by + d.y, d.eF, d.h, C.frente); if (d.perf && d.perfPos !== 'lado') R(fz, by + d.y + d.h, d.eF, d.perf, C.perfil); });
   });
   if (o.tamp.usa) R(sx, by + r.H, p.P, r.tE, C.mdf2);
   D(sx, p.A, sx + p.P, p.A, n(p.P), 40);
