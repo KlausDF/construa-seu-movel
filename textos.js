@@ -484,9 +484,9 @@ function textoIA(r) {
   const p = r.p, o = p.opt, faixas = [], cols = r.colunas || [{ andares: r.andares, w: r.Wi }];
   const desc = a => {
     const pct = Math.round(a.hh / r.Hi * 100);
-    if (a.tipo === 'gavetas') return `${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`;
+    if (a.tipo === 'gavetas') return `${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : o.puxador.tipo === 'passante' ? ', sem puxador aparente (puxador passante: fresta de 2 cm entre as frentes)' : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`;
     if (a.tipo === 'forno') return `nicho aberto com um forno elétrico de bancada (${n(a.hh / 10)} cm, ${pct}%), com um palmo livre em volta do forno`;
-    if (a.tipo === 'portas') return `${a._np === 1 ? '1 porta fechada' : (a._np || 2) + ' portas fechadas lado a lado'} (${n(a.hh / 10)} cm, ${pct}%)${o.puxador.tipo === 'perfil' ? (o.puxador.pos === 'lado' ? ', com perfil puxador de alumínio fino em pé, na borda do lado oposto às dobradiças' : ', com perfil puxador de alumínio fino no topo') : o.puxador.tipo === 'botao' ? ', com puxador pequeno' : ''}`;
+    if (a.tipo === 'portas') return `${a._np === 1 ? '1 porta fechada' : (a._np || 2) + ' portas fechadas lado a lado'} (${n(a.hh / 10)} cm, ${pct}%)${o.puxador.tipo === 'perfil' ? (o.puxador.pos === 'lado' ? ', com perfil puxador de alumínio fino em pé, na borda do lado oposto às dobradiças' : ', com perfil puxador de alumínio fino no topo') : o.puxador.tipo === 'botao' ? ', com puxador pequeno' : o.puxador.tipo === 'passante' ? `, sem puxador aparente: a porta passa 2 cm da caixa ${o.parede ? 'para baixo' : 'para cima'} (puxador passante)` : ''}`;
     return `vão aberto sem porta (${n(a.hh / 10)} cm, ${pct}%)${a.pint ? `, com ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : ''}${a.cab ? ', com cabideiro' : ''}`;
   };
   if (cols.length > 1) {
@@ -505,7 +505,7 @@ function textoIA(r) {
   }
   r.andares.slice().reverse().forEach(a => {
     const pct = Math.round(a.hh / r.Hi * 100);
-    if (a.tipo === 'gavetas') faixas.push(`${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura da caixa)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`);
+    if (a.tipo === 'gavetas') faixas.push(`${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura da caixa)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : o.puxador.tipo === 'passante' ? ', sem puxador aparente (puxador passante: fresta de 2 cm entre as frentes)' : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`);
     else faixas.push(desc(a));
   });
   const claro = /branco|off|cinza claro|bege/i.test(o.cor);

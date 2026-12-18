@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18e', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18f', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -189,6 +189,11 @@ function pedido(r) {
   if (r.nGav && o.puxador.tipo === 'perfil') {
     c.h2(`${sec++}. Frentes com perfil puxador de alumínio (atenção)`);
     c.box('', `As frentes ${r.idDe('frente')} são em MDF de 18 mm porque o perfil puxador é para chapa de 18 mm. Elas levam fita nos 4 lados. A altura da chapa já desconta o perfil: ${o.puxador.h} mm acima da chapa (padrão do app, tipo SP0046). Se o cliente comprar outro perfil, a frente muda: confirmar antes de cortar.`, [255, 243, 205], [224, 168, 0]);
+  }
+  if ((r.mods || [r]).some(m => m.nGav || m.nPor) && o.puxador.tipo === 'passante') {
+    const pa = n((o.puxador.pas || 20) / 10);
+    c.h2(`${sec++}. Puxador passante (atenção)`);
+    c.box('', `Não há puxador comprado: ${o.parede ? 'a porta de baixo passa ' + pa + ' cm da caixa, para baixo' : 'a frente de cima passa ' + pa + ' cm da caixa, para cima'}, e a borda dela é o puxador. Entre frentes empilhadas fica uma fresta de ${pa} cm para os dedos. As medidas das portas e das frentes já contam isso: corte como está na lista. A altura do móvel é a mesma do projeto.${o.tamp && o.tamp.usa && !o.parede ? ' O tamponamento fica 3 cm atrás da frente da caixa.' : ''}`);
   }
   (r.mods || [r]).forEach(rm => { if (rm.forno && rm.emb) { c.need(90); c.h2(`${sec++}. Usinagem no fundo ${rm.idDe('fundo')} (vista pela face de trás)${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.fig(DESENHO.FIGS.fundo(rm), 75); c.p(`Recorte da grelha: ${o.grelha.L} × ${o.grelha.A} mm, ${rm.nCol > 1 ? 'a ' + n(rm.usin.gx) + ' mm da borda esquerda (vista de trás)' : 'centralizado'}, a 40 mm da borda de cima. Furo do plugue: Ø80 mm, a ${n(rm.usin.px)} mm da borda esquerda (vista de trás) e a ${n(rm.forno.y0 - rm.t + 80)} mm de baixo.`); } });
   (r.mods || [r]).forEach(rm => { if (rm.nPor) { c.need(80); c.h2(`${sec++}. Usinagem: furos das dobradiças nas portas ${rm.idDe('porta')}${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.lista(txtPortas(rm)); c.fig(DESENHO.FIGS.porta(rm, 0), 60); } });

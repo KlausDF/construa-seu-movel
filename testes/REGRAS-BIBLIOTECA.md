@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 7 · 18/12/2026 11h40 (Brasília) · app 2026-12-18c**
+**Código REG-BIB · versão 8 · 18/12/2026 19h50 (Brasília) · app 2026-12-18f**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -20,6 +20,12 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 - **A8. Forno: espaço mínimo de 5 cm** nos lados, em cima e atrás, com os botões "Mínimo possível" e "Padrão".
 - **A9. Roteiro de produção em todo móvel (Klaus, 17/12).** Todo móvel gera o documento "6. Roteiro de produção (passo a passo)" (`PDFS.roteiro`), feito com os dados dele: medidas do lugar, peças compradas que definem medidas (quadro ATENÇÃO), lojas e marcas, perguntas à loja, gabaritos, avisos, aprovação, corte, recebimento e montagem, mais a folha de anotações. Ele vai junto no "Enviar todos" e no "Baixar todos" até virar rotina; o profissional desliga numa caixinha (fica guardado no aparelho, `csm_roteiro_v1`). Móvel novo: conferir que o roteiro sai sem erro.
 - **A10. Montar do zero (Klaus, 18/12).** O modelo "Começar do zero" abre o assistente: base (rodízio, rodapé, direto no chão ou suspenso), 1 a 4 colunas e, em cada coluna, um dos 10 arranjos (`MODELOS.LAYOUTS`: prateleiras, porta inteira, só gavetas, gavetas + porta, porta + gavetas, gavetas + aberto, aberto + gavetas, porta só embaixo, porta só em cima, gavetas escondidas atrás da porta), com nº de gavetas e de prateleiras, fundo, frentes, puxador, cor da caixa e das portas e tamponamento. `MODELOS.zero(W)` monta o projeto e tira sozinho as prateleiras que não cabem e escolhe o rodízio pelo peso. Suspenso (aéreo) leva parafusos reforçados, a cada 10 cm.
+- **A11. Puxador passante (Klaus, 18/12).** Todo móvel, da biblioteca e os novos, aceita o puxador passante (opção Puxador): a própria frente passa da caixa e a borda vira o puxador, sem comprar nada.
+  - Passa 2 cm (padrão das marcenarias, editável de 1 a 5 cm). No aéreo passa para baixo; no chão, para cima.
+  - A altura do móvel não muda (A7): a caixa fica 2 cm mais baixa. Com tamponamento, a frente sobe na altura dele (no máximo a espessura dele) e o tamponamento fica 3 cm atrás da frente da caixa.
+  - Entre frentes empilhadas (gaveta sobre gaveta, gaveta sobre porta) fica uma fresta de 2 cm. Frente embutida ou módulo com outro encostado do lado de puxar: a frente não passa, fica a fresta.
+  - Borda de puxar acima de 1,70 m (guarda-roupa, porta alta): aviso para usar perfil na lateral ou puxador comum.
+  - O teste R10 confere: sem puxador nas ferragens, e toda frente dentro da altura do móvel.
 - **A6. Documentos com código.** Todo documento leva código, versão, data e hora de Brasília e a versão do app.
 
 ## B. Medidas e limites (com fonte)
