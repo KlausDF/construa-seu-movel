@@ -75,12 +75,12 @@ function zero(W) {
     const ng = Math.max(1, Math.min(6, +c.ng || 2)), npr = Math.max(0, Math.min(6, c.npr === undefined ? 1 : +c.npr)), hg = ng * 170, col = cols.length > 1 ? k : undefined;
     const G = h => ({ tipo: 'gavetas', n: 1, lin: ng, h }), V = h => ({ tipo: 'vao', h, pint: npr }), pt = c.porta === 'esq' || c.porta === 'dir' ? { np: 1, lado: c.porta } : c.porta === '2' ? { np: 2 } : { np: 0 }, D = h => Object.assign({ tipo: 'portas', pint: npr, h }, pt);
     const L = { prat: [V(0)], porta: [D(0)], gav: [G(0)], gavPorta: [G(hg), D(0)], portaGav: [D(0), G(hg)], gavPrat: [G(hg), V(0)], pratGav: [V(0), G(hg)],
-      portaBaixo: [D(0), V(0)], portaCima: [V(0), D(0)], gavInt: [Object.assign({ tipo: 'portas', gi: ng, h: 0 }, pt)] }[c.lay] || [D(0)];
+      portaBaixo: [D(0), V(0)], portaCima: [V(0), D(0)], gavInt: [Object.assign({ tipo: 'portas', gi: ng, h: 0, pint: npr }, pt)] }[c.cobre && /^(gavPorta|portaGav)$/.test(c.lay) ? 'gavInt' : c.lay] || [D(0)];
     L.forEach(x => { if (!x.pint) delete x.pint; if (col !== undefined) x.col = col; p.andares.push(x); });
   });
   // prateleiras que não cabem: o app tira uma por vez até caber (o usuário vê quantas ficaram)
   for (let k = 0; k < 30; k++) { const al = M.calcular(p).alertas, a = al.find(x => x.id === 'pint' && p.andares[x.andar] && p.andares[x.andar].pint > 0), rd = al.find(x => x.id === 'rod');
-    if (rd) { o.rodizio.cap = [50, 60, 80, 100, 150].find(v => v >= rd.need) || 150; continue; } if (!a) break; p.andares[a.andar].pint--; }
+    const cap = rd ? [50, 60, 80, 100, 150].find(v => v >= rd.need) || 150 : 0; if (rd && o.rodizio.cap !== cap) { o.rodizio.cap = cap; continue; } if (!a) break; p.andares[a.andar].pint--; }
   return p;
 }
 function criar(id) { const m = MODELOS.find(x => x.id === id) || MODELOS[0]; return m.f(M.padrao()); }
