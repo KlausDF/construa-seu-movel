@@ -28,8 +28,8 @@ function parede(R) {
   (DES.abertas ? [] : R.altas || []).forEach(d => { for (let c = 0; c < n; c++) {
     const x = x0 + c * L + g0.sob + g0.t + d.x, y = g0.hRod + d.y;
     it.push({ k: 'r', x, y, w: d.w, h: d.h, f: C.frente, s: C.linha });
-    it.push({ k: 'l', x1: d.lado === 'esq' ? x + d.w - 2 : x + 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + 4 : x + d.w - 4, y2: y + d.h - 4, col: C.cinza, dash: true });
-    it.push({ k: 'l', x1: d.lado === 'esq' ? x + d.w - 2 : x + 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + 4 : x + d.w - 4, y2: y + 4, col: C.cinza, dash: true });
+    it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + d.w - 4 : x + 4, y2: y + d.h - 4, col: C.cinza, dash: true });
+    it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + d.w - 4 : x + 4, y2: y + 4, col: C.cinza, dash: true });
     it.push({ k: 'c', x: d.lado === 'esq' ? x + d.w - 40 : x + 40, y: y + 1000, r: 12, f: C.perfil });
   } });
   if (R.pecas.some(x => x.cod === 'tira')) { it.push({ k: 'r', x: x0, y: yoff + 3, w: n * L, h: top - yoff - 3, f: C.frente }); it.push({ k: 't', x: Wp + 60, y: yoff + (top - yoff) / 2 - 20, s: 'tira', sz: 16, szp: 8, a: 'start' }); }
@@ -99,9 +99,9 @@ function vistas(r) {
   (DES.abertas ? [] : r.portas || []).forEach(d => {
     const x = fx + sob + t + d.x, y = by + d.y;
     R(x, y, d.w, d.h, C.frente); if (d.perf) R(x, y + d.h, d.w, d.perf, C.perfil);
-    const hx = d.lado === 'esq' ? x + d.w : x;   // a dobradiça fica do outro lado do puxador
-    it.push({ k: 'l', x1: d.lado === 'esq' ? x + d.w - 2 : x + 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + 4 : x + d.w - 4, y2: y + d.h - 4, col: C.cinza, dash: true });
-    it.push({ k: 'l', x1: d.lado === 'esq' ? x + d.w - 2 : x + 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + 4 : x + d.w - 4, y2: y + 4, col: C.cinza, dash: true });
+    // d.lado = lado da dobradiça. O tracejado converge para a dobradiça; o puxador fica do outro lado.
+    it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + d.w - 4 : x + 4, y2: y + d.h - 4, col: C.cinza, dash: true });
+    it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + d.w - 4 : x + 4, y2: y + 4, col: C.cinza, dash: true });
     if (!d.perf && r.p.opt.puxador.tipo === 'botao') it.push({ k: 'c', x: d.lado === 'esq' ? x + d.w - 40 : x + 40, y: y + d.h / 2, r: 12, f: C.perfil });
   });
   if (o.tamp.usa) R(fx, by + r.H, p.L, r.tE, C.mdf2);

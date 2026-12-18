@@ -248,7 +248,7 @@ function OPCOES() {
       v: o.rodizio.usa ? `Rodízio de ${nf(o.rodizio.h / 10)} cm, ${o.rodizio.cap} kg cada` : o.rodape && o.rodape.usa ? `Rodapé do móvel de ${nf(o.rodape.h / 10)} cm` : 'Direto no chão',
       seg: [['rodizio', 'Rodízio'], ['rodape', 'Rodapé do móvel'], ['chao', 'Direto no chão']], cur: o.rodizio.usa ? 'rodizio' : o.rodape && o.rodape.usa ? 'rodape' : 'chao',
       set: v => { o.rodape = o.rodape || { usa: false, h: 100, recuo: 30 }; o.rodizio.usa = v === 'rodizio'; o.rodape.usa = v === 'rodape'; },
-      ed: (o.rodizio.usa ? `<label>Altura total, do chão até a placa</label><div class="seg">${[[55, '5,5 cm (roda 40)'], [70, '7 cm (roda 50)'], [100, '10 cm (roda 75)']].map(([v, l]) => `<button data-ed="rodh" data-v="${v}" class="${o.rodizio.h == v ? 'on' : ''}">${l}</button>`).join('')}</div><label>Outra medida (mm)</label><input data-edi="rodh" type="number" value="${o.rodizio.h}"><label>Quanto cada rodízio aguenta (kg)</label><div class="seg">${[30, 40, 50, 60].map(v => `<button data-ed="rodcap" data-v="${v}" class="${o.rodizio.cap == v ? 'on' : ''}">${v} kg</button>`).join('')}</div>` : o.rodape && o.rodape.usa ? `<label>Altura do rodapé do móvel (cm)</label><input data-edi="rph" type="number" step="0.5" value="${o.rodape.h / 10}"><label>Recuo da tira da frente</label><div class="seg">${[[0, 'Rente'], [30, '3 cm'], [50, '5 cm']].map(([v, l]) => `<button data-ed="rprec" data-v="${v}" class="${o.rodape.recuo == v ? 'on' : ''}">${l}</button>`).join('')}</div>` : '')
+      ed: (o.rodizio.usa ? `<label>Altura total, do chão até a placa</label><div class="seg">${[[55, '5,5 cm (roda 40)'], [70, '7 cm (roda 50)'], [100, '10 cm (roda 75)']].map(([v, l]) => `<button data-ed="rodh" data-v="${v}" class="${o.rodizio.h == v ? 'on' : ''}">${l}</button>`).join('')}</div><label>Outra medida (mm)</label><input data-edi="rodh" type="number" value="${o.rodizio.h}"><label>Quanto cada rodízio aguenta (kg)</label><div class="seg">${[30, 40, 50, 60, 80, 100, 150].map(v => `<button data-ed="rodcap" data-v="${v}" class="${o.rodizio.cap == v ? 'on' : ''}">${v} kg</button>`).join('')}</div>` : o.rodape && o.rodape.usa ? `<label>Altura do rodapé do móvel (cm)</label><input data-edi="rph" type="number" step="0.5" value="${o.rodape.h / 10}"><label>Recuo da tira da frente</label><div class="seg">${[[0, 'Rente'], [30, '3 cm'], [50, '5 cm']].map(([v, l]) => `<button data-ed="rprec" data-v="${v}" class="${o.rodape.recuo == v ? 'on' : ''}">${l}</button>`).join('')}</div>` : '')
         + `<label>Rodapé da casa, na parede (deixe 0 se não tiver)</label><div class="row2"><div><label>Altura (cm)</label><input data-edi="rch" type="number" step="0.5" value="${o.rodCasa ? o.rodCasa.h / 10 : 0}"></div><div><label>Espessura (cm)</label><input data-edi="rce" type="number" step="0.1" value="${o.rodCasa ? o.rodCasa.e / 10 : 0}"></div></div>` },
     { id: 'tamp', aj: 'Uma chapa por cima que esconde os parafusos e dá acabamento de mesa. Justo: o tamponamento tem o mesmo tamanho da caixa. Sobra de 1 ou 2 cm: só o tamponamento cresce e passa da caixa nos lados e na frente (atrás fica rente). A caixa, as gavetas e a altura não mudam; a largura e a profundidade do móvel por fora aumentam junto.',  t: 'Tamponamento superior', v: o.tamp.usa ? `${o.tamp.esp} mm, ${o.tamp.sobra ? 'sobra de ' + o.tamp.sobra / 10 + ' cm nos lados e na frente' : 'justo'}` : 'Sem tamponamento', seg: [[true, 'Com tamponamento'], [false, 'Sem']], cur: o.tamp.usa, set: v => { const a = sobEf(); o.tamp.usa = v === 'true'; ajustaSob(a); },
       ed: o.tamp.usa ? `<label>Tamanho</label><div class="seg">${[[0, 'Justo'], [10, 'Sobra de 1 cm'], [20, 'Sobra de 2 cm']].map(([v, l]) => `<button data-ed="tsob" data-v="${v}" class="${o.tamp.sobra == v ? 'on' : ''}">${l}</button>`).join('')}</div><label>Espessura</label><div class="seg">${[15, 18, 25].map(v => `<button data-ed="tesp" data-v="${v}" class="${o.tamp.esp == v ? 'on' : ''}">${v} mm</button>`).join('')}</div>` : '', aberto: o.tamp.usa },
@@ -266,7 +266,7 @@ function OPCOES() {
           : `<div class="row2"><div><label>Folga por lado (mm), veja na embalagem</label><input data-edi="corrf" type="number" step="0.1" value="${CF.folga}"></div><div><label>Altura do trilho (mm)</label><input data-edi="corrA" type="number" step="0.5" value="${CF.alt}"></div></div>`) },
     { id: 'fita', aj: 'A fita cobre as bordas que aparecem. Pergunte à loja a espessura: a de 1 mm é a mais comum em MDF 15 e 18 mm.',  t: 'Fita de borda', v: `${o.fitaLarg} × ${nf(o.fita)} mm`, seg: [[0.45, '0,45 mm'], [1, '1 mm'], [2, '2 mm']], cur: o.fita, set: v => o.fita = +v },
     { id: 'grelha', aj: 'Grelha de alumínio no fundo, atrás do forno, para o ar quente sair. Use a medida de recorte da embalagem.',  t: 'Grelha de ventilação do forno', v: `Recorte de ${o.grelha.L} × ${o.grelha.A} mm`, ed: `<div class="row2"><div><label>Largura do recorte (mm)</label><input data-edi="grL" type="number" value="${o.grelha.L}"></div><div><label>Altura (mm)</label><input data-edi="grA" type="number" value="${o.grelha.A}"></div></div>`, so: () => p.andares.some(a => a.tipo === 'forno') },
-    { id: 'fix', aj: 'O app aumenta os parafusos sozinho quando o móvel tem rodízio ou forno. Mais parafusos = mais firme.',  t: 'Fixação', v: (o.reforco === 'auto' ? 'Parafusos (automático: ' + (r ? (r.fix.esp === 100 ? 'reforçada, a cada 10 cm' : 'padrão, a cada 15 cm') : '') + ')' : o.reforco === 'reforcada' ? 'Parafusos a cada 10 cm' : 'Parafusos a cada 15 cm') + (r && r.emb ? ' + cadeirinhas no fundo' : ''), seg: [['auto', 'Automático'], ['padrao', 'Padrão 15 cm'], ['reforcada', 'Reforçada 10 cm']], cur: o.reforco, set: v => o.reforco = v },
+    { id: 'fix', aj: 'O app aumenta os parafusos sozinho (a cada 10 cm) quando o móvel tem rodízio, forno ou é aéreo, preso na parede. Mais parafusos = mais firme.',  t: 'Fixação', v: (o.reforco === 'auto' ? 'Parafusos (automático: ' + (r ? (r.fix.esp === 100 ? 'reforçada, a cada 10 cm' : 'padrão, a cada 15 cm') : '') + ')' : o.reforco === 'reforcada' ? 'Parafusos a cada 10 cm' : 'Parafusos a cada 15 cm') + (r && r.emb ? ' + cadeirinhas no fundo' : ''), seg: [['auto', 'Automático'], ['padrao', 'Padrão 15 cm'], ['reforcada', 'Reforçada 10 cm']], cur: o.reforco, set: v => o.reforco = v },
   ].filter(x => !x.so || x.so());
 }
 function htmlOpcoes() {
@@ -535,7 +535,7 @@ $('#alertas').addEventListener('click', e => {
     fornoL: () => { if (r.nCol > 1) { p.colL = p.colL.map(() => 0); p.colL[f.col] = f.fL + 2 * f.folga; const outras = r.colunas.filter(k => k.c !== f.col).length; const falta = f.fL + 2 * f.folga + outras * 250 + (r.nCol - 1) * o.t - r.Wi; if (falta > 0) p.L += Math.ceil(falta / 10) * 10; } else p.L = f.fL + 2 * f.folga + 2 * o.t + 2 * (o.tamp.usa ? o.tamp.sobra : 0); },
     fornoP: () => p.P = MOVEL.profForno(p, f),
     corr: () => { const m = r.alertas.find(x => x.id === 'corr'); const d = m && m.falta || 50; p.P += d; toast(`Profundidade aumentada em ${d / 10} cm para caber a corrediça.`); },
-    rod: () => o.rodizio.cap = 60,
+    rod: () => { const m = r.alertas.find(x => x.id === 'rod'); o.rodizio.cap = [50, 60, 80, 100, 150].find(v => v >= ((m && m.need) || 0)) || 150; },
     fundoAereo: () => o.fundo = { tipo: 'embutido', esp: 15 },
     rodapeBaixo: () => o.rodape.h = (o.rodCasa.h || 0) + 10,
     baixo: () => p.A += 100,
@@ -651,7 +651,8 @@ $('#bProjetos').onclick = () => {
   dialogo('<h3 style="margin-top:0">Meus projetos</h3><p class="hint">Ficam salvos neste navegador, neste aparelho. Para levar a outro aparelho ou mandar a alguém, use o link ou o arquivo.</p>' + htmlSinc() + '<h4 class="cat">Um projeto</h4><div class="acts"><button data-act="link">Copiar link do projeto aberto</button><button data-act="exp">Salvar arquivo do projeto aberto</button><button data-act="imp">Abrir arquivo de projeto</button></div>' + (t.length ? t.map(x => `<div class="proj"><span><b>${esc(x.nome)}</b><br><small>v${x.versao} · ${esc(x.status)}</small></span><button data-abrir="${x.id}">Abrir</button><button data-arq="${x.id}">Arquivo</button><button data-dup="${x.id}">Copiar</button><button data-del="${x.id}">Apagar</button></div>`).join('') : '<p>Nenhum projeto salvo ainda.</p>'));
 };
 $('#dlgBody').addEventListener('click', e => {
-  const mb = e.target.closest('[data-mod]'); if (mb) { $('#dlg').close(); iniciar(MODELOS.criar(mb.dataset.mod)); toast('Modelo aberto. Agora ajuste as medidas.'); return; }
+  const mb = e.target.closest('[data-mod]'); if (mb && mb.dataset.mod === 'livre') { montarZero(); return; }
+  if (mb) { $('#dlg').close(); iniciar(MODELOS.criar(mb.dataset.mod)); toast('Modelo aberto. Agora ajuste as medidas.'); return; }
   const d = e.target.dataset, t = todos();
   if (d.act === 'link') return copiarLink();
   if (d.act === 'cpEnv') return enviarCopia();
@@ -667,6 +668,58 @@ $('#dlgBody').addEventListener('click', e => {
 function profSalvo() { try { return JSON.parse(localStorage.getItem('csm_prof_v1')) || null; } catch (e) { return null; } }
 function iniciar(x) { x.id = novoId(); x.historico = []; const pr = profSalvo(); if (pr) x.prof = pr; p = x; pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); window.scrollTo(0, 0); }
 function miniatura(x) { const rr = x.modulos ? MOVEL.calcProjeto(x) : MOVEL.calcular(x), v = DESENHO.vistas(rr); if (rr.mods) return DESENHO.svg(Object.assign({}, v, { items: v.items.filter(i => i.k !== 'd' && i.k !== 't') })); return DESENHO.svg({ w: x.L + 60, h: v.h, x0: -60, y0: -20, items: v.items.filter(i => i.k !== 'd' && i.k !== 't' && (i.x === undefined || i.x < x.L + 30) && (i.x1 === undefined || i.x1 < x.L + 30)) }); }
+// ---------- Montar do zero (Klaus 18/12): escolhe tudo em botões e vê o desenho na hora ----------
+let WZ = null;
+const ZB = [['rodizio', 'Rodízios'], ['rodape', 'Rodapé'], ['chao', 'Direto no chão'], ['parede', 'Suspenso na parede']];
+const zTem = (lay, q) => q === 'gav' ? /gav|Gav/.test(lay) : q === 'prat' ? !/^(gav|gavInt)$/.test(lay) : false;
+function zP() { return MODELOS.zero(Object.assign({}, WZ, { L: WZ.Lc * 10, A: WZ.Ac * 10, P: WZ.Pc * 10 })); }
+function montarZero() {
+  WZ = WZ || { nome: 'Meu móvel', Lc: 80, Ac: 90, Pc: 45, base: 'rodape', cols: [{ lay: 'gavPorta', ng: 2, npr: 1 }], fundo: { tipo: 'sobreposto', esp: 6 }, frentes: 'sobrepostas', puxador: 'perfil', cor: 'Branco', cor2: '', tamp: false };
+  $('#dlg').classList.add('largo'); if (!$('#dlg').open) $('#dlg').showModal(); zRender();
+  $('#dlg').addEventListener('close', () => $('#dlg').classList.remove('largo'), { once: true });
+}
+function zRender() {
+  const W = WZ, seg = (k, ops, cur, extra) => `<div class="seg">${ops.map(([v, l]) => `<button data-z="${k}" data-v="${v}" ${extra || ''} class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const nums = (k, de, ate, cur, ck) => `<div class="seg">${Array.from({ length: ate - de + 1 }, (_, i) => de + i).map(v => `<button data-z="${k}" data-k="${ck}" data-v="${v}" class="${+cur === v ? 'on' : ''}">${v}</button>`).join('')}</div>`;
+  let p0 = null, r0 = null, prev = '', info = '';
+  try { p0 = zP(); r0 = MOVEL.calcular(p0); prev = DESENHO.svg(DESENHO.vistas(r0));
+    const gabs = [...new Set(r0.pecas.filter(x => /^gab/.test(x.cod)).map(x => x.nome.replace(/^Gabarito (de |da |das |do )?/i, '')))];
+    const e = TEXTOS.esforco(r0);
+    info = `<p class="hint"><b>${r0.pecas.length} tipos de peça</b> · montagem ${esc(e.txt)}${gabs.length ? `<br>Gabaritos de montagem que já vêm na lista de corte: ${esc(gabs.join('; '))}` : ''}</p>` + (r0.alertas.length ? `<div class="al erro">${r0.alertas.length} ${r0.alertas.length > 1 ? 'pontos para ajustar' : 'ponto para ajustar'}: ${esc(r0.alertas[0].txt)} Ao criar, use "Corrigir para mim".</div>` : '<div class="al ok">As contas fecham. Pode criar.</div>');
+  } catch (er) { prev = '<p class="hint">Não consegui desenhar com essas escolhas.</p>'; }
+  const cols = W.cols.map((c, k) => `<div class="zcol"><h4>${W.cols.length > 1 ? `Coluna ${k + 1} <span class="hint">(da esquerda para a direita)</span>` : 'O que vai no móvel'}${k === 0 && W.cols.length > 1 ? ` <button class="lnk" data-z="copia">Copiar para todas</button>` : ''}</h4>
+    <div class="seg zlay">${MODELOS.LAYOUTS.map(([v, l]) => `<button data-z="lay" data-k="${k}" data-v="${v}" class="${c.lay === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+    ${zTem(c.lay, 'gav') ? `<label>Quantas gavetas${c.lay === 'gavInt' ? ' escondidas atrás da porta' : ''} (uma em cima da outra)</label>${nums('ng', 1, 5, c.ng, k)}` : ''}
+    ${zTem(c.lay, 'prat') ? `<label>Prateleiras ${/porta|Porta/.test(c.lay) && !/Baixo|Cima/.test(c.lay) ? 'dentro da porta' : 'em cada parte'}</label>${nums('npr', 0, 5, c.npr, k)}` : ''}</div>`).join('');
+  $('#dlgBody').innerHTML = `<h3 style="margin-top:0">Montar do zero</h3>
+  <p class="hint">Escolha nos botões. O desenho muda na hora. Depois de criar, você ainda pode mudar tudo no projeto.</p>
+  <div class="zw"><div class="zform">
+    <label>Nome do móvel</label><input data-zi="nome" value="${esc(W.nome)}">
+    <label>Medidas por fora (cm)</label><div class="row"><div><label>Largura</label><input data-zi="Lc" type="number" step="0.1" value="${W.Lc}"></div><div><label>Altura</label><input data-zi="Ac" type="number" step="0.1" value="${W.Ac}"></div><div><label>Fundo</label><input data-zi="Pc" type="number" step="0.1" value="${W.Pc}"></div></div>
+    <label>Como ele fica</label>${seg('base', ZB, W.base)}
+    ${W.base === 'parede' ? '<p class="hint">Suspenso: fundo de 15 mm embutido, parafusado na parede, e parafusos reforçados (a cada 10 cm).</p>' : ''}
+    <label>Colunas (partes em pé, lado a lado)</label>${seg('ncol', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], W.cols.length)}
+    ${cols}
+    <label>Fundo</label>${W.base === 'parede' ? '<p class="hint" style="margin:0">Embutido, 15 mm (obrigatório no suspenso).</p>' : seg('ftipo', [['sobreposto', 'Por trás (sobreposto)'], ['embutido', 'Por dentro (embutido)']], W.fundo.tipo) + seg('fesp', [[6, '6 mm'], [9, '9 mm'], [15, '15 mm'], [18, '18 mm']], W.fundo.esp)}
+    <label>Portas e frentes de gaveta</label>${seg('frentes', [['sobrepostas', 'Por fora, cobrindo a caixa'], ['embutidas', 'Por dentro, rentes']], W.frentes)}
+    <label>Puxador</label>${seg('puxador', [['perfil', 'Perfil de alumínio'], ['botao', 'Puxador comum']], W.puxador)}
+    <label>Cor da caixa</label>${seg('cor', MOVEL.TIPOS_COR.map(k => [k, k]), W.cor)}
+    <label>Cor das portas e gavetas</label>${seg('cor2', [['', 'A mesma']].concat(MOVEL.TIPOS_COR.filter(k => k !== W.cor).map(k => [k, k])), W.cor2)}
+    ${W.base === 'parede' ? '' : `<label>Tampo extra por cima (tamponamento)</label>${seg('tamp', [['0', 'Não'], ['1', 'Sim, sobrando 1 cm']], W.tamp ? '1' : '0')}`}
+  </div><div class="zprev">${prev}${info}<button class="pri" data-z="criar" style="width:100%;margin-top:8px">Criar este móvel</button></div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-z]'); if (!b || !WZ || !$('#dlgBody').contains(b)) return;
+  const W = WZ, k = +b.dataset.k, v = b.dataset.v, z = b.dataset.z;
+  if (z === 'criar') { let x; try { x = zP(); } catch (er) { toast('Não consegui criar com essas escolhas.'); return; } $('#dlg').close(); iniciar(x); toast('Móvel criado. Ajuste o que quiser nos andares e no painel de opções.'); return; }
+  if (z === 'base') W.base = v; else if (z === 'ncol') { const n = +v; while (W.cols.length < n) W.cols.push(Object.assign({}, W.cols[W.cols.length - 1])); W.cols.length = n; if (W.Lc < n * 30) W.Lc = n * 40; }
+  else if (z === 'lay') W.cols[k].lay = v; else if (z === 'ng') W.cols[k].ng = +v; else if (z === 'npr') W.cols[k].npr = +v;
+  else if (z === 'copia') W.cols = W.cols.map(() => Object.assign({}, W.cols[0]));
+  else if (z === 'ftipo') W.fundo.tipo = v; else if (z === 'fesp') W.fundo.esp = +v; else if (z === 'frentes') W.frentes = v; else if (z === 'puxador') W.puxador = v;
+  else if (z === 'cor') { W.cor = v; if (W.cor2 === v) W.cor2 = ''; } else if (z === 'cor2') W.cor2 = v; else if (z === 'tamp') W.tamp = v === '1';
+  zRender();
+});
+document.addEventListener('change', e => { const i = e.target; if (!i.dataset.zi || !WZ) return; const k = i.dataset.zi; if (k === 'nome') WZ.nome = i.value; else { const v = parseFloat(String(i.value).replace(',', '.')); if (v > 0) WZ[k] = v; } zRender(); });
 function escolherModelo(primeira) {
   const card = m => { const x = MODELOS.criar(m.id), rr = x.modulos ? MOVEL.calcProjeto(x) : MOVEL.calcular(x), e = TEXTOS.esforco(rr);
     return `<button class="mod" data-mod="${m.id}" data-nivel="${e.nivel}">${miniatura(x)}<b>${esc(m.nome)}</b><span class="nvl ${e.nivel}">${e.txt.replace('cerca de ', '')}</span><br><span>${esc(m.desc)}</span></button>`; };

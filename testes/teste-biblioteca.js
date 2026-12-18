@@ -69,6 +69,21 @@ for (const m of MODELOS.lista) {
   }
   resumo.push((falhas.length === f0 ? 'OK   ' : 'FALHA') + ' ' + m.nome + (falhas.length > f0 ? ' – ' + (falhas.length - f0) + ' falhas' : ''));
 }
+// R8: "Montar do zero" (Klaus 18/12): combinações sorteadas de base, colunas, o que vai em cada coluna, fundo, frentes e cores
+{ const f0 = falhas.length, lays = MODELOS.LAYOUTS.map(x => x[0]); let zOk = 0, zBloq = 0;
+  for (let i = 0; i < NVAR * 2; i++) {
+    const nc = 1 + Math.floor(rnd() * 4), base = pick(['rodizio', 'rodape', 'chao', 'parede']);
+    const W = { L: Math.min(1800, Math.round(nc * (300 + rnd() * 300))), A: base === 'parede' ? Math.round(400 + rnd() * 500) : Math.round(600 + rnd() * 1400), P: Math.round(300 + rnd() * 300), base,
+      cols: Array.from({ length: nc }, () => ({ lay: pick(lays), ng: 1 + Math.floor(rnd() * 5), npr: Math.floor(rnd() * 6) })),
+      fundo: { tipo: pick(['sobreposto', 'embutido']), esp: pick([6, 9, 15, 18]) }, frentes: pick(['sobrepostas', 'embutidas']), puxador: pick(['perfil', 'botao']), cor: pick(MOVEL.TIPOS_COR), cor2: pick(['', 'Amadeirado', 'Preto']), tamp: rnd() < 0.4 };
+    const p = MODELOS.zero(W), R = calc(p); if (R.alertas.length) zBloq++; else zOk++;
+    ok(!R.alertas.some(a => a.id === 'pint' || (a.id === 'rod' && a.need <= 150)), 'Montar do zero: o app deveria ajustar prateleiras e rodízio sozinho: ' + R.alertas.map(a => a.txt).join(' / '));
+    if (base === 'parede' && !R.alertas.length) ok(R.fix.esp === 100, 'Montar do zero: suspenso sem parafusos reforçados');
+    const fz = falhas.length; if (0) 0;
+    regras('Montar do zero (' + base + ', ' + nc + ' col.: ' + W.cols.map(c => c.lay).join('/') + ')', R, false); if (process.env.DUMP && falhas.length > fz) require_dump(p);
+  }
+  varTestadas += zOk; varBloq += zBloq;
+  resumo.push((falhas.length === f0 ? 'OK   ' : 'FALHA') + ' Montar do zero: ' + (zOk + zBloq) + ' combinações' + (falhas.length > f0 ? ' – ' + (falhas.length - f0) + ' falhas' : '')); }
 console.log(resumo.join('\\n'));
 const vistos = {}; falhas.forEach(f => { const k = f.replace(/[0-9.,]+/g, '#').replace(/\\(variação #\\)/, ''); if (!vistos[k]) { vistos[k] = 1; console.log('  ✗ ' + f); } });
 console.log('\\nModelos: ' + MODELOS.lista.length + ' · variações testadas: ' + varTestadas + ' · bloqueadas por alerta (com conserto): ' + varBloq + ' · verificações: ' + checks + ' · falhas: ' + falhas.length);

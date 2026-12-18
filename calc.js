@@ -33,6 +33,7 @@ function padrao() {
   };
 }
 
+const CAPS_ROD = [50, 60, 80, 100, 150];   // capacidades de rodízio comuns na loja (kg por roda)
 const PRAT_LONGA = 800, PASSO_FURO = 32;   // prateleira acima de 80 cm leva suporte no meio, no fundo; furos dos pinos a cada 32 mm (sistema 32)
 const BASE_DOB = 35, ZONA_BASE = 75, FOLGA_BRACO = 25;   // ZONA_BASE: a base da dobradiça ocupa a lateral até uns 65–75 mm da frente; FOLGA_BRACO: quanto a dobradiça entra no vão
 // fichas de corrediça: cada marca pede medidas diferentes. A do projeto fica em o.corredica e pode ser editada.
@@ -83,7 +84,7 @@ function calcular(p) {
   const Din = emb ? D - tf : D - tf;   // fundo embutido: atrás das prateleiras; sobreposto: pregado atrás
   const Dcx = emb ? D : D - tf;       // profundidade de laterais, base e tampo
   const esp = o.reforco === 'reforcada' ? 100 : o.reforco === 'padrao' ? 150 :
-    (o.rodizio.usa || p.andares.some(a => a.tipo === 'forno') ? 100 : 150);
+    (o.rodizio.usa || o.parede || p.andares.some(a => a.tipo === 'forno') ? 100 : 150);   // aéreo (suspenso) também reforçado (Klaus 18/12)
 
   const repartir = (total, lista, n, nome, extra) => {   // lista: medidas escolhidas (0 = automático)
     const v = Array.from({ length: n }, (_, i) => +(lista && lista[i]) || 0);
@@ -398,7 +399,7 @@ function calcular(p) {
   else if (recorte && !o.parede) av.push(`Rodapé da casa de ${r1(rc.h / 10)} × ${r1(rc.e / 10)} cm: ${o.rodizio.usa && hRod > rc.h ? 'o rodízio deixa o móvel acima dele e o móvel encosta na parede.' : `sem o rodapé do móvel, o móvel fica ${r1(rc.e / 10)} cm afastado da parede. Para encostar, escolha "Rodapé do móvel" na Base.`}`);
   if (o.rodizio.usa) {
     const porRoda = r1(total / 3);
-    if (porRoda > o.rodizio.cap) al.push({ tipo: 'erro', id: 'rod', txt: `Cada rodízio precisa aguentar ${porRoda} kg, mas o escolhido aguenta ${o.rodizio.cap} kg.`, fix: 'Usar rodízio de 50 kg ou mais' });
+    if (porRoda > o.rodizio.cap) al.push({ tipo: 'erro', id: 'rod', need: porRoda, txt: `Cada rodízio precisa aguentar ${porRoda} kg, mas o escolhido aguenta ${o.rodizio.cap} kg.`, fix: `Usar rodízio de ${CAPS_ROD.find(v => v >= porRoda) || 150} kg` });
   }
   if (forno) {
     if (forno.fL + 2 * forno.folga > forno.w + 0.5) al.push({ tipo: 'erro', id: 'fornoL', txt: `O forno precisa de ${forno.fL + 2 * forno.folga} mm de largura livre (forno + ${forno.folga} mm de cada lado), mas o nicho tem ${forno.w} mm.`, fix: nCol > 1 ? 'Alargar a coluna do forno' : 'Aumentar a largura do móvel' });

@@ -128,8 +128,8 @@
         m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), linha)); m.position.set(b.x, b.y, b.z); grupo.add(m); reg(m, b); return;
       }
       const m = caixa(b);
-      if (b.porta) {   // pivô na dobradiça: do lado oposto ao puxador
-        const piv = new THREE.Group(), dir = b.porta.lado === 'esq';
+      if (b.porta) {   // pivô na dobradiça
+        const piv = new THREE.Group(), dir = b.porta.lado === 'dir';   // lado = lado da dobradiça (o mesmo do furo de caneco no manual)
         piv.position.set(dir ? b.x + b.w : b.x, b.y, b.z + b.d);
         m.position.set(dir ? -b.w / 2 : b.w / 2, b.h / 2, -b.d / 2); piv.add(m);
         if (b.porta.perf) { const pf = caixa({ w: b.w, h: b.porta.perf, d: b.d, c: 0x9aa3ad }); pf.position.set(dir ? -b.w / 2 : b.w / 2, b.h + b.porta.perf / 2, -b.d / 2); piv.add(pf); }

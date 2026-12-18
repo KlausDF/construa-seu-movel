@@ -61,7 +61,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
 .scroll{overflow-x:auto}
 .lock{background:#fff3cd;border:1px solid #e0a800;border-radius:10px;padding:10px;margin-bottom:12px;display:none}
 body.travado .lock{display:block}body.travado #form input,body.travado #form select,body.travado #form .andar button,body.travado #form .opt button,body.travado #form .seg button,body.travado #addAndar,body.travado .addc{pointer-events:none;opacity:.55}
-dialog{border:0;border-radius:14px;max-width:560px;width:92vw;padding:18px}dialog::backdrop{background:#0006}
+dialog{border:0;border-radius:14px;max-width:560px;width:92vw;padding:18px}dialog.largo{max-width:1100px}
+.zw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.zprev{position:sticky;top:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}.zprev svg{width:100%;height:auto;max-height:46vh}.zcol{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:10px 0}.zcol h4{margin:0 0 6px}.zlay button{font-size:13px;padding:6px 10px;min-height:34px}
+@media(max-width:800px){.zw{grid-template-columns:minmax(0,1fr)}.zprev{order:-1;position:sticky;top:-18px;z-index:2}.zprev svg{max-height:28vh}}dialog::backdrop{background:#0006}
 .proj{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.proj span{flex:1 1 100%}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:9}
 @media(max-width:600px){table{font-size:13px}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -200,14 +202,14 @@ body.janela .v3d{height:calc(100vh - 135px)!important}
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="calc.js?v=18b"></script>
-<script src="modelos.js?v=18b"></script>
-<script src="textos.js?v=18b"></script>
-<script src="desenho.js?v=18b"></script>
-<script src="desenho3d.js?v=18b"></script>
+<script src="calc.js?v=18c"></script>
+<script src="modelos.js?v=18c"></script>
+<script src="textos.js?v=18c"></script>
+<script src="desenho.js?v=18c"></script>
+<script src="desenho3d.js?v=18c"></script>
 <script>window.APP_LINK = "https://klausdf.github.io/construa-seu-movel/";</script>
-<script src="pdf.js?v=18b"></script>
-<script src="app.js?v=18b"></script>
-<script src="tour.js?v=18b"></script>
+<script src="pdf.js?v=18c"></script>
+<script src="app.js?v=18c"></script>
+<script src="tour.js?v=18c"></script>
 </body>
 </html>

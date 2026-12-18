@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 6 · 17/12/2026 16h50 (Brasília) · app 2026-12-17x**
+**Código REG-BIB · versão 7 · 18/12/2026 11h40 (Brasília) · app 2026-12-18c**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -19,6 +19,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 - **A7. A altura nunca muda sozinha (Klaus, 17/12).** Quando mudam os espaços, as folgas ou as peças de dentro, a altura do móvel fica igual em todos os móveis. Quem absorve a diferença é a gaveta ou o vão do andar automático. Largura e profundidade podem se ajustar (ex.: espaço do forno). A altura só muda quando a pessoa digita outra altura ou aperta um "corrigir para mim" que diz isso.
 - **A8. Forno: espaço mínimo de 5 cm** nos lados, em cima e atrás, com os botões "Mínimo possível" e "Padrão".
 - **A9. Roteiro de produção em todo móvel (Klaus, 17/12).** Todo móvel gera o documento "6. Roteiro de produção (passo a passo)" (`PDFS.roteiro`), feito com os dados dele: medidas do lugar, peças compradas que definem medidas (quadro ATENÇÃO), lojas e marcas, perguntas à loja, gabaritos, avisos, aprovação, corte, recebimento e montagem, mais a folha de anotações. Ele vai junto no "Enviar todos" e no "Baixar todos" até virar rotina; o profissional desliga numa caixinha (fica guardado no aparelho, `csm_roteiro_v1`). Móvel novo: conferir que o roteiro sai sem erro.
+- **A10. Montar do zero (Klaus, 18/12).** O modelo "Começar do zero" abre o assistente: base (rodízio, rodapé, direto no chão ou suspenso), 1 a 4 colunas e, em cada coluna, um dos 10 arranjos (`MODELOS.LAYOUTS`: prateleiras, porta inteira, só gavetas, gavetas + porta, porta + gavetas, gavetas + aberto, aberto + gavetas, porta só embaixo, porta só em cima, gavetas escondidas atrás da porta), com nº de gavetas e de prateleiras, fundo, frentes, puxador, cor da caixa e das portas e tamponamento. `MODELOS.zero(W)` monta o projeto e tira sozinho as prateleiras que não cabem e escolhe o rodízio pelo peso. Suspenso (aéreo) leva parafusos reforçados, a cada 10 cm.
 - **A6. Documentos com código.** Todo documento leva código, versão, data e hora de Brasília e a versão do app.
 
 ## B. Medidas e limites (com fonte)
@@ -77,6 +78,7 @@ O teste roda para cada um dos 22 modelos, na chapa de 1850 e na de 1830, e em 15
 6. **C6.** Toda peça cabe na chapa de 2750 × 1830.
 7. **C7b.** Se tem prateleira regulável, tem o gabarito de furos, e cada altura cai num furo. Se tem prateleira com mais de 80 cm, tem suportes no fundo.
 8. **C7.** Todo alerta vermelho tem um conserto que existe no app. O teste lê os consertos do app.js.
+9. **C8.** "Montar do zero": 300 combinações sorteadas de base, colunas, arranjos, fundo, frentes e cores passam por todas as regras acima; nenhuma sobra com alerta de prateleira ou rodízio (o app ajusta sozinho), e o suspenso tem parafusos a cada 10 cm.
 
 ## D. Passo a passo para criar um móvel novo
 
