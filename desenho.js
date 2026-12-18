@@ -138,7 +138,7 @@ function vistas(r) {
     const cb = (r.cabs || []).find(x => x.andar === a); if (cb) it.push({ k: 'c', x: D0 + r.Din / 2, y: by + cb.y, r: 14, f: C.perfil });
     if (a.tipo === 'portas') (r.portas || []).filter(d => d.andar === a).slice(0, 1).forEach(d => { const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF; R(fz, by + d.y, d.eF, d.h, C.frente); if (d.perf && d.perfPos !== 'lado') R(fz, by + d.y + d.h, d.eF, d.perf, C.perfil); });
   });
-  if (o.tamp.usa) R(sx, by + r.H, p.P, r.tE, C.mdf2);
+  if (o.tamp.usa) { const tp = r.tampP || p.P; R(sx + p.P - tp, by + r.H, tp, r.tE, C.mdf2); }
   D(sx, p.A, sx + p.P, p.A, n(p.P), 40);
   T(sx + p.P / 2, -50, nC > 1 ? 'Corte da coluna 1 (frente à esquerda)' : 'Corte lateral (frente à esquerda)', 10, 'middle', { b: true });
 

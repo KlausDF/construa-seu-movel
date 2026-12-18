@@ -72,7 +72,7 @@
       const x = X(d.x), y = by + d.y, h = d.h + (d.perf || 0);
       out.push({ x: ox + x, y: oy + y, z: zf, w: d.w, h: d.h, d: eP, c: corF, frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0, perf: d.perf, perfLado: d.perfPos === 'lado', wc: d.wc } });
     });
-    if (o.tamp && o.tamp.usa) B(0, by + r.H, emb ? 0 : -tf, p.L, r.tE, Dcx + (emb ? 0 : tf) + (o.tamp.sobra || 0), CC.tamp ? corF : cor);
+    if (o.tamp && o.tamp.usa) B(0, by + r.H, emb ? 0 : -tf, p.L, r.tE, r.tampP && r.tampP < p.P ? r.tampP : Dcx + (emb ? 0 : tf) + (o.tamp.sobra || 0), CC.tamp ? corF : cor);
     return out;
   }
 

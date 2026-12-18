@@ -33,6 +33,7 @@ function padrao() {
   };
 }
 
+const PAS_DEDO = 30;   // passante com tamponamento: o tamponamento fica 3 cm atrás da frente da caixa, para os dedos pegarem a borda da porta
 const CAPS_ROD = [50, 60, 80, 100, 150];   // capacidades de rodízio comuns na loja (kg por roda)
 const PRAT_LONGA = 800, PASSO_FURO = 32;   // prateleira acima de 80 cm leva suporte no meio, no fundo; furos dos pinos a cada 32 mm (sistema 32)
 const BASE_DOB = 35, ZONA_BASE = 75, FOLGA_BRACO = 25;   // ZONA_BASE: a base da dobradiça ocupa a lateral até uns 65–75 mm da frente; FOLGA_BRACO: quanto a dobradiça entra no vão
@@ -76,9 +77,17 @@ function peca(nome, A, B, esp, qtd, fA, fB, extra) {
 function calcular(p) {
   const o = p.opt, t = o.t, al = [], av = [];
   const rp = o.rodape && o.rodape.usa && !o.rodizio.usa && !o.parede ? o.rodape : null, rc = o.rodCasa || { h: 0, e: 0 };
-  const hRod = o.rodizio.usa ? o.rodizio.h : rp ? rp.h : 0;
+  // puxador passante (Klaus 18/12): a própria frente passa da caixa e vira o puxador. Aéreo: passa para baixo; no chão: para cima.
+  // A altura do móvel não muda (A7): a caixa encolhe o que a frente passa. Com tamponamento, a frente sobe na altura dele e ele fica recuado.
+  // Frente embutida, ou módulo com outro encostado do lado de puxar: não passa; fica uma fresta de pas mm para os dedos.
+  const pas = o.puxador.tipo === 'passante' ? (+o.puxador.pas > 0 ? +o.puxador.pas : 20) : 0, pasBaixo = !!o.parede;
+  const nCol0 = Math.max(1, (p.colL && p.colL.length) || 1), pasBorda0 = Array.from({ length: nCol0 }, (_, c) => { const l = p.andares.filter(a => Math.min(nCol0 - 1, Math.max(0, a.col || 0)) === c); return pasBaixo ? l[0] : l[l.length - 1]; });
+  const pasLivre = !!pas && o.frentes !== 'embutidas' && !(pasBaixo ? o._abaixo : o._acima) && pasBorda0.some(a => a && (a.tipo === 'gavetas' && !a.interno || a.tipo === 'portas' && !o.semPorta));
+  const pasE = !pasLivre ? 0 : !pasBaixo && o.tamp.usa ? Math.min(pas, o.tamp.esp) : pas;
+  const hPasB = pasBaixo ? pasE : 0, hPasC = !pasBaixo && !o.tamp.usa ? pasE : 0, tampRec = pasE && !pasBaixo && o.tamp.usa ? PAS_DEDO : 0;
+  const hRod = (o.rodizio.usa ? o.rodizio.h : rp ? rp.h : 0) + hPasB;
   const tE = o.tamp.usa ? o.tamp.esp : 0, sob = o.tamp.usa ? o.tamp.sobra : 0;
-  const W = p.L - 2 * sob, D = p.P - sob, H = p.A - hRod - tE;
+  const W = p.L - 2 * sob, D = p.P - sob, H = p.A - hRod - tE - hPasC;
   const Wi = W - 2 * t, Hi = H - 2 * t;
   const tf = o.fundo.esp, emb = o.fundo.tipo === 'embutido';
   const Din = emb ? D - tf : D - tf;   // fundo embutido: atrás das prateleiras; sobreposto: pregado atrás
@@ -126,6 +135,15 @@ function calcular(p) {
     lst.forEach((a, i) => { a.y0 = r1(y); a.y1 = r1(y + a.hh); y += a.hh; if (i < lst.length - 1) { a.pratY = r1(y); a.pratW = k.w; y += t; } });
   });
   colunas.forEach(k => k.andares.forEach(a => { if (a.vazio) andares.push(a); }));
+
+  // puxador passante: quanto a frente cresce (+) ou encolhe (−) na borda de puxar (em cima; no aéreo, embaixo)
+  const temFrente = b => !!b && (b.tipo === 'portas' || (b.tipo === 'gavetas' && !b.interno));
+  const pasBorda = (a, embF) => {
+    if (!pas) return 0;
+    const ca = colunas[a.col].andares, ia = ca.indexOf(a);
+    if (pasBaixo ? ia === 0 : ia === ca.length - 1) return pasE ? pasE : -(embF ? pas - o.folgaFrente : pas);
+    return temFrente(ca[pasBaixo ? ia - 1 : ia + 1]) ? -(pas - 3) : 0;
+  };
 
   // ---------- peças ----------
   const pcs = [];
@@ -175,9 +193,10 @@ function calcular(p) {
       rows.forEach((hr, i) => {
         const fhTot = Math.floor(totF * hr / a.hh * 10) / 10;
         const fw = emb ? Math.floor(abre - 2 * f) : Math.floor(abre + t - 3);
-        const fh = r1(fhTot - perf);
+        const fh0 = r1(fhTot - perf);
+        const pv = pas && !a.interno ? ((pasBaixo ? i === 0 : i === nl - 1) ? pasBorda(a, emb) : -(pas - 3)) : 0, fh = r1(fh0 + pv);
         const bw = CF.tipo === 'oculta' ? Math.floor(abre - CF.folgaOc) : Math.floor(abre - 2 * CF.folga - 0.5), bh = r1(hr - 30), cl = cor ? r1(cor - (CF.tipo === 'oculta' ? CF.menosComp : 0)) : 0;
-        const d = { g, col: j, lin: i, abre: r1(abre), hr: r1(hr), x0: r1(xo), y0: r1(yo), fw, fh, fhTot, fx: r1(xo + (abre - fw) / 2), fy: r1(fyAcc), eF, perf, cor, cl, bw, bh, recuo };
+        const d = { g, col: j, lin: i, abre: r1(abre), hr: r1(hr), x0: r1(xo), y0: r1(yo), fw, fh, fhTot: r1(fhTot + pv), fx: r1(xo + (abre - fw) / 2), fy: r1(fyAcc - (pasBaixo ? pv : 0)), eF, perf, pas: pv, cor, cl, bw, bh, recuo };
         g.gavs.push(d); gavs.push(d); nGav++;
         pcs.push(a.interno ? peca('Frente da gaveta interna', fw, fh, eF, 1, 2, 2, { cod: 'gfi' }) : peca(emb ? 'Frente embutida da gaveta' : 'Frente sobreposta da gaveta', fw, fh, eF, 1, 2, 2, { cod: 'frente' }));
         if (CF.tipo === 'oculta') {   // corrediça por baixo: fundo entre as laterais, 13 mm acima da borda de baixo; frente interna e traseira apoiadas no fundo (o trilho passa por baixo)
@@ -213,16 +232,17 @@ function calcular(p) {
       const ca = colunas[a.col].andares, ia = ca.indexOf(a), cheia = !!o.portaCheia, meia = t / 2 - 1.5, toda = cheia ? t - 1.5 : meia;
       const cL = a.col === 0 ? toda : meia, cR = a.col === nCol - 1 ? toda : meia, cB = ia === 0 ? toda : meia, cT = ia === ca.length - 1 ? toda : meia;
       const totW = embP ? a.w - 2 * f - (np - 1) * 3 : a.w + cL + cR - (np - 1) * 3;
-      const pw = Math.floor(totW / np), phTot = Math.floor(embP ? a.hh - 2 * f : a.hh + cB + cT), ph = perfLado ? phTot : r1(phTot - perfP), wc = perfLado ? r1(pw - perfP) : pw;
+      const pv = pas && !o.semPorta ? pasBorda(a, embP) : 0;   // passante
+      const pw = Math.floor(totW / np), phTot = r1(Math.floor(embP ? a.hh - 2 * f : a.hh + cB + cT) + pv), ph = perfLado ? phTot : r1(phTot - perfP), wc = perfLado ? r1(pw - perfP) : pw;
       if (pw > 600) al.push({ tipo: 'erro', id: 'portaLarga', andar: ai, col: a.col, txt: `Cada porta ficou com ${r1(pw / 10)} cm de largura. O máximo é 60 cm, senão ela empena e força as dobradiças.`, fix: nCol > 1 ? 'Dividir esta coluna em duas' : 'Dividir o móvel em 2 colunas' });
       if (pw < 150) al.push({ tipo: 'erro', id: 'portaEstreita', andar: ai, txt: `Cada porta ficou com ${r1(pw / 10)} cm de largura. O mínimo é 15 cm.`, fix: 'Usar 1 porta' });
       for (let i = 0; i < np; i++) {
         const lado = np === 1 ? (a.lado || (nCol > 1 && a.col === nCol - 1 ? 'dir' : 'esq')) : (i === 0 ? 'esq' : 'dir');
         const naLateral = lado === 'esq' ? a.col === 0 : a.col === nCol - 1;
         const dob = embP ? 'supercurva' : naLateral ? 'reta' : 'curva';
-        const x = embP ? a.x0 + f + i * (pw + 3) : a.x0 - cL + i * (pw + 3), y = embP ? a.y0 + f : a.y0 - cB;
+        const x = embP ? a.x0 + f + i * (pw + 3) : a.x0 - cL + i * (pw + 3), y = (embP ? a.y0 + f : a.y0 - cB) - (pasBaixo ? pv : 0);
         const nd = nDob(phTot), dy = Array.from({ length: nd }, (_, j) => r1(100 + j * (phTot - 200) / (nd - 1)));
-        portas.push({ andar: a, ai, x: r1(x), y: r1(y), w: pw, wc, h: ph, hTot: phTot, lado, nd, dy, dob, eF: eP, perf: perfP, perfPos: perfLado ? 'lado' : 'topo' });
+        portas.push({ andar: a, ai, x: r1(x), y: r1(y), w: pw, wc, h: ph, hTot: phTot, lado, nd, dy, dob, eF: eP, perf: perfP, perfPos: perfLado ? 'lado' : 'topo', pas: pv });
         pcs.push(peca('Porta', wc, ph, eP, 1, 2, 2, { cod: 'porta' }));
       }
     }
@@ -287,7 +307,8 @@ function calcular(p) {
     if (A >= 10) add('Gabarito da 1ª corrediça (ferramenta)', A);   // oculta: a 1ª apoia direto no piso do vão
     [...new Set(Bs)].forEach(b => add('Gabarito entre corrediças (ferramenta)', b));
   });
-  if (o.tamp.usa) pcs.push(peca('Tamponamento superior', p.L, p.P, tE, 1, 2, 2, { cod: 'tamp' }));
+  const tampP = tampRec ? r1(p.P - sob - tampRec) : p.P;   // (tampRec só existe se alguma frente sobe na altura dele)   // passante: o tamponamento fica recuado atrás da porta
+  if (o.tamp.usa) pcs.push(peca(tampRec ? 'Tamponamento superior (recuado 3 cm atrás da frente da caixa)' : 'Tamponamento superior', p.L, tampP, tE, 1, 2, 2, { cod: 'tamp' }));
 
   // porta alta de outro módulo cobre este (guarda-roupa: gaveteiro + cabideiro com a mesma porta)
   let portasExt = null;
@@ -413,6 +434,21 @@ function calcular(p) {
   if (o.travessas && o.tamp.usa) av.push('Tampo em travessas com tamponamento por cima: o tamponamento fica apoiado só nas travessas. Para pia, desligue o tamponamento.');
   if (o.parede) av.push('Armário de parede: prenda em parede de tijolo ou concreto, com os suportes e buchas da lista. Em drywall, use bucha própria e reforço.');
   if (nPor && perfP) av.push(perfLado ? 'Portas com perfil puxador na lateral: o perfil vai em pé, na borda do lado oposto à dobradiça, e a porta fica mais estreita no tamanho dele.' : 'Portas com perfil puxador: o perfil vai na borda de cima de cada porta.' + (o.parede ? ' Aéreo rente ao teto? Use "Perfil na lateral" (opção Puxador), senão não dá para puxar a porta.' : ''));
+  if (nFr && pas) {
+    const lado = pasBaixo ? 'para baixo' : 'para cima', cm = v => String(r1(v / 10)).replace('.', ',');
+    const fs = portas.map(d => ['porta', d.pas]).concat(gavs.filter(d => !d.g.andar.interno).map(d => ['gaveta', d.pas]));
+    const ext = [...new Set(fs.filter(x => x[1] > 0).map(x => x[0]))], fresta = fs.some(x => x[1] < 0);
+    const quem = ext.length === 2 ? 'as portas e gavetas' : ext[0] === 'porta' ? 'as portas' : 'as gavetas';
+    const borda = pasBaixo ? 'de baixo' : 'de cima', fr = `uma fresta de ${cm(pas)} cm para os dedos pegarem a borda ${borda}`;
+    if (ext.length) {
+      av.push(`Puxador passante: ${quem} ${borda} passam ${cm(pasE)} cm da caixa, ${lado}, e a borda vira o puxador. Não precisa comprar puxador.${hPasB || hPasC ? ' A altura do móvel fica a mesma: a caixa é que fica ' + cm(pasE) + ' cm mais baixa.' : ''}`);
+      if (fresta) av.push(`Puxador passante: onde uma frente encosta na outra, fica ${fr}.`);
+    } else if (fresta) av.push(`Puxador passante: ${o.frentes === 'embutidas' ? 'com frentes embutidas a frente não passa da caixa' : (o._acima || o._abaixo) ? 'este módulo tem outro encostado ' + lado + ', então a frente não passa' : 'nenhuma frente chega na borda da caixa'}; fica ${fr}.`);
+    else av.push(`Puxador passante: a borda ${borda} de cada frente dá para um vão aberto e serve de puxador. Não precisa comprar puxador.`);
+    if (tampRec && ext.length) av.push(`Puxador passante com tamponamento: a frente sobe ${cm(pasE)} cm, na altura do tamponamento, e o tamponamento fica 3 cm atrás da frente da caixa, para os dedos. Em pia de pedra, peça à marmoraria a pedra recuada do mesmo jeito.`);
+    const alto = Math.max(0, ...portas.map(d => d.y + d.hTot), ...gavs.filter(d => !d.g.andar.interno).map(d => d.fy + d.fhTot)) + hRod;
+    if (!pasBaixo && alto > 1700) av.push(`Puxador passante: a borda de puxar fica a ${cm(alto)} cm do chão, alta para puxar. Prefira "Perfil na lateral da porta" ou "Puxador comum".`);
+  }
   if (nFr && o.puxador.tipo === 'nenhum') av.push('Sem puxador: a porta e a gaveta abrem pela borda (puxando por baixo ou pelo lado) ou com fecho toque, comprado à parte.');
   if (nGav && o.puxador.tipo === 'perfil') av.push('Perfil puxador de alumínio: as frentes passam a ser de MDF 18 mm, porque o perfil é para chapa de 18 mm.');
   if (o.frentes === 'embutidas' && (nGav || nPor)) av.push('Frentes embutidas: a caixa precisa estar no esquadro, senão a folga de 2 mm fica torta.');
@@ -430,7 +466,7 @@ function calcular(p) {
   const vistos = new Set(), alertas = al.filter(x => { x.txt = x.txt.replace(/(\d)\.(\d)/g, '$1,$2'); if (vistos.has(x.txt)) return false; vistos.add(x.txt); return true; });
   av.forEach((x, i) => av[i] = x.replace(/(\d)\.(\d)/g, '$1,$2'));
   const avisos = av.filter((x, i) => av.indexOf(x) === i);
-  return { p, W, D, H, Wi, Hi, Din, Dcx, t, tf, emb, portasExt, hRod, rp, recorte: rp ? recorte : null, paredeFix, tE, sob, andares, prats, colunas, nCol, divCol, cadDiv, cadFundo, cadPint, nGavInt, gis, pratsDiv, usin, portas, pints, suportes, cabs, nPor, eP, pecas: lista, gav, gavs, ferragens: F, fita, fitaC, fix, cad, nTp, tGrid, kg: r1(kg), total, alertas, avisos, chapas, idDe, nGav, nDiv, forno };
+  return { p, W, D, H, pas, pasE, hPasB, hPasC, tampP, Wi, Hi, Din, Dcx, t, tf, emb, portasExt, hRod, rp, recorte: rp ? recorte : null, paredeFix, tE, sob, andares, prats, colunas, nCol, divCol, cadDiv, cadFundo, cadPint, nGavInt, gis, pratsDiv, usin, portas, pints, suportes, cabs, nPor, eP, pecas: lista, gav, gavs, ferragens: F, fita, fitaC, fix, cad, nTp, tGrid, kg: r1(kg), total, alertas, avisos, chapas, idDe, nGav, nDiv, forno };
 }
 
 function nomeAndar(a, g) { const nc = g ? g.nc : a.n, nl = g ? g.nl : (a.lin || 1); return a.tipo === 'gavetas' ? (nc * nl === 1 ? '1 gaveta' : nc > 1 && nl > 1 ? `${nc * nl} gavetas (${nc} lado a lado × ${nl} empilhadas)` : nl > 1 ? `${nl} gavetas empilhadas` : nc ? `${nc} gavetas lado a lado` : 'gavetas') : a.tipo === 'forno' ? 'nicho do forno' : (a.tipo === 'portas' ? ((a._np || a.np || 0) === 1 ? '1 porta' : (a._np || a.np) ? (a._np || a.np) + ' portas' : 'portas') : 'vão aberto') + (a.pint ? `, ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : '') + (a.cab ? ', cabideiro' : ''); }
@@ -692,6 +728,12 @@ function calcProjeto(p) {
     const pm = Object.assign({}, p, JSON.parse(JSON.stringify({ L: m.L, A: m.A, P: m.P, opt: m.opt, andares: m.andares, colL: m.colL })));
     if (!m.colL) delete pm.colL; delete pm.modulos;
     if (p.pilha && p.pilha.alta && (torres ? m.nivel < p.pilha.alta : k < p.pilha.alta && ms.length > p.pilha.alta)) pm.opt.semPorta = true; else delete pm.opt.semPorta;
+    // puxador passante: módulo com outro encostado em cima (ou embaixo) não passa a porta para esse lado
+    const topo = torres ? Math.max(...ms.filter(x => (x._torres || [])[0] === (m._torres || [])[0]).map(x => x.nivel || 0)) : ms.length - 1;
+    const empil = torres || !!p.pilha, nv = torres ? (m.nivel || 0) : k;
+    delete pm.opt._acima; delete pm.opt._abaixo;
+    if (empil && nv < topo) pm.opt._acima = true;
+    if (empil && nv > 0) pm.opt._abaixo = true;
     const r = calcular(pm); r.mod = { k, nome: m.nome || 'Módulo ' + (k + 1), qtd: Math.max(1, m.qtd || 1), nivel: m.nivel, torres: m._torres }; return r;
   });
   let num = 0; const pecas = [], F = [], fita = {}, al = [], av = [];
@@ -724,7 +766,8 @@ function calcProjeto(p) {
     const g = niveis.slice(0, p.pilha.alta), base = g[0].portasExt || [];
     const nDobA = h => h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : 5;
     if (base.length && g.every(x => x.portasExt && x.portasExt.length)) {
-      const hTot = r1(g.reduce((s, x) => s + x.portasExt[0].hTot, 0) + 3 * (g.length - 1)), q = nPil, o0 = g[0].p.opt;
+      const o0 = g[0].p.opt, pasA = o0.puxador.tipo === 'passante' ? (+o0.puxador.pas > 0 ? +o0.puxador.pas : 20) : 0;   // passante: o módulo de cima encosta, fica uma fresta para os dedos
+      const hTot = r1(g.reduce((s, x) => s + x.portasExt[0].hTot, 0) + 3 * (g.length - 1) - pasA), q = nPil;
       const nd = nDobA(hTot), dy0 = Array.from({ length: nd }, (_, j) => r1(100 + j * (hTot - 200) / (nd - 1)));
       // faixas proibidas: prateleiras internas de todos os módulos que a porta cobre (todas as torres) e a junção entre os módulos
       const offs = []; g.reduce((s, x) => { offs.push(s); return s + x.H; }, 0);
@@ -741,6 +784,7 @@ function calcProjeto(p) {
       const dobs = {}; altas.forEach(d => dobs[d.dob] = (dobs[d.dob] || 0) + d.nd * q);
       Object.keys(dobs).forEach(k => add(`Dobradiça de caneco 35 mm ${k} com amortecedor`, dobs[k], k === 'reta' ? 'Porta por fora, presa na lateral' : 'Porta por fora, presa numa divisória'));
       if (o0.puxador.tipo === 'botao') add('Puxador (botão ou alça)', altas.length * q, 'Com parafuso de 25 mm');
+      else if (pasA) av.push(`Portas altas com puxador passante: a fresta para os dedos fica em cima, a ${vf((hTot + (g[0].hRod || 0)) / 10)} cm do chão. Prefira "Perfil na lateral da porta" ou "Puxador comum".`);
       else if (o0.puxador.tipo === 'perfil' && o0.puxador.pos !== 'lado') av.push('Portas altas com perfil puxador em cima: o perfil fica a mais de 2 m do chão. Prefira "Perfil na lateral" ou puxador comum.');
       add('Parafuso 3,5 × 14 mm', 4 * nd * altas.length * q, 'Dobradiças, se não vierem com parafusos');
       if (hTot > 2200) al.push({ tipo: 'erro', id: 'portaAlta', txt: `A porta alta ficou com ${vf(hTot / 10)} cm. O máximo é 220 cm, para passar em porta de apartamento e no elevador. Diminua o cabideiro ou o gaveteiro.`, fix: null });
@@ -789,7 +833,7 @@ function verificar(R) {
   (R.mods || [R]).forEach(r => {
     const p = r.p, o = p.opt, t = r.t, nm = r.mod ? r.mod.nome + ': ' : '';
     const lat = r.pecas.find(x => x.cod === 'lat'); const latL = lat ? (perto(lat.L, r.Dcx) ? lat.C : lat.L) : 0;
-    ok(lat && perto(latL + t + (r.rp ? 0 : r.hRod) + r.tE, p.A), `${nm}altura: lateral ${latL} + tampo ${t} + base/rodízio ${r.rp ? 0 : r.hRod} + tamponamento ${r.tE} = ${r1(latL + t + (r.rp ? 0 : r.hRod) + r.tE)} (móvel ${p.A})`);
+    ok(lat && perto(latL + t + (r.rp ? 0 : r.hRod) + r.tE + (r.hPasC || 0), p.A), `${nm}altura: lateral ${latL} + tampo ${t} + base/rodízio ${r.rp ? 0 : r.hRod} + tamponamento ${r.tE}${r.hPasC ? ' + porta passante ' + r.hPasC : ''} = ${r1(latL + t + (r.rp ? 0 : r.hRod) + r.tE + (r.hPasC || 0))} (móvel ${p.A})`);
     ok(perto(r.Wi + 2 * t, r.W) && perto(r.W + 2 * r.sob, p.L), `${nm}largura: ${r.Wi} por dentro + 2 laterais de ${t} = ${r.W}${r.sob ? ' + sobras do tamponamento' : ''} (móvel ${p.L})`);
     ok(perto(r.Dcx + (r.emb ? 0 : r.tf) + r.sob, p.P), `${nm}profundidade: caixa ${r.Dcx}${r.emb ? '' : ' + fundo ' + r.tf}${r.sob ? ' + sobra ' + r.sob : ''} = ${p.P}`);
     const cs = r.colunas || []; if (cs.length > 1) ok(perto(cs.reduce((s, k) => s + k.w, 0) + (cs.length - 1) * t, r.Wi), `${nm}colunas + divisórias fecham a largura por dentro (${r.Wi})`);
@@ -801,9 +845,10 @@ function verificar(R) {
     });
     const fr = (r.portas || []).map(d => ({ x: d.x, y: d.y, w: d.w, h: d.hTot, nome: 'porta' })).concat((r.gavs || []).filter(d => !d.g.andar.interno).map(d => ({ x: d.fx, y: d.fy, w: d.fw, h: d.fhTot, nome: 'frente de gaveta' })));
     (r.portas || []).forEach((d, i) => {
-      ok(d.x >= -t - tol && d.x + d.w <= r.Wi + t + tol && d.y >= -tol && d.y + d.hTot <= r.H + tol, `${nm}porta ${i + 1} (${d.w} × ${d.hTot}) fica dentro da frente do móvel`);
+      ok(d.x >= -t - tol && d.x + d.w <= r.Wi + t + tol && d.y >= -tol - (r.hPasB || 0) && d.y + d.hTot <= r.H + tol + (r.hPasB ? 0 : r.pasE || 0), `${nm}porta ${i + 1} (${d.w} × ${d.hTot}) fica dentro da frente do móvel`);
       ok(d.nd === nDobR(d.hTot), `${nm}porta ${i + 1}: ${d.nd} dobradiças para ${d.hTot} mm de altura`);
     });
+    if (r.pas) fr.forEach((d, i) => ok(d.y + r.hRod >= -tol && d.y + d.h + r.hRod <= p.A + tol && d.h >= 60, `${nm}${d.nome} ${i + 1} com puxador passante: de ${r1(d.y + r.hRod)} a ${r1(d.y + d.h + r.hRod)} mm do chão, dentro da altura do móvel (${p.A})`));
     let sob = false; fr.forEach((a, i) => fr.forEach((b, j) => { if (j > i && a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) sob = true; }));
     if (fr.length > 1) ok(!sob, `${nm}${fr.length} portas e frentes não se encostam (fresta em volta de cada uma)`);
     (r.pints || []).forEach((x, i) => ok(x.prof <= r.Din + 0.01 && x.larg <= x.andar.w + 0.01, `${nm}prateleira interna ${i + 1} (${x.larg} × ${x.prof}) cabe no vão`));
