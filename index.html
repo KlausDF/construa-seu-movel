@@ -122,6 +122,36 @@ body.janela #draw{position:static!important;max-height:none!important;overflow:v
 body.janela #draw svg{max-height:calc(100vh - 130px)!important}
 body.janela .v3d{height:calc(100vh - 135px)!important}
 #jtopo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px;margin:0 4px 8px}#jtopo .jvivo{color:#1e7b3c;font-size:13px;font-weight:600}#jtopo .jal{background:#fde2e2;color:#9b1c1c;border-radius:6px;padding:2px 8px;font-size:13px}
+
+/* 18m: visual azul (pedido do Klaus): campos brancos, em volta azul-claro, títulos em faixa azul-escura */
+:root{--az0:#f5f9ff;--az1:#e8f1fd;--az2:#d3e3f8;--az3:#b7cff0;--az4:#5b8fd6;--bg:#e9eef6;--line:#d3e0f2}
+body{background:radial-gradient(1200px 500px at 15% -10%,#dfe9f8 0,transparent 70%),var(--bg);background-attachment:fixed}
+header{background:linear-gradient(90deg,#1f2a44,#263a63);box-shadow:0 2px 0 var(--az4),0 6px 18px #1f2a4433}
+.card{background:linear-gradient(180deg,var(--az1),#eef4fd 60%,var(--az0));border:1px solid var(--az3);border-radius:16px;box-shadow:0 1px 0 #fff inset,0 4px 14px #1f2a4414;overflow:hidden}
+.card>h2:first-child,.card>h2:first-of-type{margin:-16px -16px 14px;padding:11px 16px;background:linear-gradient(90deg,#1f2a44,#2c4a7c);color:#fff;border-bottom:3px solid var(--az4)}
+.card h2 .num{background:#fff;color:#1f2a44;box-shadow:0 0 0 3px #ffffff40}
+.card label,.card .hint{color:#41557a}
+input,select,textarea{background:#fff;border:1.5px solid var(--az3);box-shadow:inset 0 1px 2px #1f2a4410;transition:border-color .15s,box-shadow .15s}
+input:hover,select:hover{border-color:var(--az4)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#1565c0;box-shadow:0 0 0 4px #1565c033}
+input[type=checkbox],input[type=radio]{box-shadow:none;accent-color:#1f2a44}
+.card button:not(.pri):not(.on):not(.lnk):not(.nav):not(.sl),.btn:not(.pri){background:#fff;border:1.5px solid var(--az3);color:#1f2a44}
+.card button:not(.pri):not(.on):not(.lnk):not(.nav):not(:disabled):hover{background:var(--az0);border-color:var(--az4)}
+.seg button.on,.tabs button.on,.filtro button.on{border:1.5px solid #1f2a44}
+.andar{background:var(--az0);border:1px solid var(--az3);border-left:5px solid var(--az4);border-radius:12px;box-shadow:0 2px 6px #1f2a440d}
+.opt{border-top:1px dashed var(--az3)}
+.opt .ed{background:#dbe8f9;border:1px solid var(--az3)}
+.ajuda{background:#fff;border:1px solid var(--az2);border-left:4px solid var(--az4)}
+details>summary{cursor:pointer}
+#dadosPC{background:#fff8;border:1px solid var(--az2);border-radius:12px;padding:8px 10px}
+#draw{border:1px solid var(--az3);border-radius:16px;box-shadow:0 0 0 5px var(--az1),0 4px 14px #1f2a4414}
+.mod{background:var(--az0);border:1px solid var(--az3)}.mod:hover{border-color:var(--az4)}
+.docs .doc{border-top:1px dashed var(--az3)}
+.doclista{background:#fff;border:1px solid var(--az2);border-left:4px solid var(--az4)}
+th{background:#dbe8f9;color:#1f2a44}td{background:#fff}tr:nth-child(even) td{background:var(--az0)}th,td{border-bottom:1px solid var(--az2)}
+.scroll{border:1px solid var(--az3);border-radius:10px}.scroll table{margin:0}
+.cat{border-bottom-color:var(--az4)}
+dialog{border:1px solid var(--az3);background:linear-gradient(180deg,var(--az1),#fff 160px)}
 </style>
 </head>
 <body>
@@ -205,14 +235,14 @@ body.janela .v3d{height:calc(100vh - 135px)!important}
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="calc.js?v=18l"></script>
-<script src="modelos.js?v=18l"></script>
-<script src="textos.js?v=18l"></script>
-<script src="desenho.js?v=18l"></script>
-<script src="desenho3d.js?v=18l"></script>
+<script src="calc.js?v=18m"></script>
+<script src="modelos.js?v=18m"></script>
+<script src="textos.js?v=18m"></script>
+<script src="desenho.js?v=18m"></script>
+<script src="desenho3d.js?v=18m"></script>
 <script>window.APP_LINK = "https://klausdf.github.io/construa-seu-movel/";</script>
-<script src="pdf.js?v=18l"></script>
-<script src="app.js?v=18l"></script>
-<script src="tour.js?v=18l"></script>
+<script src="pdf.js?v=18m"></script>
+<script src="app.js?v=18m"></script>
+<script src="tour.js?v=18m"></script>
 </body>
 </html>
