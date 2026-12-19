@@ -173,11 +173,14 @@ function calcular(p) {
     const parE = ['esq', 'ambos'].includes(o.encParede), parD = ['dir', 'ambos'].includes(o.encParede);
     const recT = o.costas ? recF : recPar, recL = parE ? recPar : recF, recR = parD ? recPar : recF;
     const Wb = r1(W - recL - recR), Db = r1(Dcx + (emb ? 0 : tf) - recT - recF), Ls = r1(Db - 2 * t), hb = hRod - hPasB;
-    const nTr = Math.max(0, Math.ceil(Wb / 600 - 1e-9) - 1);   // travessa no meio a cada 60 cm, no máximo
+    const nTr = Math.max(0, Math.ceil(Wb / 300 - 1e-9) - 1);   // travessa por dentro a cada 30 cm, no máximo (Klaus 19/12)
     bs = { h: hb, Wb, Db, Ls, recT, recF, recL, recR, parE, parD, nTr, temRc, xTr: Array.from({ length: nTr }, (_, i) => r1((i + 1) * Wb / (nTr + 1))) };
-    pcs.push(peca('Base solta: frente e trás', Wb, hb, t, 2, 2, 2, { cod: 'bsFT' }));
-    pcs.push(peca('Base solta: lados', Ls, hb, t, 2, 2, 2, { cod: 'bsL' }));
-    if (nTr) pcs.push(peca('Base solta: travessa do meio', Ls, hb, t, nTr, 2, 2, { cod: 'bsTr' }));
+    // moldura fechada de 4 peças (Klaus 19/12): frente e trás por fora, laterais entre elas; travessas por dentro
+    pcs.push(peca('Base solta: frente', Wb, hb, t, 1, 2, 2, { cod: 'bsF' }));
+    pcs.push(peca('Base solta: trás', Wb, hb, t, 1, 2, 2, { cod: 'bsT' }));
+    pcs.push(peca('Base solta: lateral esquerda', Ls, hb, t, 1, 2, 2, { cod: 'bsLE' }));
+    pcs.push(peca('Base solta: lateral direita', Ls, hb, t, 1, 2, 2, { cod: 'bsLD' }));
+    if (nTr) pcs.push(peca('Base solta: travessa de dentro', Ls, hb, t, nTr, 2, 2, { cod: 'bsTr' }));
   }
   // baú: o andar de cima (único, 1 coluna) é o espaço do baú, fechado na frente por uma frente fixa, embutida entre as laterais
   const bauA = bau ? colunas[0].andares[colunas[0].andares.length - 1] : null;
@@ -595,7 +598,7 @@ function corResumo(o, frase) { const C = MOVEL.coresDe(o); if (!C.duas) return C
 const COD_DENTRO = /^(div|dcol|prat|pint|fundo|glat|gfr|gfun|gfi|gil|git|gef|get|gpr|gtf|gtt|gab|gabp|gabt|rodapeT|bsTr)$/;
 function corK(o, x, C) { C = C || coresDe(o); const k = x.cod || '';
   if (k === 'porta') return 'frente'; if (k === 'frente') return 'gaveta';
-  if (k === 'tamp') return C.tamp ? 'frente' : 'caixa'; if (k === 'rodape' || k === 'bsFT' || k === 'bsL') return C.rod ? 'frente' : 'caixa';
+  if (k === 'tamp') return C.tamp ? 'frente' : 'caixa'; if (k === 'rodape' || /^bs(F|T|LE|LD)$/.test(k)) return C.rod ? 'frente' : 'caixa';
   if (k === 'rodapeT') return 'dentro';
   return COD_DENTRO.test(k) ? 'dentro' : 'caixa'; }
 const veioCor = (o, tipo) => o.veio != null ? !!o.veio : tipo === 'Amadeirado';
@@ -914,7 +917,8 @@ function verificar(R) {
       ok(perto(b.recL + b.Wb + b.recR, r.W) && perto(b.recT + b.Db + b.recF, r.Dcx + (r.emb ? 0 : r.tf)), `${nm}base solta: ${b.Wb} × ${b.Db} cabe embaixo da caixa (${r.W} × ${r1(r.Dcx + (r.emb ? 0 : r.tf))}) com os recuos`);
       ok(perto(b.h, r.hRod - (r.hPasB || 0)), `${nm}base solta: altura ${b.h} = espaço embaixo da caixa`);
       if (b.temRc) ok(b.h >= rc.h + 5 && (o.costas || b.recT >= rc.e + 5) && (!b.parE || b.recL >= rc.e + 5) && (!b.parD || b.recR >= rc.e + 5), `${nm}base solta: passa por cima do rodapé da casa (${rc.h} × ${rc.e}) e fica longe dele atrás e no lado da parede`);
-      ['bsFT', 'bsL'].forEach(k => ok(r.pecas.some(x => x.cod === k), `${nm}base solta: peça ${k} na lista`));
+      ok(b.nTr === Math.max(0, Math.ceil(b.Wb / 300 - 1e-9) - 1) && b.Wb / (b.nTr + 1) <= 300 + tol, `${nm}base solta: ${b.nTr} travessas, espaço entre elas de no máximo 30 cm`);
+      ['bsF', 'bsT', 'bsLE', 'bsLD'].forEach(k => ok(r.pecas.some(x => x.cod === k), `${nm}base solta: peça ${k} na lista`));
     }
     if (!r.bs && !r.rp && !o.rodizio.usa && !o.parede && !o._abaixo) { const bs = r.pecas.find(x => x.cod === 'base'); ok(bs && bs.mais === 2 && bs.menos === 2, `${nm}direto no chão: base com fita nos 4 lados (umidade)`); }
     ok(perto(r.Dcx + (r.emb ? 0 : r.tf) + r.sob + pg, p.P), `${nm}profundidade: caixa ${r.Dcx}${r.emb ? '' : ' + fundo ' + r.tf}${r.sob ? ' + sobra ' + r.sob : ''}${pg ? ' + pega da tampa ' + pg : ''} = ${p.P}`);
@@ -985,7 +989,7 @@ function verificar(R) {
       if (+nv === 0) ok(rs.every(x => !!x.rp === !!rs[0].rp && x.hRod === rs[0].hRod), `andar 1: todos os módulos de baixo com a mesma base (${rs[0].rp ? 'rodapé de ' + rs[0].hRod : rs[0].hRod ? 'rodízio' : 'direto no chão'})`); });
   }
   const CHV = (R.chapas && R.chapas.ch) || CHAPA;
-  const S1 = ['lat', 'tampo', 'base', 'bauF', 'prat', 'pint', 'dcol', 'porta', 'frente', 'gfi', 'gil', 'gtf', 'git', 'gpr'], S4 = ['porta', 'frente', 'gfi', 'bsFT', 'bsL', 'bsTr'];
+  const S1 = ['lat', 'tampo', 'base', 'bauF', 'prat', 'pint', 'dcol', 'porta', 'frente', 'gfi', 'gil', 'gtf', 'git', 'gpr'], S4 = ['porta', 'frente', 'gfi', 'bsF', 'bsT', 'bsLE', 'bsLD', 'bsTr'];
   R.pecas.forEach(x => {
     const ruim = !(x.L > 0 && x.C > 0 && x.cL > 0 && x.cC > 0 && isFinite(x.L + x.C + x.cL + x.cC + x.qtd));
     ok(!ruim && Math.max(x.cL, x.cC) <= CHV.L && Math.min(x.cL, x.cC) <= CHV.C, `${x.id} ${x.nome}: ${x.L} × ${x.C} cabe na chapa de ${mmChapa(CHV)}`);

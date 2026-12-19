@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 10 · 19/12/2026 10h50 (Brasília) · app 2026-12-18p**
+**Código REG-BIB · versão 11 · 19/12/2026 11h40 (Brasília) · app 2026-12-18q**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -40,7 +40,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - Não precisam de peça nova: usam vãos, colunas e gavetas que já existem, então todas as regras (passante, cores, parede do lado, gabaritos) já valem para eles.
 - **A15. Melhoria vale para todos (Klaus, 19/12).** Toda melhoria pedida num móvel é conferida em todos os móveis da biblioteca: ver quais já têm e aplicar nos que faltam, quando couber.
 - **A6. Documentos com código.** Todo documento leva código, versão, data e hora de Brasília e a versão do app.
-- **A16. Base solta e móvel no chão (Klaus, 19/12, app 18p).** Quando a parede tem rodapé, o móvel de chão vai sobre uma **base solta** (opção Base do móvel > Base solta, `o.baseSolta` {usa, h, recuo}): um quadro montado à parte (frente e trás por fora, lados entre elas, travessa no meio a cada 60 cm), **todo fitado** (fica no chão, umidade). Atrás e no lado da parede (`o.encParede`) a base fica a espessura do rodapé da casa + 5 mm para dentro; na frente e nos lados livres, o recuo escolhido (rente, 3 ou 5 cm). A altura da base (padrão 10 cm, no mínimo rodapé + 0,5 cm) sai da altura do móvel (A7). Ao digitar o rodapé da casa, móvel no chão ou com rodapé do móvel passa sozinho para base solta. O móvel é parafusado na base por dentro, a cada 15 cm (Klaus 19/12), e leva calços para nivelar. **Todo móvel direto no chão** tem a base da caixa fitada nos 4 lados e a borda de baixo das laterais (e do fundo sobreposto) com fita. O `verificar` confere tudo isso; alertas `baseBaixa`, `baseMini` e `baseSug` têm conserto.
+- **A16. Base solta e móvel no chão (Klaus, 19/12, app 18p).** Quando a parede tem rodapé, o móvel de chão vai sobre uma **base solta** (opção Base do móvel > Base solta, `o.baseSolta` {usa, h, recuo}): uma moldura fechada de **4 peças** montada à parte (frente e trás por fora, lateral esquerda e direita entre elas) e **travessas por dentro a cada 30 cm no máximo** (Klaus 19/12), **toda fitada** (fica no chão, umidade). Atrás e no lado da parede (`o.encParede`) a base fica a espessura do rodapé da casa + 5 mm para dentro; na frente e nos lados livres, o recuo escolhido (rente, 3 ou 5 cm). A altura da base (padrão 10 cm, no mínimo rodapé + 0,5 cm) sai da altura do móvel (A7). Ao digitar o rodapé da casa, móvel no chão ou com rodapé do móvel passa sozinho para base solta. Cada canto é montado com **grampo de canto 90° (grampo sargento angular)** e conferido com esquadro e diagonais iguais (até 2 mm). O manual tem o desenho da base vista de cima (`DESENHO.FIGS.baseSolta`), que também aparece no 2D do app. O móvel é parafusado na base por dentro, a cada 15 cm (Klaus 19/12), e leva calços para nivelar. **Todo móvel direto no chão** tem a base da caixa fitada nos 4 lados e a borda de baixo das laterais (e do fundo sobreposto) com fita. O `verificar` confere tudo isso; alertas `baseBaixa`, `baseMini` e `baseSug` têm conserto.
 
 ## B. Medidas e limites (com fonte)
 
@@ -98,6 +98,7 @@ O teste roda para cada um dos 31 modelos, na chapa de 1850 e na de 1830, e em 15
 6. **C6.** Toda peça cabe na chapa de 2750 × 1830.
 7. **C7b.** Se tem prateleira regulável, tem o gabarito de furos, e cada altura cai num furo. Se tem prateleira com mais de 80 cm, tem suportes no fundo.
 8. **C7.** Todo alerta vermelho tem um conserto que existe no app. O teste lê os consertos do app.js.
+9. **C9. Desenho = peça (Klaus 19/12).** Cada peça do 3D tem o código da peça da lista (`cod`). O teste confere, fechado e aberto, que a cor do 3D é a cor da peça (R11; pegou o fundo bege fixo, que não seguia "Por dentro: igual à caixa") e que as medidas do 3D batem com as da lista de corte (R12; pegou a frente da gaveta interna com 18 mm no 3D em vez de 15).
 9. **C8.** "Montar do zero": 300 combinações sorteadas de base, colunas, arranjos, fundo, frentes e cores passam por todas as regras acima; nenhuma sobra com alerta de prateleira ou rodízio (o app ajusta sozinho), e o suspenso tem parafusos a cada 10 cm.
 
 ## D. Passo a passo para criar um móvel novo

@@ -18,22 +18,24 @@
     const X = v => sob + t + v, by = hR;
     // rodízios ou rodapé
     if (o.rodizio && o.rodizio.usa) [[sob + 60, 60], [sob + r.W - 60, 60], [sob + 60, Dcx - 60], [sob + r.W - 60, Dcx - 60]].forEach(([cx, cz]) => { B(cx - 35, hR - 8, cz - 35, 70, 8, 70, 0x555555); out.push({ roda: true, x: ox + cx, y: oy + (o.rodizio.roda || 50) / 2, z: cz, r: (o.rodizio.roda || 50) / 2 }); });
-    if (r.rp) { B(sob, 0, 0, t, r.H - t + hR, Dcx); B(sob + r.W - t, 0, 0, t, r.H - t + hR, Dcx); B(X(0), 0, Dcx - ((o.rodape && o.rodape.recuo) || 30) - t, r.Wi, hR, t, CC.rod ? corF : cor); }
-    else { B(sob, by, 0, t, r.H - t, Dcx); B(sob + r.W - t, by, 0, t, r.H - t, Dcx); }
+    // cod: a peça da lista que a caixa 3D mostra; o teste confere que a cor do 3D é a cor da peça (Klaus 19/12)
+    const L = { cod: 'lat' };
+    if (r.rp) { B(sob, 0, 0, t, r.H - t + hR, Dcx, undefined, L); B(sob + r.W - t, 0, 0, t, r.H - t + hR, Dcx, undefined, L); B(X(0), 0, Dcx - ((o.rodape && o.rodape.recuo) || 30) - t, r.Wi, hR, t, CC.rod ? corF : cor, { cod: 'rodape' }); }
+    else { B(sob, by, 0, t, r.H - t, Dcx, undefined, L); B(sob + r.W - t, by, 0, t, r.H - t, Dcx, undefined, L); }
     if (r.bs) { const b = r.bs, cb = CC.rod ? corF : cor, x0 = sob + b.recL, z0 = (emb ? 0 : -tf) + b.recT;   // base solta: quadro recuado embaixo da caixa (frente, trás, lados e travessas)
-      B(x0, 0, z0, b.Wb, b.h, t, cb); B(x0, 0, z0 + b.Db - t, b.Wb, b.h, t, cb); B(x0, 0, z0 + t, t, b.h, b.Ls, cb); B(x0 + b.Wb - t, 0, z0 + t, t, b.h, b.Ls, cb);
-      b.xTr.forEach(x => B(x0 + x - t / 2, 0, z0 + t, t, b.h, b.Ls, corIn)); }
+      B(x0, 0, z0, b.Wb, b.h, t, cb, { cod: 'bsT' }); B(x0, 0, z0 + b.Db - t, b.Wb, b.h, t, cb, { cod: 'bsF' }); B(x0, 0, z0 + t, t, b.h, b.Ls, cb, { cod: 'bsLE' }); B(x0 + b.Wb - t, 0, z0 + t, t, b.h, b.Ls, cb, { cod: 'bsLD' });
+      b.xTr.forEach(x => B(x0 + x - t / 2, 0, z0 + t, t, b.h, b.Ls, corIn, { cod: 'bsTr' })); }
     // tampo, base, fundo
     const bz = r.bau;
     if (bz) {   // baú: a tampa gira na dobradiça de trás (pivô no canto de cima, atrás) e a frente fixa fecha o andar de cima
-      const zt = (emb ? 0 : -tf) + (bz.recB || 0); out.push({ x: ox + sob, y: oy + by + r.H - t, z: zt, w: r.W, h: t, d: bz.Dt, c: cor, frente: true, tampa: { ang: abertas ? 1.45 : 0 } });
+      const zt = (emb ? 0 : -tf) + (bz.recB || 0); out.push({ cod: 'bauT', x: ox + sob, y: oy + by + r.H - t, z: zt, w: r.W, h: t, d: bz.Dt, c: cor, frente: true, tampa: { ang: abertas ? 1.45 : 0 } });
       // pistões (ou compassos): um em cada lateral, por dentro; a ponta de cima anda junto com a tampa
       const ps = bz.pis; if (ps) [sob + t + 12, sob + r.W - t - 12].forEach(px => out.push({ pistao: { A: [ox + px, oy + by + ps.yA, tf + ps.sA], piv: [oy + by + r.H, zt], B: [ox + px, -t, ps.sB], ang: abertas ? 1.45 : 0, r: bz.abre === 'pistao' ? 9 : 6 }, x: ox + px, y: oy + by + ps.yA, z: tf + ps.sA, w: 0, h: 0, d: 0 }));
-      B(X(0), by + bz.a.y0, Dcx - t, r.Wi, bz.hF, t);
+      B(X(0), by + bz.a.y0, Dcx - t, r.Wi, bz.hF, t, undefined, { cod: 'bauF' });
     }
-    else if (o.travessas) { B(sob, by + r.H - t, 0, r.W, t, 100); B(sob, by + r.H - t, Dcx - 100, r.W, t, 100); }
-    else B(sob, by + r.H - t, 0, r.W, t, Dcx);
-    B(X(0), by, 0, r.Wi, t, Dcx);
+    else if (o.travessas) { B(sob, by + r.H - t, 0, r.W, t, 100, undefined, { cod: 'tampo' }); B(sob, by + r.H - t, Dcx - 100, r.W, t, 100, undefined, { cod: 'tampo' }); }
+    else B(sob, by + r.H - t, 0, r.W, t, Dcx, undefined, { cod: 'tampo' });
+    B(X(0), by, 0, r.Wi, t, Dcx, undefined, { cod: 'base' });
     // fundo, com o recorte da grelha e o furo do plugue atrás do forno (mesmas medidas do desenho 2D)
     const furos = [], f = r.forno;
     if (f && o.grelha) {
@@ -41,34 +43,35 @@
       furos.push({ ret: true, x: f.x0 + (f.w - gL) / 2, y: f.y1 - 40 - gA - t, w: gL, h: gA });
       furos.push({ x: f.x0 + f.w - 100, y: f.y0 - t + 80, r: 40 });
     }
-    if (emb) B(X(0), by + t, 0, r.Wi, r.Hi, tf, 0xe9e4d8, { furos, fx: 0, fy: 0 }); else B(sob, by, -tf, r.W, r.H, tf, 0xe9e4d8, { furos, fx: t, fy: t });
+    // fundo: cor de dentro ("Por dentro: igual à caixa" = cor da caixa). Antes era um bege fixo (erro visto pelo Klaus em 19/12)
+    if (emb) B(X(0), by + t, 0, r.Wi, r.Hi, tf, corIn, { furos, fx: 0, fy: 0, cod: 'fundo' }); else B(sob, by, -tf, r.W, r.H, tf, corIn, { furos, fx: t, fy: t, cod: 'fundo' });
     furos.filter(q => q.ret).forEach(q => {   // grelha de alumínio no recorte: moldura + aletas
       const gx = X(q.x), gy = by + t + q.y, gz = (emb ? 0 : -tf) - 4, al = 0xb9c0c8;
       B(gx - 8, gy - 8, gz, q.w + 16, 8, 4, al); B(gx - 8, gy + q.h, gz, q.w + 16, 8, 4, al); B(gx - 8, gy, gz, 8, q.h, 4, al); B(gx + q.w, gy, gz, 8, q.h, 4, al);
       for (let y = 12; y < q.h - 4; y += 14) B(gx, gy + y, gz + 1, q.w, 3, 3, al);
     });
     const z0 = Dcx - Din;   // divisórias e prateleiras ficam na frente do fundo embutido
-    (r.divCol || []).forEach(cx => B(X(cx - t / 2), by + t, z0, t, r.Hi, Din, corIn));
+    (r.divCol || []).forEach(cx => B(X(cx - t / 2), by + t, z0, t, r.Hi, Din, corIn, { cod: 'dcol' }));
     (r.andares || []).forEach(a => {
-      if (a.pratY !== undefined) B(X(a.x0), by + a.pratY, z0, a.w, t, Din, corIn);
+      if (a.pratY !== undefined) B(X(a.x0), by + a.pratY, z0, a.w, t, Din, corIn, { cod: 'prat' });
       if (a.tipo === 'forno') { const fl = a.fL, fa = a.fA, fp = a.fP || 450; const x0 = X(a.x0 + (a.w - fl) / 2); B(x0, by + a.y0, Dcx - fp - 5, fl, fa, fp, 0x2f3440); B(x0 + 30, by + a.y0 + 40, Dcx - 4, fl * 0.62, fa - 90, 3, 0x111418); }
-      const pi = (r.pints || []).find(k => k.andar === a); if (pi) pi.ys.forEach(y => B(X(a.x0 + (a.w - pi.larg) / 2), by + y, Dcx - (pi.prof || Din), pi.larg, t, pi.prof || Din, corIn));
+      const pi = (r.pints || []).find(k => k.andar === a); if (pi) pi.ys.forEach(y => B(X(a.x0 + (a.w - pi.larg) / 2), by + y, Dcx - (pi.prof || Din), pi.larg, t, pi.prof || Din, corIn, { cod: 'pint' }));
       const cb = (r.cabs || []).find(k => k.andar === a); if (cb) out.push({ tubo: true, x: ox + X(a.x0) + 5, y: oy + by + cb.y, z: z0 + Din / 2, w: a.w - 10 });
     });
     // gavetas: frente + caixa (a caixa só aparece com a gaveta aberta)
     const zf = o.frentes === 'embutidas' ? Dcx - eP : Dcx;
     (r.gav || []).forEach(g => {
-      (g.divX || []).forEach(cx => B(X(g.x0 + cx - t / 2), by + g.andar.y0, z0, t, g.andar.hh, Din, corIn));
+      (g.divX || []).forEach(cx => B(X(g.x0 + cx - t / 2), by + g.andar.y0, z0, t, g.andar.hh, Din, corIn, { cod: 'div' }));
       const interno = g.andar && g.andar.interno;
       g.gavs.forEach(d => {
         const sai = abertas ? Math.min(d.cor || 400, 450) * 0.6 : 0;
         if (interno && !abertas) return;
         const fz = interno ? zf - 120 : zf;
         const ini = out.length, mv = { gav: sai, interno: !!interno };   // tudo o que corre com a gaveta (para o movimento de abrir)
-        B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, eP, interno ? corIn : corG, { frente: true });
+        B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, interno ? t : eP, interno ? corIn : corG, { frente: true, cod: interno ? 'gfi' : 'frente' });
         if (d.perf) B(X(d.fx), by + d.fy + d.fh, fz + sai, d.fw, d.perf, eP, 0x9aa3ad);
         if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - dc + sai, yb = by + d.fy + 15;
-          B(bx, yb, bz, t, bh, dc, 0xece6da); B(bx + d.bw - t, yb, bz, t, bh, dc, 0xece6da); B(bx + t, yb, bz, d.bw - 2 * t, bh, t, 0xece6da); B(bx, yb - 6, bz, d.bw, 6, dc, 0xe0d9c8);
+          B(bx, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + d.bw - t, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + t, yb, bz, d.bw - 2 * t, bh, t, corIn, { cod: 'gfr' }); B(bx, yb - 6, bz, d.bw, 6, dc, corIn, { cod: 'gfun' });
           // corrediças: a parte fixa presa na lateral e a parte que corre junto com a gaveta
           const fo = (bx - X(d.x0)), yc = by + d.y0 + 40, z0c = fz - dc;
           if (o.corredica && o.corredica.tipo === 'oculta') [bx + t / 2 - 6, bx + d.bw - t / 2 - 6].forEach(cx => { B(cx, yb - 6 - 14, z0c, 12, 14, dc, 0x6f7780); B(cx + 2, yb - 6 - 10, bz, 8, 10, dc, 0xb8c0c8); });
@@ -80,9 +83,9 @@
     // portas (abertas giram na dobradiça)
     (r.portas || []).forEach(d => {
       const x = X(d.x), y = by + d.y, h = d.h + (d.perf || 0);
-      out.push({ x: ox + x, y: oy + y, z: zf, w: d.w, h: d.h, d: eP, c: corF, frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0, perf: d.perf, perfLado: d.perfPos === 'lado', wc: d.wc } });
+      out.push({ cod: 'porta', x: ox + x, y: oy + y, z: zf, w: d.w, h: d.h, d: eP, c: corF, frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0, perf: d.perf, perfLado: d.perfPos === 'lado', wc: d.wc } });
     });
-    if (o.tamp && o.tamp.usa) B(0, by + r.H, emb ? 0 : -tf, p.L, r.tE, r.tampP && r.tampP < p.P ? r.tampP : Dcx + (emb ? 0 : tf) + (o.tamp.sobra || 0), CC.tamp ? corF : cor);
+    if (o.tamp && o.tamp.usa) B(0, by + r.H, emb ? 0 : -tf, p.L, r.tE, r.tampP && r.tampP < p.P ? r.tampP : Dcx + (emb ? 0 : tf) + (o.tamp.sobra || 0), CC.tamp ? corF : cor, { cod: 'tamp' });
     return out;
   }
 
@@ -213,5 +216,5 @@
     if (!laco.ativo) { laco.ativo = true; requestAnimationFrame(function passo(t) { if (!el || !el.isConnected) { laco.ativo = false; return; } passoAnim(t); if (rodando) { esf.th += 0.003; posCam(); } rend.render(cena, cam); requestAnimationFrame(passo); }); }
   }
   function enquadrar() { if (!grupo) return; esf.th = -0.6; esf.ph = 1.15; zoom = false; esf.r = distancia(); rodando = false; posCam(); }
-  root.DESENHO3D = { mostrar, enquadrar, caixas: todas, girar: v => { rodando = v; } };
+  root.DESENHO3D = { CORES, mostrar, enquadrar, caixas: todas, girar: v => { rodando = v; } };
 })(typeof window !== 'undefined' ? window : globalThis);
