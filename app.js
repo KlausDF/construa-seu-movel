@@ -719,7 +719,7 @@ function chipsPar() {
 }
 let JPIN = null;   // janela do desenho: fica no móvel escolhido (um monitor com cada móvel do par)
 function espelhoTrava() {
-  const esp = !CLIENTE && !JANELA && p.par && p.par.papel === 'espelho' && !!parDe(p);
+  const esp = !!(!CLIENTE && !JANELA && p.par && p.par.papel === 'espelho' && parDe(p));
   document.body.classList.toggle('espelho', esp);
   let b = $('#espBanner'); if (!esp) { if (b) b.remove(); return; }
   const o = parDe(p);
