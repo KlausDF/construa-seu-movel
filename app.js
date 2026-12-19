@@ -219,7 +219,10 @@ const sobEf = () => p.opt.tamp.usa ? p.opt.tamp.sobra : 0;
 function ajustaSob(antes) { const d = sobEf() - antes; if (!d) return; p.L += 2 * d; p.P += d; }
 // código de cada opção do painel (O1, O2..., na ordem em que aparece) e as peças que ela muda, para acompanhar pelo número
 const OP_PECAS = { fundo: ['fundo'], grelha: ['fundo'], rod: ['rodape', 'rodapeT', 'lat', 'base', 'bsF', 'bsT', 'bsLE', 'bsLD', 'bsTr'], tamp: ['tamp'], tampoT: ['tampo', 'bauT', 'bauF'], bau: ['bauT', 'bauF', 'fundo'], frentes: ['frente', 'porta', 'gfi'], cobre: ['porta'], encPar: ['porta'], pux: ['frente', 'gfi', 'porta', 'tamp', 'lat'], corr: ['glat', 'gfr', 'gfun', 'gab', 'gabt'], costas: ['lat', 'tampo', 'base', 'fundo'] };
-function opRef(id, k) { const cods = OP_PECAS[id]; let ps = ''; if (cods && R) { const ids = R.pecas.filter(x => cods.includes(x.cod)).map(x => x.id); ps = ids.length ? 'Peças: ' + ids.join(', ') : ''; } else if (R && ['cor', 'fita', 'chapa', 'lojas', 'veio'].includes(id)) ps = 'Vale para todas as peças'; return { cod: 'O' + (k + 1), ps }; }
+function opRef(id, k) { const cods = OP_PECAS[id]; let ps = ''; if (cods && R) { const nm = x => x.id + (x.qtd > 1 ? ' (×' + x.qtd + ')' : ''), sel = R.pecas.filter(x => cods.includes(x.cod));
+    // base solta (Klaus 19/12): separa as peças da base das peças da caixa que mudam junto, para a contagem bater com o desenho
+    const bs = sel.filter(x => /^bs/.test(x.cod)), cx = sel.filter(x => !/^bs/.test(x.cod));
+    ps = !sel.length ? '' : bs.length ? `Base solta: ${bs.map(nm).join(', ')} = ${bs.reduce((s, x) => s + x.qtd, 0)} peças. Da caixa, mudam junto: ${cx.map(x => nm(x) + ' ' + x.nome.toLowerCase()).join(', ')}` : 'Peças: ' + sel.map(nm).join(', '); } else if (R && ['cor', 'fita', 'chapa', 'lojas', 'veio'].includes(id)) ps = 'Vale para todas as peças'; return { cod: 'O' + (k + 1), ps }; }
 // marca e cor do MDF, com a opção de duas cores (caixa e frentes) – Klaus 17/12
 const corResumo = (o, frase) => MOVEL.corResumo(o, frase);
 function htmlCor(o) {
