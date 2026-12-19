@@ -87,6 +87,7 @@ function zero(W) {
   Object.assign(p, { nome: W.nome || 'Meu móvel', ambiente: W.ambiente || 'Outro', L: W.L, A: W.A, P: W.P });
   o.tamp.usa = !!W.tamp && W.base !== 'parede'; o.costas = false; o.rodizio.usa = W.base === 'rodizio';
   o.rodape = { usa: W.base === 'rodape', h: 100, recuo: 30 };
+  o.baseSolta = { usa: W.base === 'solta', h: 100, recuo: 30 };
   o.fundo = { tipo: (W.fundo && W.fundo.tipo) || 'sobreposto', esp: (W.fundo && W.fundo.esp) || 6 };
   if (W.base === 'parede') { o.parede = true; o.portaCheia = true; if (o.fundo.esp < 15 || o.fundo.tipo !== 'embutido') o.fundo = { tipo: 'embutido', esp: 15 }; }
   if (W.frentes) o.frentes = W.frentes;

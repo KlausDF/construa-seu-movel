@@ -20,6 +20,9 @@
     if (o.rodizio && o.rodizio.usa) [[sob + 60, 60], [sob + r.W - 60, 60], [sob + 60, Dcx - 60], [sob + r.W - 60, Dcx - 60]].forEach(([cx, cz]) => { B(cx - 35, hR - 8, cz - 35, 70, 8, 70, 0x555555); out.push({ roda: true, x: ox + cx, y: oy + (o.rodizio.roda || 50) / 2, z: cz, r: (o.rodizio.roda || 50) / 2 }); });
     if (r.rp) { B(sob, 0, 0, t, r.H - t + hR, Dcx); B(sob + r.W - t, 0, 0, t, r.H - t + hR, Dcx); B(X(0), 0, Dcx - ((o.rodape && o.rodape.recuo) || 30) - t, r.Wi, hR, t, CC.rod ? corF : cor); }
     else { B(sob, by, 0, t, r.H - t, Dcx); B(sob + r.W - t, by, 0, t, r.H - t, Dcx); }
+    if (r.bs) { const b = r.bs, cb = CC.rod ? corF : cor, x0 = sob + b.recL, z0 = (emb ? 0 : -tf) + b.recT;   // base solta: quadro recuado embaixo da caixa (frente, trás, lados e travessas)
+      B(x0, 0, z0, b.Wb, b.h, t, cb); B(x0, 0, z0 + b.Db - t, b.Wb, b.h, t, cb); B(x0, 0, z0 + t, t, b.h, b.Ls, cb); B(x0 + b.Wb - t, 0, z0 + t, t, b.h, b.Ls, cb);
+      b.xTr.forEach(x => B(x0 + x - t / 2, 0, z0 + t, t, b.h, b.Ls, corIn)); }
     // tampo, base, fundo
     const bz = r.bau;
     if (bz) {   // baú: a tampa gira na dobradiça de trás (pivô no canto de cima, atrás) e a frente fixa fecha o andar de cima
