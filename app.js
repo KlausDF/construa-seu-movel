@@ -329,10 +329,12 @@ function puxaDesenho(mini) { drawMini = mini; $('#draw').classList.toggle('mini'
   document.addEventListener('touchend', e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (moveu) { puxaDesenho(dy < 0); e.preventDefault(); } });
   document.addEventListener('click', e => { if (e.target.closest('.puxa')) puxaDesenho(!drawMini); });
 })();
+// tamanho do desenho na tela (px): a linha da parede e as folgas dos textos usam isso para ficarem finas e certas
+function pxDes() { const d = $('#draw'), w = Math.max(200, (d && d.clientWidth || 340) - 22); const sv = d && d.querySelector('svg'), mh = sv ? parseFloat(getComputedStyle(sv).maxHeight) : NaN; return { w, h: mh > 0 ? mh : innerWidth <= 900 ? innerHeight * 0.36 : 420 }; }
 function render() {
   DESENHO.DES.abertas = !!portasAbertas;
   const naParede = multi() && R && R.mods && ((p.parede && p.parede.L) || (p.pilha && p.pilha.pe));
-  $('#draw').innerHTML = (naParede ? `<p class="hint" style="margin:0 4px 4px"><b>Todo o conjunto na parede</b> (portas ${portasAbertas ? "abertas" : "fechadas"})</p>` + DESENHO.svg(DESENHO.vistas(R)) + `<p class="hint" style="margin:8px 4px 4px"><b>Módulo aberto: ${esc(p.modulos[p.mi || 0].nome || '')}</b></p>` : '') + DESENHO.svg(DESENHO.vistas(r)) + `<p class="hint" style="margin:6px 4px 0">Medidas em mm. Caixa ${nf(r.W)} × ${nf(r.H)} × ${nf(r.Dcx)} mm · peso estimado ${Math.round(r.total)} kg com a carga.${multi() ? ` Mostrando o módulo ${(p.mi || 0) + 1} de ${p.modulos.length}.` : ''}</p>`;
+  $('#draw').innerHTML = (naParede ? `<p class="hint" style="margin:0 4px 4px"><b>Todo o conjunto na parede</b> (portas ${portasAbertas ? "abertas" : "fechadas"})</p>` + DESENHO.svg(DESENHO.vistas(R), '', pxDes()) + `<p class="hint" style="margin:8px 4px 4px"><b>Módulo aberto: ${esc(p.modulos[p.mi || 0].nome || '')}</b></p>` : '') + DESENHO.svg(DESENHO.vistas(r), '', pxDes()) + `<p class="hint" style="margin:6px 4px 0">Medidas em mm. Caixa ${nf(r.W)} × ${nf(r.H)} × ${nf(r.Dcx)} mm · peso estimado ${Math.round(r.total)} kg com a carga.${multi() ? ` Mostrando o módulo ${(p.mi || 0) + 1} de ${p.modulos.length}.` : ''}</p>`;
   const temPorta = (R && R.portas && R.portas.length) || (r.portas && r.portas.length) || (R && R.altas && R.altas.length);
   const temBau = !!((R && R.bau) || (R && R.mods && R.mods.some(m => m.bau))), temFrente = temPorta || (R && R.gavs && R.gavs.length) || temBau;
   const chips3 = `<button class="chip ${ver3d ? '' : 'on'}" data-v3d="0">Medidas 2D</button><button class="chip ${ver3d ? 'on' : ''}" data-v3d="1">3D</button>`;
