@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18n', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18o', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
