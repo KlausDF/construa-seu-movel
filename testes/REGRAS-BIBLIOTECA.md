@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 12 · 19/12/2026 11h40 (Brasília) · app 2026-12-18s**
+**Código REG-BIB · versão 13 · 19/12/2026 12h30 (Brasília) · app 2026-12-18t**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -41,7 +41,8 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 - **A15. Melhoria vale para todos (Klaus, 19/12).** Toda melhoria pedida num móvel é conferida em todos os móveis da biblioteca: ver quais já têm e aplicar nos que faltam, quando couber.
 - **A6. Documentos com código.** Todo documento leva código, versão, data e hora de Brasília e a versão do app.
 - **A16. Base solta e móvel no chão (Klaus, 19/12, app 18p).** Quando a parede tem rodapé, o móvel de chão vai sobre uma **base solta** (opção Base do móvel > Base solta, `o.baseSolta` {usa, h, recuo}): uma moldura fechada de **4 peças** montada à parte (frente e trás por fora, lateral esquerda e direita entre elas) e **travessas por dentro a cada 30 cm no máximo** (Klaus 19/12), **toda fitada** (fica no chão, umidade). Atrás e no lado da parede (`o.encParede`) a base fica a espessura do rodapé da casa + 5 mm para dentro; na frente e nos lados livres, o recuo escolhido (rente, 3 ou 5 cm). A altura da base (padrão 10 cm, no mínimo rodapé + 0,5 cm) sai da altura do móvel (A7). Ao digitar o rodapé da casa, móvel no chão ou com rodapé do móvel passa sozinho para base solta. Cada canto é montado com **grampo de canto 90° (grampo sargento angular)** e conferido com esquadro e diagonais iguais (até 2 mm). O manual tem o desenho da base vista de cima (`DESENHO.FIGS.baseSolta`), que também aparece no 2D do app. O móvel é parafusado na base por dentro, a cada 15 cm (Klaus 19/12), e leva calços para nivelar. **Todo móvel direto no chão** tem a base da caixa fitada nos 4 lados e a borda de baixo das laterais (e do fundo sobreposto) com fita. O `verificar` confere tudo isso; alertas `baseBaixa`, `baseMini` e `baseSug` têm conserto.
-- **A17. O que é da casa em vermelho (Klaus, 19/12, app 18s).** Parede, rodapé da casa e teto aparecem em vermelho (contorno `C.casa`, fundo `C.casaF`) no 2D de todos os móveis, e o rodapé da casa aparece em vermelho no 3D (fixo, não explode). É ponto de atenção. Os textos ficam do lado de fora da parede, sem cobrir o móvel.
+- **A17. O que é da casa em vermelho (Klaus, 19/12, app 18s).** Parede, rodapé da casa e teto aparecem em vermelho (contorno `C.casa`, fundo `C.casaF`) no 2D de todos os móveis, e o rodapé da casa aparece em vermelho no 3D (fixo, não explode). É ponto de atenção. Os textos ficam do lado de fora da parede, sem cobrir o móvel. Na 18t (Klaus 19/12): a parede fica sempre do lado de fora do móvel (encostada, nunca por dentro) e o rodapé da casa passa a ser LARANJA (`C.rodC`/`C.rodF`) no 2D, para não confundir com a parede vermelha.
+- **A18. Cores do desenho 2D (Klaus, 19/12, app 18t).** Medidas e códigos das peças (P01, P02…, só o código) em AZUL (`C.cota`); o móvel em preto; o que é da casa em vermelho e o rodapé da casa em laranja. Peça com chapa de cor diferente da caixa (portas, frentes de gaveta) é pintada com a cor dela, com a linha "Cores: …" embaixo. Código e medida só entram onde cabem sem cobrir linha, outro texto ou outra medida; onde não cabem, ficam de fora. Na base solta vista de cima, a medida de TODOS os espaços entre travessas, até o último.
 
 ## B. Medidas e limites (com fonte)
 
