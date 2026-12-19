@@ -90,6 +90,8 @@ function calcular(p) {
   // baú (Klaus 19/12): o tampo vira uma tampa que abre para cima, presa atrás por dobradiças, com pistão a gás (ou compasso) segurando aberta.
   // A tampa passa "pega" mm na frente (padrão 2 cm) para os dedos levantarem: a caixa fica pega mm mais rasa, a profundidade do móvel não muda.
   const bau = o.bau && o.bau.usa ? o.bau : null, pega = bau ? Math.max(0, Math.min(40, bau.pega != null ? +bau.pega : 20)) : 0;
+  // baú encostado na parede atrás (Klaus 19/12): a tampa fica RECUO_PAR mm para dentro atrás e leva dobradiça curva, para abrir sem bater na parede
+  const bauPar = !!bau && (bau.parede != null ? !!bau.parede : !o.costas), recB = bauPar ? RECUO_PAR : 0;
   const tE = o.tamp.usa ? o.tamp.esp : 0, sob = o.tamp.usa ? o.tamp.sobra : 0;
   const W = p.L - 2 * sob, D = p.P - sob - pega, H = p.A - hRod - tE - hPasC;
   const Wi = W - 2 * t, Hi = H - 2 * t;
@@ -162,7 +164,7 @@ function calcular(p) {
   // baú: o andar de cima (único, 1 coluna) é o espaço do baú, fechado na frente por uma frente fixa, embutida entre as laterais
   const bauA = bau ? colunas[0].andares[colunas[0].andares.length - 1] : null;
   if (bau) {
-    pcs.push(peca('Tampa do baú (abre para cima)', W, Dcx + (emb ? 0 : tf) + pega, t, 1, 2, 2, { cod: 'bauT' }));
+    pcs.push(peca('Tampa do baú (abre para cima)', W, Dcx + (emb ? 0 : tf) + pega - recB, t, 1, 2, 2, { cod: 'bauT' }));
     pcs.push(peca('Frente fixa do baú (entre as laterais)', Wi, bauA.hh, t, 1, 1, 0, { cod: 'bauF' }));
   }
   else if (o.travessas) pcs.push(peca('Travessa do tampo (frente e trás)', W, 100, t, 2, 1, 0, { cod: 'tampo' }));
@@ -423,13 +425,15 @@ function calcular(p) {
   // ---------- baú: dobradiças da tampa, pistões (ou compassos) e pega ----------
   let bauR = null;
   if (bau) {
-    const Dt = Dcx + (emb ? 0 : tf) + pega, kgT = r1(W * Dt * t / 1e6 * 0.75), nDobB = W <= 900 ? 2 : W <= 1600 ? 3 : 4;
+    const Dt = Dcx + (emb ? 0 : tf) + pega - recB, kgT = r1(W * Dt * t / 1e6 * 0.75), nDobB = W <= 900 ? 2 : W <= 1600 ? 3 : 4;
     const dobX = Array.from({ length: nDobB }, (_, i) => r1(100 + i * (W - 200) / (nDobB - 1)));
     // pistão: o peso da tampa age no meio dela; cada pistão trabalha com uns 8 cm de braço na dobradiça (conta de bolso; a loja confere)
     const forca = Math.ceil(kgT * 9.81 * (Dt / 2) / (2 * 80)), FORCAS = [60, 80, 100, 120, 150, 200, 250], fN = FORCAS.find(v => v >= forca) || 0;
     const abre = bau.abre === 'compasso' ? 'compasso' : 'pistao';
-    bauR = { pega, hF: bauA.hh, a: bauA, Dt, kgT, nDob: nDobB, dobX, forca, fN, abre };
-    F.push({ item: 'Dobradiça de caneco 35 mm reta (110°), para a tampa do baú', qtd: nDobB, un: '', esp: `O caneco vai na tampa, por baixo; a base vai no fundo de ${tf} mm, por dentro. A tampa cobre o fundo inteiro` });
+    // pistão (ou compasso) desenhado: a ponta de baixo na lateral (sA mm à frente do fundo, yA mm acima da base da caixa); a de cima na tampa, sB mm à frente da dobradiça
+    const sA = r1(Math.min(0.45 * Dcx, 220)), yA = r1(H - t - Math.min(180, 0.45 * bauA.hh)), sB = r1(Math.min(0.2 * Dt, 110));
+    bauR = { pega, hF: bauA.hh, a: bauA, Dt, kgT, nDob: nDobB, dobX, forca, fN, abre, parede: bauPar, recB, dob: bauPar ? 'curva' : 'reta', pis: { sA, yA, sB } };
+    F.push({ item: `Dobradiça de caneco 35 mm ${bauR.dob} (110°), para a tampa do baú`, qtd: nDobB, un: '', esp: `O caneco vai na tampa, por baixo; a base vai no fundo de ${tf} mm, por dentro. ` + (bauPar ? `Encostado na parede: a tampa fica ${RECUO_PAR} mm para dentro atrás, para abrir sem bater na parede` : 'A tampa cobre o fundo inteiro') });
     if (abre === 'pistao') F.push({ item: `Pistão a gás para tampa que abre para cima, ${fN || 250} N`, qtd: 2, un: '', esp: `Um de cada lado, preso na lateral e na tampa. Tampa de cerca de ${String(kgT).replace('.', ',')} kg: a conta pede ${forca} N cada. Leve a medida da tampa (${String(r1(W / 10)).replace('.', ',')} × ${String(r1(Dt / 10)).replace('.', ',')} cm) e confira na loja` });
     else F.push({ item: 'Suporte de tampa com freio (compasso), para baú', qtd: 2, un: '', esp: `Um de cada lado. Segura a tampa aberta e desce devagar, sem bater. Tampa de cerca de ${String(kgT).replace('.', ',')} kg: confira na embalagem o peso que o par aguenta` });
     const p14 = F.find(x => x.item === 'Parafuso 3,5 × 14 mm'), q14 = compra(4 * nDobB + 8), s14 = `dobradiças da tampa e ${abre === 'pistao' ? 'pistões' : 'compassos'}`;
@@ -468,7 +472,8 @@ function calcular(p) {
     if (!emb || tf < 15) al.push({ tipo: 'erro', id: 'bauFundo', txt: `As dobradiças da tampa do baú são parafusadas no fundo: ele precisa ser embutido e ter 15 mm (está ${emb ? 'embutido' : 'sobreposto'}, com ${tf} mm).`, fix: 'Usar fundo de 15 mm embutido' });
     if (bauR.abre === 'pistao' && !bauR.fN) al.push({ tipo: 'erro', id: 'bauPeso', txt: `A tampa do baú ficou com cerca de ${bauR.kgT} kg: cada pistão teria que ter ${bauR.forca} N, mais que os de móvel vendidos na loja (até 250 N).`, fix: 'Dividir em 2 baús lado a lado' });
     av.push(`Baú: a tampa abre para cima, presa atrás por ${bauR.nDob} dobradiças de caneco, e ${bauR.abre === 'pistao' ? `2 pistões a gás de ${bauR.fN || 250} N` : '2 compassos com freio'} seguram a tampa aberta. ${pega ? `A tampa passa ${r1(pega / 10)} cm na frente para os dedos levantarem.` : 'Sem pega: vai um puxador na frente da tampa.'}`);
-    if (!o.costas) av.push('Baú encostado na parede ou na cama: deixe pelo menos 3 cm de espaço atrás, senão a tampa bate ao abrir.');
+    if (bauPar) av.push(`Baú encostado na parede atrás: a tampa fica ${RECUO_PAR} mm para dentro atrás e as dobradiças são curvas, então a tampa abre sem bater na parede e o baú pode encostar. Nos lados ele pode encostar sempre: a tampa sobe reta e não toca a parede do lado.`);
+    else av.push('Baú com a tampa cobrindo o fundo (dobradiça reta): deixe pelo menos 3 cm livres atrás, senão a tampa bate ao abrir. Se ele vai encostar na parede, escolha "Encostado na parede" em "Baú: abertura da tampa".');
     if (bauA.hh > 700) av.push(`O espaço do baú ficou com ${r1(bauA.hh / 10)} cm de fundo por dentro: fica difícil alcançar o que está embaixo. Pense em uma gaveta ou porta embaixo (botão "+ Andar"), e o baú fica só em cima.`);
     av.push('Segurança: com criança em casa, use pistão ou compasso com freio (a tampa não cai sozinha) e não coloque tranca.');
   }
@@ -882,7 +887,9 @@ function verificar(R) {
     ok(perto(r.Dcx + (r.emb ? 0 : r.tf) + r.sob + pg, p.P), `${nm}profundidade: caixa ${r.Dcx}${r.emb ? '' : ' + fundo ' + r.tf}${r.sob ? ' + sobra ' + r.sob : ''}${pg ? ' + pega da tampa ' + pg : ''} = ${p.P}`);
     if (r.bau) {   // baú (Klaus 19/12): tampa cobre a caixa toda e passa a pega na frente; frente fixa fecha o andar de cima; dobradiças e pistões na lista
       const tp0 = r.pecas.find(x => x.cod === 'bauT'), tp = tp0 && (perto(tp0.L, r.W) ? tp0 : Object.assign({}, tp0, { L: tp0.C, C: tp0.L })), fr = r.pecas.find(x => x.cod === 'bauF'), b = r.bau;
-      ok(tp && perto(tp.L, r.W) && perto(tp.C, p.P - r.sob) && tp.mais === 2 && tp.menos === 2, `${nm}baú: tampa ${tp ? tp.L + ' × ' + tp.C : 'faltando'} cobre a caixa (${r.W} × ${p.P - r.sob}) com fita nos 4 lados`);
+      ok(tp && perto(tp.L, r.W) && perto(tp.C, p.P - r.sob - b.recB) && tp.mais === 2 && tp.menos === 2, `${nm}baú: tampa ${tp ? tp.L + ' × ' + tp.C : 'faltando'} cobre a caixa (${r.W} × ${p.P - r.sob - b.recB}${b.recB ? ', ' + b.recB + ' mm para dentro atrás' : ''}) com fita nos 4 lados`);
+      ok(b.parede ? b.dob === 'curva' && b.recB === RECUO_PAR : b.dob === 'reta' && !b.recB, `${nm}baú: ${b.parede ? 'encostado na parede: tampa ' + RECUO_PAR + ' mm para dentro atrás e dobradiça curva' : 'tampa cobre o fundo e dobradiça reta'}`);
+      ok(b.pis.yA > b.a.y0 + 20 && b.pis.yA < r.H - t && b.pis.sA > 0 && b.pis.sA < r.Dcx - t && b.pis.sB > 0 && b.pis.sB < b.Dt, `${nm}baú: ${b.abre === 'pistao' ? 'pistão' : 'compasso'} preso dentro do baú (lateral) e na tampa`);
       ok(fr && (perto(fr.L, r.Wi) && perto(fr.C, b.a.hh) || perto(fr.C, r.Wi) && perto(fr.L, b.a.hh)) && perto(b.a.y1, r.H - t), `${nm}baú: frente fixa ${fr ? fr.L + ' × ' + fr.C : 'faltando'} fecha o vão de cima (${r.Wi} × ${b.a.hh}) até o topo das laterais`);
       ok(!r.pecas.some(x => x.cod === 'tampo'), `${nm}baú: sem tampo fixo (a tampa é o tampo)`);
       const dob = (r.ferragens || []).find(f => /tampa do baú/.test(f.item)), seg = (r.ferragens || []).find(f => /^(Pistão a gás|Suporte de tampa)/.test(f.item));

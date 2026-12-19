@@ -25,7 +25,7 @@ function roupeiro(n) {
 // baú: caixa com tampa que abre para cima. Fundo de 15 mm embutido (as dobradiças da tampa vão nele), rodapé, sem tamponamento.
 function bau(p, nome, A, andares) {
   Object.assign(p, { nome, ambiente: 'Quarto', L: 1400, A, P: 450 });
-  Object.assign(p.opt, { costas: false, frentes: 'sobrepostas', puxador: { tipo: 'botao', h: 25 }, fundo: { tipo: 'embutido', esp: 15 }, bau: { usa: true, pega: 20, abre: 'pistao' } });
+  Object.assign(p.opt, { costas: false, frentes: 'sobrepostas', puxador: { tipo: 'botao', h: 25 }, fundo: { tipo: 'embutido', esp: 15 }, bau: { usa: true, pega: 20, abre: 'pistao', parede: true } });
   p.opt.rodape = { usa: true, h: 100, recuo: 30 }; p.opt.rodizio.usa = false; p.opt.tamp.usa = false;
   p.andares = andares; return p;
 }

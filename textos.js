@@ -461,13 +461,13 @@ function passos(r) {
       conf: 'As portas abrem e fecham sem raspar, com folga igual em volta, e fecham devagar no fim.', fig: 'porta:0' });
   }
   if (bz) { const pis = bz.abre === 'pistao', qual = pis ? `2 pistões a gás de ${bz.fN || 250} N` : '2 compassos com freio';
-    P.push({ t: `Tampa do baú (${id('bauT')}), dobradiças e ${pis ? 'pistões' : 'compassos'}`, tp: '40 min · 2 pessoas + 1 adulto para furar', usa: `Tampa ${id('bauT')}, ${bz.nDob} dobradiças de caneco 35 mm retas, ${qual}, parafusos 3,5 × 14, broca de 35 mm (se a loja não furou), fita crepe, trena, lápis, chave Phillips.`,
+    P.push({ t: `Tampa do baú (${id('bauT')}), dobradiças e ${pis ? 'pistões' : 'compassos'}`, tp: '40 min · 2 pessoas + 1 adulto para furar', usa: `Tampa ${id('bauT')}, ${bz.nDob} dobradiças de caneco 35 mm ${bz.dob}s, ${qual}, parafusos 3,5 × 14, broca de 35 mm (se a loja não furou), fita crepe, trena, lápis, chave Phillips.`,
       sub: ['Se a loja já fez os furos de 35 mm na tampa, pule para o item 3.',
         `Deite a tampa com a face de baixo para cima e a borda de trás virada para você. Marque o centro de cada furo a 22 mm da borda de trás, a ${lst(bz.dobX)} mm da borda esquerda (olhando a tampa como ela fica no móvel).`,
         'Com o adulto: fure com a broca de 35 mm bem em pé, até 12 mm de fundo (fita crepe na broca). Não atravesse a tampa: ela tem 15 mm.',
         'Encaixe o caneco de cada dobradiça no furo, com o braço virado para fora da borda de trás, e parafuse.',
-        `Com a outra pessoa, apoie a tampa fechada no lugar: rente atrás e nos lados${bz.pega ? `, passando ${n(bz.pega)} mm na frente` : ''}. Abra só um pouco e marque, no fundo (por dentro), os furos da base de cada dobradiça. Parafuse as bases no fundo.`,
-        pis ? `Pistões: siga a folha que vem com eles. Em geral, a ponta grossa vai na lateral, por dentro, e a ponta fina vai na tampa, por baixo, um de cada lado. Prenda primeiro com 1 parafuso em cada ponta, teste: a tampa tem que subir sozinha e ficar parada aberta. Se ela fechar sozinha, falta força; se subir rápido demais, sobra. Depois coloque os outros parafusos.`
+        `Com a outra pessoa, apoie a tampa fechada no lugar: ${bz.recB ? `${n(bz.recB)} mm para dentro atrás (encostado na parede: assim ela abre sem bater), rente nos lados` : 'rente atrás e nos lados'}${bz.pega ? `, passando ${n(bz.pega)} mm na frente` : ''}. Abra só um pouco e marque, no fundo (por dentro), os furos da base de cada dobradiça. Parafuse as bases no fundo.`,
+        pis ? `Pistões: siga a folha que vem com eles. Em geral, a ponta grossa vai na lateral, por dentro, e a ponta fina vai na tampa, por baixo, um de cada lado (como no desenho: na lateral, cerca de ${n(bz.pis.sA)} mm à frente do fundo e ${n(bz.a.y1 - bz.pis.yA)} mm abaixo do topo; na tampa, cerca de ${n(bz.pis.sB)} mm à frente da dobradiça). Prenda primeiro com 1 parafuso em cada ponta, teste: a tampa tem que subir sozinha e ficar parada aberta. Se ela fechar sozinha, falta força; se subir rápido demais, sobra. Depois coloque os outros parafusos.`
           : 'Compassos: siga a folha que vem com eles. Um de cada lado, a base na lateral por dentro e o braço na tampa por baixo. Prenda com 1 parafuso em cada ponta, teste se a tampa fica aberta e desce devagar, e depois coloque os outros parafusos.',
         'Regule as dobradiças para a tampa fechar alinhada com as laterais, sem raspar.'],
       at: 'Teste a tampa várias vezes antes de guardar coisas dentro. Nunca deixe a tampa aberta sem o pistão ou o compasso preso: ela cai com força.',
@@ -502,7 +502,7 @@ function conferenciaFinal(r) {
   if (r.forno) c.push(`O forno tem ${r.forno.folga / 10} cm livres nos lados e em cima, ${MOVEL.folgaTras(r.forno) / 10} cm atrás, e a grelha não está tampada.`);
   if (r.p.opt.tamp.usa) c.push(`O tamponamento está firme, sem parafuso aparente, sobrando ${r.p.opt.tamp.sobra} mm dos lados e da frente.`);
   if (r.p.opt.rodizio.usa) c.push('Os rodízios com freio travam o móvel.');
-  if (r.bau) c.push(`A tampa do baú abre, fica parada aberta e fecha devagar, sem raspar. Atrás, ficou pelo menos 3 cm livres para ela abrir.`);
+  if (r.bau) c.push(`A tampa do baú abre, fica parada aberta e fecha devagar, sem raspar.${r.bau.parede ? ' Encostado na parede, ela abre sem bater.' : ' Atrás, ficou pelo menos 3 cm livres para ela abrir.'}`);
   return c;
 }
 
