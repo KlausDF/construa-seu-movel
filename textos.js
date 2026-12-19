@@ -347,7 +347,7 @@ function passos(r) {
       se: 'Se a prateleira não assentar, confira se os espelhos não ficaram mais altos que o gaveteiro.',
       conf: `A prateleira está a ${n(x.hg)} mm da base do móvel, firme e rente na frente.` });
   });
-  r.gav.forEach((g, gi) => {
+  const passosGav = (g, gi) => {
     const linhas = g.rows.reduce((acc, h, i) => { acc.push((i ? acc[i - 1] + g.rows[i - 1] : g.andar.y0)); return acc; }, []).map(y => y + 40);
     const ng = g.gavs.length, ca = cols.findIndex(k => k.andares.includes(g.andar.pai || g.andar)), mesmos = r.gav.filter(x => cols[ca] && cols[ca].andares.includes(x.andar.pai || x.andar)), naCol = mesmos.indexOf(g);
     const tit = nC > 1 ? ` (coluna ${ca + 1}${mesmos.length > 1 ? ', ' + (naCol + 1) + 'º andar de gavetas' : ''})` : r.gav.length > 1 ? ` (andar ${gi + 1})` : '';
@@ -402,15 +402,48 @@ function passos(r) {
       at: 'Confira a largura de cada caixa antes de parafusar a corrediça: ' + lst(tl.map(x => x.bw).filter((v, i, a) => a.indexOf(v) === i)) + ' mm.',
       se: 'Se a caixa raspar, confira a largura e se as corrediças do móvel estão paralelas. Se a caixa ficou torta, solte a traseira e ajuste o esquadro.',
       conf: 'Encaixe cada caixa nos trilhos: ela entra e sai lisa, sem raspar' + (r.p.opt.corredica.amort ? ', e fecha sozinha no fim.' : '.'), fig: gi === 0 ? 'gaveta' : null });
+  };
+  // porta-temperos (Klaus 19/12): cestos no lugar de gavetas, corrediças em diagonal e uma frente única
+  const cestos = x => typeof x === 'string' ? x.replace(/cada gaveta/g, 'cada cesto').replace(/ela encaixa/g, 'ele encaixa').replace(/das gavetas/g, 'dos cestos').replace(/Das gavetas/g, 'Dos cestos').replace(/da gaveta/g, 'do cesto').replace(/na gaveta/g, 'no cesto').replace(/cada gaveta/g, 'cada cesto').replace(/\bA gaveta/g, 'O cesto').replace(/\ba gaveta/g, 'o cesto').replace(/gavetas/g, 'cestos').replace(/gaveta/g, 'cesto') : Array.isArray(x) ? x.map(cestos) : x;
+  r.gav.forEach((g, gi) => {
+    const p0 = P.length; passosGav(g, gi);
+    if (!g.unica) return;
+    for (let k = p0; k < P.length; k++) ['t', 'usa', 'sub', 'at', 'se', 'conf'].forEach(c => { P[k][c] = cestos(P[k][c]); });
+    if (g.diag) {
+      const oc = g.cf.tipo === 'oculta', gb = g.gab || { A: 0, topo: 0, rel: 0 }, gidN = (pre, h) => (r.pecas.find(x => x.cod === 'gab' && x.nome.startsWith(pre) && (Math.abs(x.L - h) < 0.6 || Math.abs(x.C - h) < 0.6)) || {}).id || '';
+      const idA = gb.A >= 10 ? gidN('Gabarito da 1ª', gb.A) : '', idT = gidN('Gabarito da corrediça de cima', gb.topo), ini = gb.rel ? `a ${n(gb.rel)} mm da frente do móvel (use o taco de recuo ${id('gabt')} na ponta do gabarito)` : 'com a ponta rente à frente do móvel';
+      const yB = g.cf.linha, yT = g.cf.linha + g.rows.slice(0, -1).reduce((a2, h) => a2 + h, 0);
+      P[p0] = { t: `Corrediças do porta-temperos, em diagonal${r.gav.length > 1 ? ' (andar ' + (gi + 1) + ')' : ''}`, tp: '20 min · 1 pessoa', usa: `1 par de corrediças ${oc ? 'ocultas' : 'telescópicas'} de ${g.cor} mm${r.p.opt.corredica.amort ? ' com amortecedor' : ''}, parafusos 3,5 × 14, o gabarito ${[idA, idT].filter(Boolean).join(' e ')} (vem cortado da loja), o manual da corrediça.`,
+        sub: ['Leia o manual que veio com a corrediça. Se ele pedir medidas diferentes das do app, pare e corrija no app (Corrediça > Editar) antes de cortar.',
+          'O par tem uma corrediça da DIREITA e uma da ESQUERDA (vem marcado nela, R e L). Aqui elas ficam em diagonal: a da direita embaixo e a da esquerda em cima, como o Blum SPACE TWIN dos armários estreitos.',
+          oc ? `EMBAIXO, lateral DIREITA: deite o trilho da direita direto no piso do vão, encostado na lateral, ${ini}, e parafuse: primeiro o furo da frente e o de trás, depois os outros.`
+            : `EMBAIXO, lateral DIREITA: coloque o gabarito ${idA} (${n(gb.A)} mm) em pé no piso do vão, encostado na lateral, ${ini}. Apoie a parte de fora da corrediça da direita em cima dele e parafuse: primeiro o furo da frente e o de trás. Tire o gabarito.`,
+          `EM CIMA, lateral ESQUERDA: coloque o gabarito ${idT} (${n(gb.topo)} mm de altura) em pé no piso do vão, encostado na lateral esquerda, ${ini}. Apoie o trilho da esquerda em cima dele e parafuse do mesmo jeito. Tire o gabarito.`,
+          g.nl > 2 ? `Os ${g.nl - 2} cesto${g.nl > 3 ? 's' : ''} do meio não ${g.nl > 3 ? 'têm' : 'tem'} corrediça: ${g.nl > 3 ? 'eles ficam presos' : 'ele fica preso'} só na frente única.` : 'Cada cesto tem uma corrediça só, de um lado: quem segura os dois juntos é a frente única.'],
+        at: 'Os dois trilhos têm que ficar paralelos e na mesma distância da frente, senão o conjunto trava. Por isso use o gabarito, e nada de serragem embaixo dele.',
+        se: 'Se o conjunto pesar ou travar ao abrir, solte o trilho de cima, apoie de novo no gabarito e parafuse. Confira se os dois começam na mesma distância da frente.',
+        conf: `O trilho da direita fica com o centro a ${n(yB)} mm do piso do vão e o da esquerda a ${n(yT)} mm, os dois ${gb.rel ? 'a ' + n(gb.rel) + ' mm da frente' : 'rentes à frente'}. Meça só para conferir.` };
+    }
+    const d0 = g.gavs[0], np = 4 * g.nl;
+    P.push({ t: `Frente única do porta-temperos (${id('frente')})`, tp: '30 min · 2 pessoas', usa: `Frente ${id('frente')}, ${np} parafusos 3,5 × 25, fita dupla face, calços de 2 mm, broca de 3 mm, fita crepe.`,
+      sub: [`Encaixe ${g.nl > 1 ? 'os ' + g.nl + ' cestos' : 'o cesto'} nos trilhos${g.diag && g.nl > 2 ? ' (os do meio você segura no lugar, apoiados num calço, até prender a frente)' : ''} e feche. As frentes dos cestos têm que ficar alinhadas, uma em cima da outra.`,
+        'Cole 2 pedaços de fita dupla face na frente de cada cesto.',
+        `Com a outra pessoa, encoste a frente ${id('frente')} (${n(d0.fw)} × ${n(d0.fh)} mm) ${r.p.opt.frentes === 'embutidas' ? 'por dentro do vão, com calços de 2 mm em volta' : 'por fora, com calços de 2 mm embaixo, cobrindo a caixa'}: a fita segura no lugar certo.`,
+        `Abra devagar, segurando a frente. Por dentro de cada cesto, faça 4 furos de 3 mm atravessando a frente do cesto (a 30 mm das laterais e a 30 mm de baixo e de cima). Enrole fita crepe na broca a 25 mm, para não furar a frente.`,
+        `Parafuse os ${np} parafusos 3,5 × 25 de dentro para fora. Comece pelo cesto de baixo e o de cima${g.diag ? ' (os que têm corrediça)' : ''}.`,
+        'Feche e confira a folga em volta. Se estiver torta, solte os parafusos de um cesto, ajuste e aperte de novo.'],
+      at: 'A frente é que une os cestos: aperte todos os parafusos. Nunca fure por fora, o parafuso apareceria na frente.',
+      se: 'Se o conjunto raspar ou fechar torto, confira se os trilhos estão paralelos e regule as travas da frente da corrediça (veja o manual da marca).',
+      conf: `A frente cobre a caixa com folga igual em volta, e os ${g.nl} cestos saem e entram juntos, lisos${r.p.opt.corredica.amort ? ', fechando sozinhos no fim' : ''}.` });
   });
   if ((r.nGav || r.nPor) && o.puxador.tipo === 'perfil') P.push({ t: 'Perfil puxador', tp: '20 min · 1 pessoa + adulto para serrar', usa: 'Perfil de alumínio, arco de serra, lima, trena, fita crepe.',
-    sub: [`Marque no perfil ${(() => { const q = {}; r.gavs.filter(d => !d.g.andar.interno).forEach(d => q[d.fw] = (q[d.fw] || 0) + 1); (r.portas || []).forEach(d => { const l = d.perfPos === 'lado' ? d.hTot : d.w; q[l] = (q[l] || 0) + 1; }); return Object.keys(q).map(w => q[w] + ' pedaço' + (q[w] > 1 ? 's' : '') + ' de ' + w + ' mm').join(' e '); })()}. Enrole fita crepe no lugar do corte, para não riscar.`,
+    sub: [`Marque no perfil ${(() => { const q = {}; r.gavs.filter(d => !d.g.andar.interno && !d.sem).forEach(d => q[d.fw] = (q[d.fw] || 0) + 1); (r.portas || []).forEach(d => { const l = d.perfPos === 'lado' ? d.hTot : d.w; q[l] = (q[l] || 0) + 1; }); return Object.keys(q).map(w => q[w] + ' pedaço' + (q[w] > 1 ? 's' : '') + ' de ' + w + ' mm').join(' e '); })()}. Enrole fita crepe no lugar do corte, para não riscar.`,
       'Com o adulto: corte com o arco de serra, bem reto. Lixe a rebarba com a lima.',
       (r.nGav ? 'Encaixe o perfil por cima de cada frente de gaveta' : 'Encaixe o perfil') + ((r.portas || []).length ? (o.puxador.pos === 'lado' ? '; nas portas, em pé, na borda do lado oposto à dobradiça' : '; nas portas, na borda de cima') : '') + '. Aperte com a mão. Se estiver duro, use um taco de madeira e batidas leves.'],
     at: 'A borda do alumínio cortado corta a mão. Lixe antes de pegar.',
     se: 'Se o perfil não encaixar justo, não force com martelo. Confira se ele é para MDF de 18 mm. Se for de outro tipo, pare e corrija no app pelo Editar.',
     conf: 'O perfil está firme, rente às duas pontas da frente.' });
-  if (r.nGav) P.push({ t: 'Frentes das gavetas', tp: '30 min · 2 pessoas', usa: `Frentes ${id('frente')}, ${4 * r.nGav} parafusos 3,5 × 25, fita dupla face, calços de 2 mm, broca de 3 mm, fita crepe.`,
+  if (r.nGav && r.gavs.some(d => !d.unica)) P.push({ t: 'Frentes das gavetas', tp: '30 min · 2 pessoas', usa: `Frentes ${id('frente')}, ${4 * r.nGav} parafusos 3,5 × 25, fita dupla face, calços de 2 mm, broca de 3 mm, fita crepe.`,
     sub: [o.frentes === 'embutidas' ? 'Coloque a caixa da gaveta no trilho e feche. A frente vai entrar por dentro do vão, rente às laterais.' : 'Coloque a caixa da gaveta no trilho e feche. A frente vai ficar por fora, cobrindo a caixa.',
       'Cole 2 pedaços de fita dupla face na frente da caixa da gaveta.',
       'Coloque calços de 2 mm em volta e encoste a frente: a fita segura a frente no lugar certo.',

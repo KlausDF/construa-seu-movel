@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 16 · 19/12/2026 14h35 (Brasília) · app 2026-12-18w**
+**Código REG-BIB · versão 17 · 19/12/2026 17h00 (Brasília) · app 2026-12-18x**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -45,6 +45,13 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 - **A18. Cores do desenho 2D (Klaus, 19/12, app 18t).** Medidas e códigos das peças (P01, P02…, só o código) em AZUL (`C.cota`); o móvel em preto; o que é da casa em vermelho e o rodapé da casa em laranja. Peça com chapa de cor diferente da caixa (portas, frentes de gaveta) é pintada com a cor dela, com a linha "Cores: …" embaixo. Código e medida só entram onde cabem sem cobrir linha, outro texto ou outra medida; onde não cabem, ficam de fora. Na base solta vista de cima, a medida de TODOS os espaços entre travessas, até o último.
 - **A19. Nada encavalado e parede em linha (Klaus, 19/12, app 18u).** A parede (do lado e atrás) é uma linha vermelha grossa, encostada no móvel pelo lado de fora, sem caixinha. Na 18v (Klaus 19/12): entre o móvel e a linha fica sempre um filete branco fino (~1 px na tela, 0,5 mm no PDF), calculado pelo tamanho real do desenho na tela (`paredeAfast`), para a linha nunca encostar nem encavalar no móvel. Nenhum texto fica em cima de linha, de medida ou de outro texto, na tela (com a espessura das linhas no celular) e no PDF (com a letra do PDF). O desenho se arruma sozinho (`DESENHO.arrumar`): cada texto vai para o lugar livre mais perto, sem atravessar linha (o código P fica sempre junto da peça dele); título e legenda ficam embaixo do desenho; medida encavalada vai um pouco mais para fora; texto explicativo pode diminuir até 55%. Código P ou texto pequeno que não cabe sai do desenho; a parede nunca sai.
 - **A20. REGRA FIXA do desenho 2D (Klaus, 19/12, app 18w): vale para todo móvel, inclusive os próximos da biblioteca.** (1) Cada chapa fina (até 26 mm) é desenhada como UMA linha firme, cheia, na cor da linha do desenho, nunca como "caixinha" de duas linhas (`corR` no svg e no PDF). Na vista de trás com fundo embutido, a borda da caixa em volta também é linha firme. (2) Sempre que houver parede, ela é uma linha vermelha grossa com um filete branco bem fino entre ela e o móvel: ~0,5 px na tela (pelo tamanho real do desenho) e 0,3 mm no PDF (`paredeAfast`). Todo móvel novo já sai assim, sem nada a fazer no modelo.
+
+- **A21. Porta-temperos: frente única com cestos (Klaus, 19/12, app 18x).** Modelo "Porta-temperos" (Cozinha) e a opção **Frente > Frente única** em qualquer andar de gavetas (`a.unica`), também no Montar do zero ("Porta-temperos"). Uma frente só, por fora, da altura do andar todo, com os cestos (`lin`, 1 a 6) presos atrás dela; todos saem juntos.
+  - Corrediça oculta com amortecedor (padrão do modelo; telescópica também funciona). Corrediças **em diagonal** (padrão, `a.corr` 'diag', como o Blum SPACE TWIN, armário de 18,5 a 25 cm e até 20 kg): **1 par só**, a corrediça da DIREITA embaixo do cesto de baixo e a da ESQUERDA embaixo do cesto de cima; os cestos do meio ficam presos só na frente. Ou "Um par em cada cesto" (`'par'`, mais peso).
+  - Altura das laterais dos cestos editável (`a.hc`, padrão 12 cm; vazio = a gaveta toda), altura de cada cesto pelas "Alturas". Cesto de pelo menos 14 cm por dentro (`CESTO_MIN_L`).
+  - Gabaritos: oculta, a de baixo apoia no piso (sem tira); telescópica, "Gabarito da 1ª corrediça". A de cima, do outro lado, usa o "Gabarito da corrediça de cima, do outro lado": tira do piso do vão até a corrediça de cima. Frente embutida: taco de recuo.
+  - Puxador, passante, perfil, cores (frente = cor das frentes de gaveta; cestos = cor de dentro) e base seguem as opções do móvel.
+  - O `verificar` confere: 1 frente só que cobre o andar, corrediças em diagonal (direita embaixo, esquerda em cima) ou em par, e o gabarito de cima. O teste sorteia a frente única em todo móvel com gavetas.
 
 ## B. Medidas e limites (com fonte)
 
@@ -92,7 +99,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 
 ## C. O que o teste automático confere (TB-BIB)
 
-O teste roda para cada um dos 31 modelos, na chapa de 1850 e na de 1830, e em 150 variações aleatórias de cada modelo:
+O teste roda para cada um dos 32 modelos, na chapa de 1850 e na de 1830, e em 150 variações aleatórias de cada modelo:
 
 1. **C1.** O modelo pronto abre com 0 alertas.
 2. **C2.** O `MOVEL.verificar` passa com 0 falhas: encaixe em mm, gavetas, corrediças, portas sem sobrepor, dobradiças, fita, chapa, plano de corte e veio.

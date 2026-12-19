@@ -114,15 +114,23 @@ function htmlAndares() {
       const g = r && r.gav.find(x => x.ai === i);
       const opt = (k, vals, cur) => vals.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('');
       const lin = a.lin || 1;
-      corpo = `<div class="row"><div><label>Lado a lado</label><select data-a="${i}" data-k="n">${opt('n', [[0, 'Auto'], ...Array.from({ length: 12 }, (_, k) => [k + 1, k + 1])], a.n || 0)}</select></div>
-        <div><label>Empilhadas</label><select data-a="${i}" data-k="lin">${opt('lin', [1, 2, 3, 4, 5, 6].map(v => [v, v]), lin)}</select></div>
+      corpo = `<div class="row">${a.unica && !a.interno ? '' : `<div><label>Lado a lado</label><select data-a="${i}" data-k="n">${opt('n', [[0, 'Auto'], ...Array.from({ length: 12 }, (_, k) => [k + 1, k + 1])], a.n || 0)}</select></div>`}
+        <div><label>${a.unica && !a.interno ? 'Cestos' : 'Empilhadas'}</label><select data-a="${i}" data-k="lin">${opt('lin', [1, 2, 3, 4, 5, 6].map(v => [v, v]), lin)}</select></div>
         <div><label>Altura do andar (cm)</label><input data-a="${i}" data-k="hcm" type="number" step="0.1" placeholder="automático" value="${a.h ? a.h / 10 : ''}"></div></div>`;
-      if (g) corpo += `<p class="hint">= ${g.nc * g.nl} gaveta${g.nc * g.nl > 1 ? 's' : ''}: ${g.nc} lado a lado${a.n ? '' : ' (automático)'} × ${g.nl} empilhada${g.nl > 1 ? 's' : ''}. Vãos de ${g.cols.map(c => nf(c / 10)).filter((v, k, z) => z.indexOf(v) === k).join(' / ')} cm de largura e ${g.rows.map(h => nf(h / 10)).filter((v, k, z) => z.indexOf(v) === k).join(' / ')} cm de altura.</p>`;
+      if (g && g.unica) corpo += `<p class="hint">= ${g.nl} cesto${g.nl > 1 ? 's' : ''} atrás de uma frente única. Vão de ${nf(g.cols[0] / 10)} cm de largura e ${g.rows.map(h => nf(h / 10)).filter((v, k, z) => z.indexOf(v) === k).join(' / ')} cm de altura para cada cesto.</p>`;
+      else if (g) corpo += `<p class="hint">= ${g.nc * g.nl} gaveta${g.nc * g.nl > 1 ? 's' : ''}: ${g.nc} lado a lado${a.n ? '' : ' (automático)'} × ${g.nl} empilhada${g.nl > 1 ? 's' : ''}. Vãos de ${g.cols.map(c => nf(c / 10)).filter((v, k, z) => z.indexOf(v) === k).join(' / ')} cm de largura e ${g.rows.map(h => nf(h / 10)).filter((v, k, z) => z.indexOf(v) === k).join(' / ')} cm de altura.</p>`;
       const nc = g ? g.nc : (a.n || 1);
-      corpo += `<div class="row2"><div><label>Larguras</label><select data-a="${i}" data-k="largOn">${opt('', [[0, 'Iguais (automático)'], [1, 'Escolher cada uma']], a.largOn ? 1 : 0)}</select></div>
-        <div><label>Alturas</label><select data-a="${i}" data-k="altOn" ${lin < 2 ? 'disabled' : ''}>${opt('', [[0, 'Iguais (automático)'], [1, 'Escolher cada uma']], a.altOn ? 1 : 0)}</select></div></div>`;
-      if (a.largOn) corpo += `<label>Largura de cada vão, da esquerda para a direita (cm). Deixe um vazio: ele fica com o que sobrar.</label><div class="row">${Array.from({ length: nc }, (_, k) => `<input data-a="${i}" data-k="larg" data-ix="${k}" type="number" step="0.1" placeholder="auto" value="${a.larg && a.larg[k] ? a.larg[k] / 10 : ''}" aria-label="Largura ${k + 1}">`).join('')}</div>`;
-      if (a.altOn && lin > 1) corpo += `<label>Altura de cada gaveta, de baixo para cima (cm). Deixe uma vazia: ela fica com o que sobrar.</label><div class="row">${Array.from({ length: lin }, (_, k) => `<input data-a="${i}" data-k="alt" data-ix="${k}" type="number" step="0.1" placeholder="auto" value="${a.alt && a.alt[k] ? a.alt[k] / 10 : ''}" aria-label="Altura ${k + 1}">`).join('')}</div>`;
+      const un = a.unica && !a.interno;
+      corpo += `<div class="row2">${un ? '' : `<div><label>Larguras</label><select data-a="${i}" data-k="largOn">${opt('', [[0, 'Iguais (automático)'], [1, 'Escolher cada uma']], a.largOn ? 1 : 0)}</select></div>`}
+        <div><label>${un ? 'Altura de cada cesto' : 'Alturas'}</label><select data-a="${i}" data-k="altOn" ${lin < 2 ? 'disabled' : ''}>${opt('', [[0, 'Iguais (automático)'], [1, 'Escolher cada uma']], a.altOn ? 1 : 0)}</select></div></div>`;
+      if (!a.interno) {   // porta-temperos (Klaus 19/12): frente única por fora com os cestos atrás, que saem juntos
+        corpo += `<div class="row2"><div><label>Frente</label><select data-a="${i}" data-k="unica">${opt('', [[0, 'Uma frente para cada gaveta'], [1, 'Frente única: porta-temperos (puxa todos os cestos)']], a.unica ? 1 : 0)}</select></div>`
+          + (a.unica ? `<div><label>Altura das laterais dos cestos (cm)</label><input data-a="${i}" data-k="hccm" type="number" step="0.1" placeholder="automático" value="${a.hc ? a.hc / 10 : ''}"></div>` : '') + '</div>';
+        if (a.unica && lin > 1) corpo += `<div class="row2"><div><label>Corrediças dos cestos</label><select data-a="${i}" data-k="corr">${opt('', [['diag', 'Em diagonal: 1 par, direita embaixo e esquerda em cima (até ~20 kg)'], ['par', 'Um par em cada cesto (mais peso)']], a.corr === 'par' ? 'par' : 'diag')}</select></div></div>`;
+        if (a.unica) corpo += `<p class="hint">Porta-temperos: a frente fica por fora, da altura do andar todo, e os ${lin} cesto${lin > 1 ? 's' : ''} ficam presos atrás dela. Mude o número de cestos e a altura de cada um acima. Puxador, cores e passante seguem as opções do móvel.</p>`;
+      }
+      if (a.largOn && !un) corpo += `<label>Largura de cada vão, da esquerda para a direita (cm). Deixe um vazio: ele fica com o que sobrar.</label><div class="row">${Array.from({ length: nc }, (_, k) => `<input data-a="${i}" data-k="larg" data-ix="${k}" type="number" step="0.1" placeholder="auto" value="${a.larg && a.larg[k] ? a.larg[k] / 10 : ''}" aria-label="Largura ${k + 1}">`).join('')}</div>`;
+      if (a.altOn && lin > 1) corpo += `<label>Altura de cada ${un ? 'cesto' : 'gaveta'}, de baixo para cima (cm). Deixe uma vazia: ela fica com o que sobrar.</label><div class="row">${Array.from({ length: lin }, (_, k) => `<input data-a="${i}" data-k="alt" data-ix="${k}" type="number" step="0.1" placeholder="auto" value="${a.alt && a.alt[k] ? a.alt[k] / 10 : ''}" aria-label="Altura ${k + 1}">`).join('')}</div>`;
     }
     else if (a.tipo === 'vao' || a.tipo === 'portas') {
       const so = (k, vals, cur) => `<select data-a="${i}" data-k="${k}">${vals.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -406,7 +414,7 @@ function renderTab() {
     ${r.colunas.map(altC).join('')}
     <tr><td>Largura</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}lateral ${r.t} + ${r.nCol > 1 ? r.colunas.map(k => 'coluna ' + nf(k.w)).join(' + divisória ' + r.t + ' + ') : 'vão ' + nf(r.Wi)} + lateral ${r.t}${r.sob ? ' + sobra ' + r.sob : ''} = <b>${nf(r.Wi + 2 * r.t + 2 * r.sob)} mm</b></td></tr>
     <tr><td>Profundidade</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}caixa ${nf(r.Dcx)}${r.emb ? '' : ' + fundo ' + r.tf} = <b>${nf(r.Dcx + r.sob + (r.emb ? 0 : r.tf))} mm</b></td></tr>
-    ${r.gavs.map((d, k) => `<tr><td>Gaveta ${k + 1}</td><td>vão ${nf(d.abre)} × ${nf(d.hr)} → frente ${d.fw} × ${nf(d.fh)}${d.perf ? ' + perfil ' + d.perf : ''}; corrediça ${d.cor} mm; caixa ${d.bw} × ${nf(d.bh)} × ${d.cor} mm</td></tr>`).join('')}
+    ${r.gavs.map((d, k) => `<tr><td>${d.unica ? 'Cesto' : 'Gaveta'} ${k + 1}</td><td>vão ${nf(d.abre)} × ${nf(d.hr)} → ${d.sem ? 'preso na frente única' : `frente${d.unica ? ' única' : ''} ${d.fw} × ${nf(d.fh)}`}${d.perf ? ' + perfil ' + d.perf : ''}; ${d.corr === '' ? 'sem corrediça' : `corrediça ${d.cor} mm${d.corr === 'dir' ? ' (só a da direita)' : d.corr === 'esq' ? ' (só a da esquerda)' : ''}`}; caixa ${d.bw} × ${nf(d.bh)} × ${d.cl || d.cor} mm</td></tr>`).join('')}
     ${(r.portas || []).map((d, k) => `<tr><td>Porta ${k + 1}</td><td>${d.w} × ${nf(d.hTot)} mm${d.perf ? (d.perfPos === 'lado' ? ' (chapa ' + nf(d.wc) + ' + perfil ' + d.perf + ' em pé, do lado da abertura)' : ' (chapa ' + nf(d.h) + ' + perfil ' + d.perf + ')') : ''}; dobradiça ${d.dob} no lado ${d.lado === 'esq' ? 'esquerdo' : 'direito'}, ${d.nd} unidades a ${d.dy.map(nf).join(', ')} mm de baixo da porta</td></tr>`).join('')}
     ${(r.pints || []).map(x => `<tr><td>Prateleiras internas</td><td>${x.ys.length} × ${nf(x.larg)} × ${nf(x.prof)} mm, ${x.fixa ? 'fixas' : 'reguláveis'}, a ${x.ys.map(nf).join(', ')} mm do chão da caixa (vão de ${nf(x.vao)} mm)</td></tr>`).join('')}
     ${(r.cabs || []).map(c => `<tr><td>Cabideiro</td><td>tubo de ${c.comp} mm, centro a ${nf(c.andar.y1 - c.y)} mm abaixo do teto do vão</td></tr>`).join('')}
@@ -504,6 +512,9 @@ $('#form').addEventListener('change', e => {
       else if (k === 'lin') { a.lin = +i.value; a.alt = []; }
       else if (k === 'largOn') { a.largOn = i.value === '1'; a.larg = []; }
       else if (k === 'altOn') { a.altOn = i.value === '1'; a.alt = []; }
+      else if (k === 'unica') { a.unica = i.value === '1'; if (a.unica) { a.n = 1; a.larg = []; a.largOn = false; if (!a.hc) a.hc = 120; if ((a.lin || 1) < 2) a.lin = 2; } }
+      else if (k === 'corr') a.corr = i.value === 'par' ? 'par' : 'diag';
+      else if (k === 'hccm') a.hc = v > 0 ? Math.round(v * 10) : 0;
       else if (k === 'larg' || k === 'alt') { a[k] = a[k] || []; a[k][+i.dataset.ix] = v > 0 ? Math.round(v * 10) : 0; }
       else if (k === 'hcm') a.h = v > 0 ? Math.round(v * 10) : 0;
       else if (k === 'ghcm') a.gh = v > 0 ? Math.round(v * 10) : 0;
@@ -846,7 +857,7 @@ document.addEventListener('change', e => {
 // ---------- Montar do zero (Klaus 18/12): escolhe tudo em botões e vê o desenho na hora ----------
 let WZ = null;
 const ZB = [['rodizio', 'Rodízios'], ['rodape', 'Rodapé'], ['solta', 'Base solta'], ['chao', 'Direto no chão'], ['parede', 'Suspenso na parede']];
-const zTem = (lay, q) => q === 'gav' ? /gav|Gav/.test(lay) : q === 'prat' ? lay !== 'gav' : false;
+const zTem = (lay, q) => q === 'gav' ? /gav|Gav/.test(lay) : q === 'prat' ? lay !== 'gav' && lay !== 'gavTemp' : false;
 function zP() { return MODELOS.zero(Object.assign({}, WZ, { L: WZ.Lc * 10, A: WZ.Ac * 10, P: WZ.Pc * 10 })); }
 function montarZero() {
   WZ = WZ || { nome: 'Meu móvel', Lc: 80, Ac: 90, Pc: 45, base: 'rodape', cols: [{ lay: 'gavPorta', ng: 2, npr: 1 }], fundo: { tipo: 'sobreposto', esp: 6 }, frentes: 'sobrepostas', puxador: 'perfil', cor: 'Branco', cor2: '', corIn: '', corGav: '', tamp: false };
@@ -866,7 +877,7 @@ function zRender() {
     <div class="seg zlay">${MODELOS.LAYOUTS.map(([v, l]) => `<button data-z="lay" data-k="${k}" data-v="${v}" class="${c.lay === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     ${/porta|Porta|gavInt/.test(c.lay) ? `<label>Porta${c.lay === 'porta' || c.lay === 'gavInt' ? '' : 's desta parte'}</label><div class="seg">${[['auto', 'Automático'], ['esq', '1 porta, abre para a esquerda'], ['dir', '1 porta, abre para a direita'], ['2', '2 portas']].map(([v, l]) => `<button data-z="pt" data-k="${k}" data-v="${v}" class="${(c.porta || 'auto') === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
     ${c.lay === 'gavPorta' || c.lay === 'portaGav' ? `<label>A porta cobre as gavetas?</label><div class="seg">${[['', 'Não: gavetas à mostra'], ['1', 'Sim: uma porta cobre tudo']].map(([v, l]) => `<button data-z="cob" data-k="${k}" data-v="${v}" class="${(c.cobre ? '1' : '') === v ? 'on' : ''}">${l}</button>`).join('')}</div>${c.cobre ? `<p class="hint" style="margin:0">As gavetas ficam escondidas atrás da porta, num gaveteiro por dentro${c.lay === 'portaGav' ? ', apoiado no piso (por dentro elas ficam embaixo)' : ''}, com uma prateleira em cima dele.</p>` : ''}` : ''}
-    ${zTem(c.lay, 'gav') ? `<label>Quantas gavetas${c.lay === 'gavInt' || c.cobre ? ' escondidas atrás da porta' : ''} (uma em cima da outra)</label>${nums('ng', 1, 5, c.ng, k)}` : ''}
+    ${zTem(c.lay, 'gav') ? `<label>${c.lay === 'gavTemp' ? 'Quantos cestos atrás da frente (um em cima do outro)' : `Quantas gavetas${c.lay === 'gavInt' || c.cobre ? ' escondidas atrás da porta' : ''} (uma em cima da outra)`}</label>${nums('ng', 1, 5, c.ng, k)}` : ''}
     ${zTem(c.lay, 'prat') ? `<label>Prateleiras ${/porta|Porta/.test(c.lay) && !/Baixo|Cima/.test(c.lay) ? 'dentro da porta' : 'em cada parte'}</label>${nums('npr', 0, 5, c.npr, k)}` : ''}</div>`).join('');
   $('#dlgBody').innerHTML = `<h3 style="margin-top:0">Montar do zero</h3>
   <p class="hint">Escolha nos botões. O desenho muda na hora. Depois de criar, você ainda pode mudar tudo no projeto.</p>
