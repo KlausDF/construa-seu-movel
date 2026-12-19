@@ -61,7 +61,7 @@ function vistas(r) {
   const D = (x1, y1, x2, y2, txt, off) => it.push({ k: 'd', x1, y1, x2, y2, txt, off });
   const gap = 260;
   // parede atrás (corte lateral): linha vermelha grossa encostada no fundo do móvel, por fora (Klaus 19/12)
-  const PAREDE = (xb, ytop) => { it.push({ k: 'l', x1: xb + 14, y1: 0, x2: xb + 14, y2: ytop, col: C.casa, lw: 3.5 }); T(xb + 22, ytop - 20, 'parede', 8, 'start', { col: C.casa, b: true, casa: true }); };
+  const PAREDE = (xb, ytop) => { it.push({ k: 'l', x1: xb + 14, y1: 0, x2: xb + 14, y2: ytop, col: C.casa, lw: 3.5, pw: xb, pd: 1 }); T(xb + 22, ytop - 20, 'parede', 8, 'start', { col: C.casa, b: true, casa: true }); };
   // códigos das peças (P01…) em azul, como as medidas (Klaus 19/12); ficam por cima de tudo (empurrados no fim da vista de frente)
   const near = (a, b) => Math.abs(a - b) < 1.1, lab = [];
   const idP = (cod, a, b) => { const c = (r.pecas || []).filter(x => x.cod === cod); if (!c.length) return ''; const m = a == null ? null : c.find(x => near(x.L, Math.max(a, b)) && near(x.C, Math.min(a, b))); return (m || c[0]).id; };
@@ -138,7 +138,7 @@ function vistas(r) {
   // parede encostada do lado (opção "Olhando o móvel de frente, tem parede encostada do lado?"): faixa cinza; as cotas desse lado vão para fora dela
   const ep = ((r.portas || []).length && o.frentes !== 'embutidas') || (r.bs && (r.bs.parE || r.bs.parD)) ? o.encParede : '', pE = ep === 'esq' || ep === 'ambos' ? 70 : 0, pD = ep === 'dir' || ep === 'ambos' ? 70 : 0;
   // a parede é uma linha vermelha grossa, encostada no móvel pelo lado de fora (Klaus 19/12: sem caixinha)
-  [[pE, fx - 14, 'end'], [pD, fx + p.L + 14, 'start']].forEach(([on, x, an]) => { if (on) { it.push({ k: 'l', x1: x, y1: -10, x2: x, y2: p.A + 20, col: C.casa, lw: 3.5 }); T(x, p.A + 34, 'parede', 8, 'middle', { col: C.casa, b: true, casa: true }); } });
+  [[pE, fx - 14, 'end', fx, -1], [pD, fx + p.L + 14, 'start', fx + p.L, 1]].forEach(([on, x, an, pw, pd]) => { if (on) { it.push({ k: 'l', x1: x, y1: -10, x2: x, y2: p.A + 20, col: C.casa, lw: 3.5, pw, pd }); T(x, p.A + 34, 'parede', 8, 'middle', { col: C.casa, b: true, casa: true }); } });
   D(fx, p.A, fx + p.L, p.A, n(p.L), 40);
   const nC = r.nCol || 1, ult = r.colunas ? r.colunas[nC - 1].andares : r.andares;
   D(fx, 0, fx, p.A, n(p.A), (nC > 1 ? -95 : -40) - pE);
@@ -352,9 +352,12 @@ const FIGS = { baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaix
 // então a folga (m) é calculada para essa largura. No PDF, o texto tem tamanho fixo em pontos: tudo é medido na escala da página (s).
 function metrica(fig, s) {
   const W = fig._W || fig.w - fig.x0;   // a largura de antes de arrumar (o quadro pode crescer depois)
-  if (!s) return { fs: i => i.sz * 3.2, fc: 26, cH: Math.max(7, W / 340 * 2.4), cV: Math.max(8, W / 340 * 2.6), cVy: 9, m: Math.max(6, W / 150), lw: lw => (lw - 1.2) * 0.5 * W / 340 };
+  const u = W / (fig._px || 340);   // mm do desenho por pixel da tela (sem saber a tela: a de um celular, ~340 px)
+  if (!s) return { fs: i => i.sz * 3.2, fc: 26, cH: Math.max(7, u * 2.4), cV: Math.max(8, u * 2.6), cVy: 9, m: Math.max(6, u * 2.27), lw: lw => (lw - 1.2) * 0.5 * u, u };
   const pt = 0.3528 / s; return { fs: i => (i.szp || i.sz) * 0.85 * pt, fc: 7 * pt, cH: 0.8 / s, cV: 1 / s, cVy: 1 / s, m: 0.9 / s, lw: lw => lw * 0.11 / s };
 }
+// afastamento da linha da parede: meia linha do móvel + meia linha vermelha + ~1 px (tela) ou 0,5 mm (PDF) de branco
+function paredeAfast(fig, s) { return s ? (0.125 + 3.5 * 0.11 + 0.5) / s : Math.max(4, (0.7 + 1.75 + 1.0) * metrica(fig).u); }
 function caixaTexto(i, M) {
   const fs = M.fs(i), w = String(i.s).length * fs * (i.b ? 0.62 : 0.57);
   const x0 = i.a === 'middle' ? i.x - w / 2 : i.a === 'end' ? i.x - w : i.x;
@@ -410,6 +413,8 @@ function encavalados(fig, s) {
 // Arruma os textos: cada um procura o lugar livre mais perto do original. Um código P que não cabe sai do desenho.
 function arrumar(fig, s) {
   if (fig._arr) return fig; fig._arr = true; fig._W = fig.w - fig.x0;
+  // parede: um filete branco fino entre o móvel e a linha vermelha, do tamanho certo na tela e no PDF (Klaus 19/12)
+  fig.items.filter(i => i.pw !== undefined).forEach(i => { const x = i.pw + i.pd * paredeAfast(fig, s); i.x1 = i.x2 = x; });
   const M = metrica(fig, s), m = M.m, postos = [];
   // medidas que se encavalam: a de baixo na lista vai um pouco mais para fora, até ficar livre
   // (nem o texto de uma medida em cima de linha, nem medida em cima de medida)
@@ -457,7 +462,8 @@ function arrumar(fig, s) {
   return fig;
 }
 
-function svg(fig, cls) {
+function svg(fig, cls, px) {
+  if (px && !fig._arr) { const W = fig.w - fig.x0, H = fig.h - fig.y0; fig._px = Math.min(px.w, px.h ? px.h * W / H : px.w); }   // tamanho real do desenho na tela
   arrumar(fig); const MT = metrica(fig);   // folga do texto das medidas: as linhas ficam grossas no celular
   const W = fig.w - fig.x0, H = fig.h - fig.y0, Y = y => fig.h - y;
   const out = [`<svg class="${cls || ''}" viewBox="${fig.x0} 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img">`];
