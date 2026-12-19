@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 15 · 19/12/2026 13h20 (Brasília) · app 2026-12-18v**
+**Código REG-BIB · versão 16 · 19/12/2026 14h35 (Brasília) · app 2026-12-18w**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -44,6 +44,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 - **A17. O que é da casa em vermelho (Klaus, 19/12, app 18s).** Parede, rodapé da casa e teto aparecem em vermelho (contorno `C.casa`, fundo `C.casaF`) no 2D de todos os móveis, e o rodapé da casa aparece em vermelho no 3D (fixo, não explode). É ponto de atenção. Os textos ficam do lado de fora da parede, sem cobrir o móvel. Na 18t (Klaus 19/12): a parede fica sempre do lado de fora do móvel (encostada, nunca por dentro) e o rodapé da casa passa a ser LARANJA (`C.rodC`/`C.rodF`) no 2D, para não confundir com a parede vermelha.
 - **A18. Cores do desenho 2D (Klaus, 19/12, app 18t).** Medidas e códigos das peças (P01, P02…, só o código) em AZUL (`C.cota`); o móvel em preto; o que é da casa em vermelho e o rodapé da casa em laranja. Peça com chapa de cor diferente da caixa (portas, frentes de gaveta) é pintada com a cor dela, com a linha "Cores: …" embaixo. Código e medida só entram onde cabem sem cobrir linha, outro texto ou outra medida; onde não cabem, ficam de fora. Na base solta vista de cima, a medida de TODOS os espaços entre travessas, até o último.
 - **A19. Nada encavalado e parede em linha (Klaus, 19/12, app 18u).** A parede (do lado e atrás) é uma linha vermelha grossa, encostada no móvel pelo lado de fora, sem caixinha. Na 18v (Klaus 19/12): entre o móvel e a linha fica sempre um filete branco fino (~1 px na tela, 0,5 mm no PDF), calculado pelo tamanho real do desenho na tela (`paredeAfast`), para a linha nunca encostar nem encavalar no móvel. Nenhum texto fica em cima de linha, de medida ou de outro texto, na tela (com a espessura das linhas no celular) e no PDF (com a letra do PDF). O desenho se arruma sozinho (`DESENHO.arrumar`): cada texto vai para o lugar livre mais perto, sem atravessar linha (o código P fica sempre junto da peça dele); título e legenda ficam embaixo do desenho; medida encavalada vai um pouco mais para fora; texto explicativo pode diminuir até 55%. Código P ou texto pequeno que não cabe sai do desenho; a parede nunca sai.
+- **A20. REGRA FIXA do desenho 2D (Klaus, 19/12, app 18w): vale para todo móvel, inclusive os próximos da biblioteca.** (1) Cada chapa fina (até 26 mm) é desenhada como UMA linha firme, cheia, na cor da linha do desenho, nunca como "caixinha" de duas linhas (`corR` no svg e no PDF). Na vista de trás com fundo embutido, a borda da caixa em volta também é linha firme. (2) Sempre que houver parede, ela é uma linha vermelha grossa com um filete branco bem fino entre ela e o móvel: ~0,5 px na tela (pelo tamanho real do desenho) e 0,3 mm no PDF (`paredeAfast`). Todo móvel novo já sai assim, sem nada a fazer no modelo.
 
 ## B. Medidas e limites (com fonte)
 
