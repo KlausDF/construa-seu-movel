@@ -4,7 +4,7 @@
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..');
 const ctx = { console, process, Math }; vm.createContext(ctx);
-['calc.js', 'modelos.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(raiz, f), 'utf8'), ctx));
+['calc.js', 'modelos.js', 'desenho3d.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(raiz, f), 'utf8'), ctx));
 const appJs = fs.readFileSync(path.join(raiz, 'app.js'), 'utf8');
 const consertos = new Set([...appJs.matchAll(/^\s{4}(\w+): \(\) =>/gm)].map(m => m[1]));
 ctx.require_dump = p => fs.writeFileSync('/tmp/falha.json', JSON.stringify(p)); ctx.CONSERTOS = consertos; ctx.NVAR = +process.argv[2] || 150;
@@ -30,10 +30,18 @@ function regras(nome, R, padrao) {
   const v = MOVEL.verificar(R); checks += v.total; v.falhas.forEach(f => falhas.push(nome + ': ' + f.txt));
   // R7: cores por parte (caixa por fora, dentro, portas, frentes de gaveta); plano de corte e fita separados por cor
   { const C = MOVEL.coresDe(R.p.opt); R.pecas.forEach(x => ok(!!x.corTxt, nome + ': ' + x.id + ' sem cor'));
-    if (C.duas) { R.pecas.forEach(x => { const k = x.cod || '', devia = k === 'porta' ? 'frente' : k === 'frente' ? 'gaveta' : k === 'tamp' ? (C.tamp ? 'frente' : 'caixa') : /^(rodape|bsFT|bsL)$/.test(k) ? (C.rod ? 'frente' : 'caixa') : /^(lat|tampo|base|tira|bauT|bauF)$/.test(k) ? 'caixa' : 'dentro'; ok(x.corK === devia && x.corTxt === C[devia].txt, nome + ': ' + x.id + ' ' + x.nome + ' na cor errada (' + x.corK + ', devia ser ' + devia + ')'); });
+    if (C.duas) { R.pecas.forEach(x => { const k = x.cod || '', devia = k === 'porta' ? 'frente' : k === 'frente' ? 'gaveta' : k === 'tamp' ? (C.tamp ? 'frente' : 'caixa') : /^(rodape|bsF|bsT|bsLE|bsLD)$/.test(k) ? (C.rod ? 'frente' : 'caixa') : /^(lat|tampo|base|tira|bauT|bauF)$/.test(k) ? 'caixa' : 'dentro'; ok(x.corK === devia && x.corTxt === C[devia].txt, nome + ': ' + x.id + ' ' + x.nome + ' na cor errada (' + x.corK + ', devia ser ' + devia + ')'); });
       R.chapas.forEach(e => e.chapas.forEach(c => c.pecas.forEach(q => { const pc = R.pecas.find(x => x.id === q.id); ok(pc && pc.corTxt === e.cor, nome + ': ' + q.id + ' na chapa da cor errada'); })));
       const ftot = Object.values(R.fitaC || {}).reduce((s, l) => s + Object.values(l).reduce((a, e) => a + Object.values(e).reduce((b, v) => b + v, 0), 0), 0), f0 = Object.values(R.fita).reduce((a, e) => a + Object.values(e).reduce((b, v) => b + v, 0), 0);
       ok(Math.abs(ftot - f0) < 1, nome + ': fita por cor (' + ftot + ') diferente do total (' + f0 + ')'); } }
+  // R11: o 3D pinta cada peça com a cor dela (Klaus 19/12: o fundo do baú não seguia "Por dentro: igual à caixa"). Confere fechado e aberto.
+  { const CO = DESENHO3D.CORES; (R.mods || [R]).forEach(rm => [false, true].forEach(ab => DESENHO3D.caixas(rm, ab).filter(b => b.cod).forEach(b => {
+      const pc = rm.pecas.find(x => x.cod === b.cod);
+      ok(pc, nome + ': o 3D mostra ' + b.cod + ', que não está na lista de peças');
+      if (pc) ok(b.c === (CO[pc.corTipo] || CO.Branco), nome + ': no 3D, ' + pc.id + ' ' + pc.nome + ' não está na cor da peça (' + pc.corTxt + ')');
+      // R12: o 3D tem a mesma medida de alguma peça da lista com esse código (desenho e corte batem)
+      if (pc && !/^(glat|gfr|gfun|porta|tampo)$/.test(b.cod)) { const m = [b.w, b.h, b.d].sort((x, y) => x - y), bate = rm.pecas.filter(x => x.cod === b.cod).some(x => { const q = [x.L, x.C, x.esp].sort((u, v) => u - v); return q.every((v, i) => Math.abs(v - m[i]) < 1.1); });
+        ok(bate, nome + ': no 3D, ' + b.cod + ' mede ' + m.map(v => Math.round(v * 10) / 10).join(' × ') + ', diferente da lista de peças (' + rm.pecas.filter(x => x.cod === b.cod).map(x => x.L + ' × ' + x.C + ' × ' + x.esp).join(' / ') + ')'); } }))); }
   // R9: puxador (Klaus 18/12): perfil em cima desconta a altura da porta; perfil na lateral desconta a largura, do lado oposto à dobradiça; comum ou nenhum não desconta nada
   { const o = R.p.opt; (R.portas || []).forEach((d, i) => { const w = d.wc || d.w, pf = o.puxador.tipo === 'perfil' ? o.puxador.h : 0, lado = pf && o.puxador.pos === 'lado';
       ok(lado ? (Math.abs(w + pf - d.w) < 0.6 && d.h === d.hTot) : (w === d.w && Math.abs(d.h + pf - d.hTot) < 0.6), nome + ': porta ' + (i + 1) + ' com o perfil (' + (o.puxador.tipo) + (lado ? ' na lateral' : '') + ') na medida errada: ' + w + ' × ' + d.h + ' de ' + d.w + ' × ' + d.hTot);

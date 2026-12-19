@@ -276,18 +276,20 @@ function passos(r) {
     at: 'O rodapé é que segura o peso do móvel. Não esqueça a cola.',
     se: 'Se o chão não for plano, coloque calços de plástico embaixo das laterais antes de encostar o móvel na parede.',
     conf: 'O móvel em pé fica firme, sem balançar, e encosta na parede por cima do rodapé da casa.' });
-  if (r.bs) { const b = r.bs, rc = o.rodCasa || {}, ids = [id('bsFT'), id('bsL'), id('bsTr')].filter(Boolean).join(', ');
-    P.push({ t: `Base solta (${ids})`, tp: '30 min · 2 pessoas', usa: `Frente e trás ${id('bsFT')}, lados ${id('bsL')}${b.nTr ? ', travessas do meio ' + id('bsTr') : ''}, ${r.fix.nBsQ + r.fix.nBsM} parafusos 4,0 × 40, cola, calços plásticos, nível de bolha, parafusadeira, broca de 3 mm, trena.`,
-      sub: [`Monte a base no chão, como uma moldura de ${n(b.Wb)} × ${n(b.Db)} mm: a frente e a trás (${n(b.Wb)} mm) por fora, os lados (${n(b.Ls)} mm) entre elas, nas pontas${b.nTr ? `, e ${b.nTr === 1 ? 'a travessa do meio' : 'as ' + b.nTr + ' travessas do meio'} a ${b.xTr.map(n).join(' e ')} mm da ponta esquerda` : ''}.`,
-        'Passe cola nas pontas. Faça furo-piloto e parafuse 2 parafusos em cada ponta, pela frente e pela trás, entrando no topo do lado ou da travessa.',
-        'Confira o esquadro: as duas diagonais da moldura têm que dar a mesma medida.',
+  if (r.bs) { const b = r.bs, rc = o.rodCasa || {}, ids = ['bsF', 'bsT', 'bsLE', 'bsLD', 'bsTr'].map(id).filter(Boolean).join(', ');
+    P.push({ t: `Base solta (${ids})`, tp: '40 min · 2 pessoas', usa: `Frente ${id('bsF')}, trás ${id('bsT')}, lateral esquerda ${id('bsLE')}, lateral direita ${id('bsLD')}${b.nTr ? ', ' + b.nTr + ' travessas ' + id('bsTr') : ''}, ${r.fix.nBsQ + r.fix.nBsM} parafusos 4,0 × 40, cola, 8 calços plásticos, esquadro, 2 grampos de canto (grampo sargento angular 90°), nível de bolha, trena, parafusadeira, broca de 3 mm.`,
+      sub: [`A base é uma moldura fechada de 4 peças, de ${n(b.Wb)} × ${n(b.Db)} mm (veja o desenho): a frente ${id('bsF')} e a trás ${id('bsT')} (${n(b.Wb)} mm) ficam por fora; a lateral esquerda ${id('bsLE')} e a direita ${id('bsLD')} (${n(b.Ls)} mm) ficam entre elas, nas pontas.`,
+        'Monte no chão, de cabeça para cima. Em cada canto, encoste a lateral na frente (ou na trás), prenda as duas com o grampo de canto e confira com o esquadro: 90°.',
+        'Com o grampo apertando, passe cola, faça furo-piloto e parafuse 2 parafusos, pela frente (ou pela trás), entrando no topo da lateral. Faça os 4 cantos.',
+        b.nTr ? `Travessas ${id('bsTr')}: ${b.nTr} por dentro, em pé como as laterais, com o centro a ${b.xTr.map(n).join(', ')} mm da ponta esquerda da frente (marque na frente e na trás com trena e esquadro). Cada uma leva 2 parafusos pela frente e 2 pela trás, com cola. Elas dão firmeza para a base não envergar.` : 'Esta base é curta e não precisa de travessa por dentro.',
+        'Confira o esquadro da moldura: meça as 2 diagonais, de canto a canto. Elas têm que dar a mesma medida (até 2 mm de diferença). Se não der, empurre o canto da diagonal maior.',
         `Ponha a base no lugar: ${o.costas ? `recuada ${n(b.recT)} mm de trás` : b.temRc ? `${n(b.recT)} mm longe da parede de trás (o rodapé da casa tem ${n(rc.e)} mm)` : 'encostada na parede de trás'}${b.parE || b.parD ? `, ${n(b.parE ? b.recL : b.recR)} mm longe da parede ${b.parE && b.parD ? 'de cada lado' : b.parE ? 'da esquerda' : 'da direita'}` : ''}. Com o móvel por cima, ela fica ${n(b.recF)} mm para dentro na frente${b.parE && b.parD ? '' : ' e nos lados livres'}.`,
         'Ponha o nível em cima, na frente, atrás e nos lados. Onde estiver baixo, ponha calços plásticos embaixo até ficar no nível.',
-        `Com a ajuda de outra pessoa, ponha o móvel em cima da base e empurre até encostar na parede${b.temRc ? ', por cima do rodapé da casa' : ''}. A base fica escondida embaixo dele.`,
+        `Com a ajuda de outra pessoa, ponha o móvel em cima da base e empurre até encostar na parede${b.temRc ? ', por cima do rodapé da casa' : ''}.`,
         `Por dentro do móvel, faça furo-piloto na base da caixa e parafuse ${r.fix.nBsM} parafusos de cima para baixo, entrando na borda da frente e da trás da base solta (${r.fix.nBsM / 2} em cada, a cada 15 cm). Cubra com tapa-furo.`],
-      at: 'A base solta vai toda fitada, inclusive nas bordas que encostam no chão: a fita protege o MDF da umidade do piso (pano molhado, limpeza).',
-      se: `Se o móvel não encostar na parede, puxe a base um pouco para a frente: ela tem que ficar longe do rodapé da casa. Se a base aparecer muito na frente, confira o recuo de ${n(b.recF)} mm.`,
-      conf: `O móvel fica firme e no nível, encostado na parede${b.temRc ? ' por cima do rodapé' : ''}, e a base aparece só como uma sombra embaixo dele.` }); }
+      at: 'A base solta vai toda fitada, inclusive nas bordas que encostam no chão: a fita protege o MDF da umidade do piso. Sem esquadro, o móvel fica torto em cima dela: use o grampo de canto em cada canto antes de parafusar.',
+      se: `Se o móvel não encostar na parede, puxe a base um pouco para a frente: ela tem que ficar longe do rodapé da casa. Se as diagonais não fecharem, solte os parafusos de um canto, acerte com o grampo de canto e parafuse de novo.`,
+      conf: `A moldura está no esquadro (diagonais iguais) e no nível, e o móvel fica firme, encostado na parede${b.temRc ? ' por cima do rodapé' : ''}.`, fig: 'baseSolta' }); }
   if (o.rodizio.usa) P.push({ t: 'Rodízios', tp: '20 min · 2 pessoas', usa: '4 rodízios, 16 parafusos 4,0 × 12, broca de 2,5 mm, fita crepe, lápis.',
     sub: ['Com a ajuda de outra pessoa, deite o móvel de costas e depois de lado, sobre o papelão, para ver a base por baixo.',
       'Em cada canto, a placa do rodízio fica com o centro a 60 mm da lateral e a 50 mm da frente ou de trás.',

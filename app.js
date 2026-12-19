@@ -218,7 +218,7 @@ function lojasEd() {
 const sobEf = () => p.opt.tamp.usa ? p.opt.tamp.sobra : 0;
 function ajustaSob(antes) { const d = sobEf() - antes; if (!d) return; p.L += 2 * d; p.P += d; }
 // código de cada opção do painel (O1, O2..., na ordem em que aparece) e as peças que ela muda, para acompanhar pelo número
-const OP_PECAS = { fundo: ['fundo'], grelha: ['fundo'], rod: ['rodape', 'rodapeT', 'lat', 'base', 'bsFT', 'bsL', 'bsTr'], tamp: ['tamp'], tampoT: ['tampo', 'bauT', 'bauF'], bau: ['bauT', 'bauF', 'fundo'], frentes: ['frente', 'porta', 'gfi'], cobre: ['porta'], encPar: ['porta'], pux: ['frente', 'gfi', 'porta', 'tamp', 'lat'], corr: ['glat', 'gfr', 'gfun', 'gab', 'gabt'], costas: ['lat', 'tampo', 'base', 'fundo'] };
+const OP_PECAS = { fundo: ['fundo'], grelha: ['fundo'], rod: ['rodape', 'rodapeT', 'lat', 'base', 'bsF', 'bsT', 'bsLE', 'bsLD', 'bsTr'], tamp: ['tamp'], tampoT: ['tampo', 'bauT', 'bauF'], bau: ['bauT', 'bauF', 'fundo'], frentes: ['frente', 'porta', 'gfi'], cobre: ['porta'], encPar: ['porta'], pux: ['frente', 'gfi', 'porta', 'tamp', 'lat'], corr: ['glat', 'gfr', 'gfun', 'gab', 'gabt'], costas: ['lat', 'tampo', 'base', 'fundo'] };
 function opRef(id, k) { const cods = OP_PECAS[id]; let ps = ''; if (cods && R) { const ids = R.pecas.filter(x => cods.includes(x.cod)).map(x => x.id); ps = ids.length ? 'Peças: ' + ids.join(', ') : ''; } else if (R && ['cor', 'fita', 'chapa', 'lojas', 'veio'].includes(id)) ps = 'Vale para todas as peças'; return { cod: 'O' + (k + 1), ps }; }
 // marca e cor do MDF, com a opção de duas cores (caixa e frentes) – Klaus 17/12
 const corResumo = (o, frase) => MOVEL.corResumo(o, frase);

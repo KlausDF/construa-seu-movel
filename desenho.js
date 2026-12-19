@@ -184,7 +184,9 @@ function vistas(r) {
   if (r.paredeFix) { r.paredeFix.ys.forEach(y => r.paredeFix.xs.forEach(x => it.push({ k: 'c', x: tx + sob + r.W - t - x, y: by + y, r: 14, f: C.red }))); T(tx + p.L / 2, by + r.H / 2 - 4, 'parafusos na parede', 8, 'middle', { col: C.red }); }
   if (o.tamp.usa) R(tx, by + r.H, p.L, r.tE, C.mdf2);
   T(tx + p.L / 2, -50, 'Vista de trás', 10, 'middle', { b: true });
-  return { w: tx + p.L + 40, h: p.A + 90 + (bz && DES.abertas ? bz.Dt : 0), x0: (nC > 1 ? -150 : -90) - pE - (pE ? 25 : 0), y0: -80, items: it };
+  let wFim = tx + p.L + 40;
+  if (r.bs) { const fb = figBase(r), bx = tx + p.L + gap; fb.items.forEach(i => { const j = Object.assign({}, i); if (j.x !== undefined) j.x += bx; if (j.x1 !== undefined) { j.x1 += bx; j.x2 += bx; } if (j.k === 't' && j.y < -60) { j.s = 'Base solta vista de cima (frente embaixo)'; j.sz = 10; j.y = -50; } else if (j.k === 't' && j.y < -40) return; it.push(j); }); wFim = bx + r.bs.Wb + 120; }
+  return { w: wFim, h: p.A + 90 + (bz && DES.abertas ? bz.Dt : 0), x0: (nC > 1 ? -150 : -90) - pE - (pE ? 25 : 0), y0: -80, items: it };
 }
 
 // ---------- figuras dos passos ----------
@@ -248,6 +250,25 @@ function figTamp(r) {
   it.push({ k: 't', x: W / 2, y: -50, s: 'Tampo da caixa visto por baixo, por dentro', sz: 9, b: true, a: 'middle' });
   return { w: W + 20, h: Dd + 50, x0: -10, y0: -70, items: it };
 }
+// base solta vista de cima (Klaus 19/12): moldura fechada de 4 peças e travessas por dentro a cada 30 cm, com as medidas
+function figBase(r) {
+  const b = r.bs, t = r.t, it = [], id = c => (r.idDe ? r.idDe(c) : '') || '';
+  const R = (x, y, w, h, f) => it.push({ k: 'r', x, y, w, h, f: f || C.mdf2 });
+  const T = (x, y, s, sz, a, extra) => it.push(Object.assign({ k: 't', x, y, s, sz: sz || 8, a: a || 'middle' }, extra || {}));
+  it.push({ k: 'r', x: 0, y: 0, w: b.Wb, h: b.Db, f: '#faf8f3' });
+  R(0, 0, b.Wb, t); R(0, b.Db - t, b.Wb, t); R(0, t, t, b.Ls); R(b.Wb - t, t, t, b.Ls);
+  b.xTr.forEach(x => R(x - t / 2, t, t, b.Ls, C.mdf));
+  [t / 2, b.Wb - t / 2].concat(b.xTr).forEach(x => [t / 2, b.Db - t / 2].forEach(y => it.push({ k: 'c', x, y, r: 6, f: C.red })));
+  T(b.Wb / 2, t + 14, `${id('bsF')} frente`, 8); T(b.Wb / 2, b.Db - t - 22, `${id('bsT')} trás`, 8);
+  T(t + 8, b.Db / 2, id('bsLE'), 8, 'start'); T(b.Wb - t - 8, b.Db / 2, id('bsLD'), 8, 'end');
+  if (b.xTr.length) T(b.xTr[0] + t, b.Db / 2 + 14, `${id('bsTr')} travessa`, 7, 'start');
+  it.push({ k: 'd', x1: 0, y1: b.Db, x2: b.Wb, y2: b.Db, txt: n(b.Wb), off: 22 });
+  it.push({ k: 'd', x1: b.Wb, y1: 0, x2: b.Wb, y2: b.Db, txt: n(b.Db), off: 26 });
+  b.xTr.forEach((x, i) => it.push({ k: 'd', x1: i ? b.xTr[i - 1] : 0, y1: 0, x2: x, y2: 0, txt: n(x - (i ? b.xTr[i - 1] : 0)), off: -10 }));
+  T(b.Wb / 2, -48, 'FRENTE', 8, 'middle', { b: true });
+  T(b.Wb / 2, -66, `Base solta vista de cima (altura ${n(b.h)} mm): 4 peças em volta${b.nTr ? ' + ' + b.nTr + ' travessas a cada ' + n(b.xTr[0]) + ' mm' : ''}. Ponto vermelho = 2 parafusos`, 9, 'middle', { b: true });
+  return { w: b.Wb + 60, h: b.Db + 40, x0: -30, y0: -80, items: it };
+}
 function figRod(r) {
   const it = [], W = r.W, Dd = r.Dcx;
   it.push({ k: 'r', x: 0, y: 0, w: W, h: Dd, f: C.mdf });
@@ -289,7 +310,7 @@ function figPorta(r, k) {
   return { w: W + 60, h: Hh + 60, x0: -60, y0: -60, items: it };
 }
 const DES = { abertas: false };
-const FIGS = { lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, divisoria: figDiv, porta: figPorta };
+const FIGS = { baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, divisoria: figDiv, porta: figPorta };
 
 function svg(fig, cls) {
   const W = fig.w - fig.x0, H = fig.h - fig.y0, Y = y => fig.h - y;
