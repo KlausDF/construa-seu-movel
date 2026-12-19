@@ -35,6 +35,10 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - Avisos: 3 cm livres atrás para a tampa abrir; baú com mais de 70 cm de fundo por dentro sugere gaveta embaixo; segurança com criança.
   - O `verificar` confere a tampa, a frente fixa, o fundo de 15 mm, as dobradiças e os pistões, e a profundidade com a pega.
 - **A13. Encostado na parede do lado (Klaus, 19/12, app 18j; texto e desenhos na 18k).** Opção "Olhando o móvel de frente, tem parede encostada do lado?" (cada botão com desenho visto de cima; a parede aparece em cinza no 2D) (`o.encParede`: '', esq, dir, ambos), em todo móvel com portas sobrepostas. A porta do lado da parede fica 5 mm para dentro da lateral (`RECUO_PAR`, cobre t − 5 mm) e a dobradiça desse lado vira curva (meia sobreposição, calço 0; fonte: ficha Salice, cobertura = 6 + K). Assim ela abre sem bater na parede. Espelhar troca esq/dir. O `verificar` confere o recuo e a dobradiça curva.
+- **A14. Nichos (Klaus, 19/12, app 18o).** Categoria "Nichos" na biblioteca, com ideias da "Biblioteca MDF – 100 projetos de nichos": Nicho de parede, Nicho duplo com prateleira, Criado flutuante, Cabeceira com gavetas, Toalheiro de nichos (banheiro, MDF RU), Estante colmeia 3 × 3 e Estante alternada, mais a Estante de nichos e o Aéreo de nichos, que mudaram para lá.
+  - Preso na parede: fundo de 15 mm embutido e parafusos 5 × 60 com bucha a cada 40 cm (B8). Sobre o chão: fundo de 6 mm parafusado atrás.
+  - Não precisam de peça nova: usam vãos, colunas e gavetas que já existem, então todas as regras (passante, cores, parede do lado, gabaritos) já valem para eles.
+- **A15. Melhoria vale para todos (Klaus, 19/12).** Toda melhoria pedida num móvel é conferida em todos os móveis da biblioteca: ver quais já têm e aplicar nos que faltam, quando couber.
 - **A6. Documentos com código.** Todo documento leva código, versão, data e hora de Brasília e a versão do app.
 
 ## B. Medidas e limites (com fonte)
@@ -83,7 +87,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 
 ## C. O que o teste automático confere (TB-BIB)
 
-O teste roda para cada um dos 24 modelos, na chapa de 1850 e na de 1830, e em 150 variações aleatórias de cada modelo:
+O teste roda para cada um dos 31 modelos, na chapa de 1850 e na de 1830, e em 150 variações aleatórias de cada modelo:
 
 1. **C1.** O modelo pronto abre com 0 alertas.
 2. **C2.** O `MOVEL.verificar` passa com 0 falhas: encaixe em mm, gavetas, corrediças, portas sem sobrepor, dobradiças, fita, chapa, plano de corte e veio.

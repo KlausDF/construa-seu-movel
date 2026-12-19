@@ -41,7 +41,7 @@ function regras(nome, R, padrao) {
     const pf = (R.ferragens || []).find(f => /^Perfil puxador/.test(f.item)), temP = o.puxador.tipo === 'perfil' && ((R.portas || []).length || (R.gavs || []).some(d => !d.g.andar.interno));
     ok(!!pf === !!temP, nome + ': perfil puxador ' + (temP ? 'faltando' : 'sobrando') + ' nas ferragens');
     // R10: puxador passante (Klaus 18/12): não compra puxador; a frente passa da caixa sem mudar a altura do móvel (verificar confere a altura)
-    if (o.puxador.tipo === 'passante') { ok(!(R.ferragens || []).some(f => /^(Perfil puxador|Puxador [(]|Ponteira)/.test(f.item)), nome + ': passante com puxador nas ferragens');
+    if (o.puxador.tipo === 'passante') { ok(!(R.ferragens || []).some(f => /^(Perfil puxador|Puxador [(]|Ponteira)/.test(f.item) && !/para a tampa/.test(f.item)), nome + ': passante com puxador nas ferragens');
       (R.mods || [R]).forEach(m => { if (m.pasE) ok((m.portas || []).some(d => d.pas > 0) || (m.gavs || []).some(d => d.pas > 0) || (m.portasExt || []).length, nome + ': passante sem nenhuma frente passando da caixa'); }); } }
   // R3: tem gaveta => tem gabarito de corrediça na lista de corte
   if (temGaveta(R) && !R.ferragens.some(f => /oculta/.test(f.item))) ok(R.pecas.some(x => x.cod === 'gab' && /1ª corrediça/.test(x.nome)), nome + ': tem gaveta mas falta o "Gabarito da 1ª corrediça"');
