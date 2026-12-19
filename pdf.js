@@ -107,7 +107,7 @@ function planoPdf(c, r, op) {
     doc.setDrawColor(30, 123, 60); doc.setLineWidth(0.35); doc.setLineDash([1.2, 0.8]); (ch.sobras || []).forEach(q => doc.rect(14 + q.x * s + 0.4, c.y + q.y * s + 0.4, q.w * s - 0.8, q.h * s - 0.8)); doc.setLineDash([]);
     let1.forEach(({ q, l }) => { const rr = Math.max(1.8, Math.min(4, Math.min(q.w, q.h) * s / 2 - 0.5)), cx = 14 + (q.x + q.w / 2) * s, cy = c.y + (q.y + q.h / 2) * s; doc.setFillColor(30, 123, 60); doc.circle(cx, cy, rr, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(rr * 3.2); doc.text(l, cx, cy + rr * 0.42, { align: 'center' }); doc.setTextColor(0, 0, 0); });
     ch._let = let1;
-    if (r.chapas.veio) { doc.setDrawColor(138, 90, 43); doc.setLineWidth(0.5); const yy = c.y + hh + 3; doc.line(14 + w - 40, yy, 14 + w - 4, yy); doc.line(14 + w - 7, yy - 1.5, 14 + w - 4, yy); doc.line(14 + w - 7, yy + 1.5, 14 + w - 4, yy); doc.setFontSize(7.5); doc.setTextColor(138, 90, 43); doc.text('sentido do veio', 14 + w - 42, yy + 1, { align: 'right' }); doc.setTextColor(0, 0, 0); c.y += 4; }
+    if (e.veio !== undefined ? e.veio : r.chapas.veio) { doc.setDrawColor(138, 90, 43); doc.setLineWidth(0.5); const yy = c.y + hh + 3; doc.line(14 + w - 40, yy, 14 + w - 4, yy); doc.line(14 + w - 7, yy - 1.5, 14 + w - 4, yy); doc.line(14 + w - 7, yy + 1.5, 14 + w - 4, yy); doc.setFontSize(7.5); doc.setTextColor(138, 90, 43); doc.text('sentido do veio', 14 + w - 42, yy + 1, { align: 'right' }); doc.setTextColor(0, 0, 0); c.y += 4; }
     c.y += hh + 4;
     if (ch._let.length) c.p('Sobras desta chapa (letra no desenho): ' + ch._let.map(({ q, l }) => `${l}) ${n(Math.round(Math.max(q.w, q.h)))} x ${n(Math.round(Math.min(q.w, q.h)))} mm, ${MOVEL.usoSobra(q.w, q.h)}`).join('; ') + '.', { fs: 8 }); delete ch._let;
   }));
@@ -502,6 +502,25 @@ function roteiro(r) {
   return doc;
 }
 
+// etiquetas: 1 por peça, folha A4 3 x 8 (70 x 37 mm), com linhas de corte para papel comum
+function etiquetas(doc, C, cli) {
+  const nomeM = {}; C.projs.forEach(x => nomeM[x.letra] = x.p.nome);
+  const lista = []; C.pecas.forEach(x => { for (let i = 0; i < x.qtd; i++) lista.push({ x, k: i + 1 }); });
+  const LW = 70, LH = 37.125, y0 = 0;
+  lista.forEach((e, i) => {
+    const j = i % 24; if (j === 0) doc.addPage();
+    const cx = (j % 3) * LW, cy = y0 + Math.floor(j / 3) * LH, x = e.x;
+    doc.setDrawColor(200, 200, 200); doc.setLineWidth(0.1); doc.setLineDash([1, 1]); doc.rect(cx, cy, LW, LH); doc.setLineDash([]);
+    doc.setTextColor(...NAVY); doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.text(x.id, cx + 5, cy + 12);
+    doc.setFontSize(8); doc.setTextColor(...GRAY); doc.text(san(`${e.k} de ${x.qtd}`), cx + LW - 5, cy + 7, { align: 'right' }); doc.text(san(x.esp + ' mm'), cx + LW - 5, cy + 11.5, { align: 'right' });
+    doc.setTextColor(20, 20, 20); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(doc.splitTextToSize(san(x.nome), LW - 10).slice(0, 1), cx + 5, cy + 18);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(san(`Corte ${n(x.cL)} x ${n(x.cC)} mm · ${x.corTxt || ''}`), cx + 5, cy + 23);
+    doc.text(san(`Fita: ${x.fitaTxt}`), cx + 5, cy + 27.5);
+    doc.setTextColor(...GRAY); doc.setFontSize(7.5); doc.text(doc.splitTextToSize(san(`Móvel ${x.movel}: ${nomeM[x.movel] || ''} · ${cli}`), LW - 10).slice(0, 1), cx + 5, cy + 33);
+  });
+  doc.setTextColor(0, 0, 0);
+}
+
 // plano de corte junto: vários móveis do mesmo cliente numa compra só (Klaus 19/12)
 function cliente(C, info) {
   const nome = info.cli || 'Cliente', pr = info.prof || {}, doc = novo('Plano de corte junto: ' + nome), W = 210;
@@ -527,15 +546,20 @@ function cliente(C, info) {
   else c.box('', `Juntando, a quantidade de chapas é a mesma (${fch(C.nJun)}), mas as sobras ficam maiores e numa chapa só.`, [255, 243, 205], [224, 168, 0]);
   if (C.chapas.veio) c.box('VEIO DA MADEIRA:', 'MDF amadeirado. Não girar as peças no plano de corte: o veio deve ficar no sentido do lado maior de cada peça (a primeira medida da tabela). Gabaritos (ferramenta) podem girar.', [255, 243, 205], [224, 168, 0]);
   planoPdf(c, { chapas: C.chapas, p: C.projs[0].p }, { sobraS: true, cores: C.cores, titChapa: ch => { const ms = [...new Set(ch.pecas.map(q => q.id[0]))].sort().join(' + '); return ' - móve' + (ms.length > 1 ? 'is ' : 'l ') + ms; } });
-  c.h2('3. Peças dos ' + C.projs.length + ' móveis');
+  c.h2('3. Como separar as peças na chegada');
+  c.p('Não precisa medir uma por uma. Peças com a mesma medida de corte, espessura e cor servem em qualquer móvel. 1) Separe pela espessura. 2) Em cada espessura, pela medida maior (comece pelas maiores). 3) Conte e faça uma pilha para cada móvel, como na coluna "Vai para". Marque o quadrado quando terminar a linha.', { fs: 9 });
+  c.tab(['OK', 'Esp.', 'Medida de corte (mm)', 'Cor', 'Qtd', 'Vai para', 'Peças'], C.separa.map(g => ['[  ]', g.esp + ' mm', `${n(g.a)} x ${n(g.b)}`, g.cor, g.qtd, Object.keys(g.por).sort().map(k => `${k}: ${g.por[k]}`).join('  '), g.nomes.join(', ') + ' (' + g.ids.join(', ') + ')']), [10, 14, 30, 22, 10, 28, 68]);
+  c.box('ETIQUETAS:', info.etiquetas ? 'a última parte deste PDF tem uma etiqueta por peça. Imprima em folha A4 de etiquetas 3 x 8 (70 x 37 mm) ou em papel comum, recorte e cole com fita. Se a madeireira imprimir etiquetas no programa de corte, peça para colar com os códigos deste pedido (A01, B01...).' : 'peça para a madeireira imprimir e colar as etiquetas com os códigos deste pedido (A01, B01...). Se ela não fizer, escreva o código a lápis ou em fita crepe na hora de separar.', [234, 241, 251], [21, 101, 192]);
+  c.h2('4. Peças dos ' + C.projs.length + ' móveis');
   c.p('Medida de corte = medida pronta menos a fita. Lado maior × lado menor, em mm. Fita: + = um lado maior fitado, - = um lado menor fitado.', { fs: 8.5 });
   c.tab(['Nº', 'Peça', 'Medida pronta (com fita)', 'Medida de corte', 'Esp.', 'Qtd', 'Cor', 'Fita'], C.pecas.map(x => [x.id, x.nome + (x.modulo ? ' [' + x.modulo + ']' : ''), mmcm(x.L, x.C), mmcm(x.cL, x.cC), x.esp, x.qtd, x.corTxt || '', x.fitaTxt]), [12, 50, 28, 28, 11, 10, 20, 23]);
-  c.h2('4. Fita de borda (com 5 cm de sobra por borda)');
+  c.h2('5. Fita de borda (com 5 cm de sobra por borda)');
   const fk = Object.keys(C.fita); let tot = 0;
   c.tab(['Fita', 'Peças de', 'Metros', 'Rolos'], fk.map(k => { const [cn, l, e] = k.split('|'); tot += C.fita[k]; return [`${cn} ${l} mm`, e + ' mm', n(C.fita[k] / 1000) + ' m', MOVEL.rolosFita(C.fita[k]).txt]; }).concat([['Total', '', n(tot / 1000) + ' m', '']]), [70, 30, 36, 46]);
-  c.h2('5. Ferragens (já com cerca de 10% de reserva)');
+  c.h2('6. Ferragens (já com cerca de 10% de reserva)');
   c.tab(['Item', 'Qtd', 'Detalhe'], C.ferragens.map(f => [f.item, f.qtd + (f.un ? ' ' + f.un : ''), f.esp || '']), [70, 20, 92]);
   faixas(doc, 'plano de corte junto', nome, cod);
+  if (info.etiquetas) etiquetas(doc, C, nome);
   return doc;
 }
 

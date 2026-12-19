@@ -725,18 +725,23 @@ function juntarSobras(nome) {
     const ks = [...new Set(Object.keys(C.sep).concat(Object.keys(C.jun)))], fch = v => v === 0.5 ? 'meia' : nf(v);
     h += `<div class="al ${C.economia > 0 ? 'ok' : 'aviso'}" style="font-size:16px">${C.economia > 0 ? `<b>Juntando, você compra ${fch(C.economia)} chapa${C.economia > 1 ? 's' : ''} a menos</b>: ${fch(C.nJun)} em vez de ${fch(C.nSep)}.` : C.economia < 0 ? `<b>Aqui juntar não ajuda</b>: separados dá ${fch(C.nSep)} e juntos ${fch(C.nJun)}. Mande cortar cada móvel com o seu pedido.` : `<b>Juntando, a quantidade de chapas é a mesma (${fch(C.nJun)}).</b> Mesmo assim, as sobras ficam maiores e numa chapa só.`}</div>`;
     h += `<table><thead><tr><th>MDF</th><th>Cada móvel sozinho</th><th>Todos juntos</th></tr></thead><tbody>${ks.map(k => `<tr><td>${esc(k)}</td><td>${fch(C.sep[k] || 0)}</td><td><b>${fch(C.jun[k] || 0)}</b></td></tr>`).join('')}</tbody></table>`;
+    C.quase.forEach(([a, b]) => h += `<div class="al aviso">Tem branco com nome ou marca diferente: <b>${esc(a)}</b> e <b>${esc(b)}</b>. Eles ficam em chapas separadas. Se for a mesma chapa, escolha a mesma marca e o mesmo nome nos dois móveis.</div>`);
     if (C.chapaDiferente) h += `<div class="al aviso">Os móveis estão com tamanhos de chapa diferentes. Usei a chapa do móvel A (${MOVEL.mmChapa(C.chapas.ch)}).</div>`;
+    const etq = etqLiga();
+    h += `<label class="jchk" style="margin-top:8px!important"><input type="checkbox" data-jetq ${etq ? 'checked' : ''}> Incluir folha de etiquetas no PDF (1 por peça, para colar na hora de separar)</label><p class="hint" style="margin:2px 0 0 28px">Desmarque se a madeireira imprimir e colar as etiquetas. Pergunte: muitas fazem isso no programa de corte delas.</p>`;
     h += `<div class="acts" style="margin:10px 0"><button class="pri" data-jpdf="env">Enviar o PDF para a loja</button><button data-jpdf="bx">Baixar o PDF</button></div>`;
     h += `<p class="hint"><b>Móveis:</b> ${C.projs.map(x => `<b>${x.letra}</b> = ${esc(x.p.nome)}`).join(' · ')}</p>`;
     let s = 0; C.chapas.forEach(e => e.chapas.forEach(c => { (c.sobras || []).forEach(q => delete q.letra); sobrasUteis(c).forEach(q => q.letra = 'S' + (++s)); }));
     C.chapas.forEach(e => e.chapas.forEach((c, i) => { const ms = [...new Set(c.pecas.map(q => q.id[0]))].sort().join(' + ');
       h += `<p style="margin:10px 0 4px"><b>MDF ${e.esp} mm ${esc(e.cor || '')}, ${c.meia ? 'meia chapa' : 'chapa ' + (i + 1)}</b> · aproveitamento de ${c.aprov}% · peças ${ms.length > 1 ? 'dos móveis ' : 'do móvel '}${ms}</p>` + svgChapa(c, e.veio, C.chapas.ch) + sobrasHtml(c); }));
+    h += `<details class="jsep"><summary><b>📦 Como separar as peças na chegada</b> (${C.separa.length} medidas diferentes)</summary><p class="hint">Não precisa medir uma por uma. Peças com a mesma medida servem em qualquer móvel: separe primeiro pela espessura, depois pela medida maior, e faça as pilhas de cada móvel.</p><table><thead><tr><th>Esp.</th><th>Medida de corte</th><th>Qtd</th><th>Vai para</th></tr></thead><tbody>${C.separa.map(g => `<tr><td>${g.esp} mm<br><small>${esc(g.cor)}</small></td><td><b>${nf(g.a)} × ${nf(g.b)}</b> mm<br><small>${esc(g.nomes.join(', '))}</small></td><td>${g.qtd}</td><td>${Object.keys(g.por).sort().map(k => `<b>${k}</b>: ${g.por[k]}`).join(' · ')}</td></tr>`).join('')}</tbody></table></details>`;
     h += '<p class="hint">A letra na frente do número diz de qual móvel é a peça. As sobras (S1, S2...) ainda dá para aproveitar. A loja faz o plano final no programa dela; este serve para saber quantas chapas comprar.</p>';
   }
   $('#dlg').classList.add('largo'); dialogo(h);
   $('#dlg').addEventListener('close', () => $('#dlg').classList.remove('largo'), { once: true });
 }
-function pdfJunto() { const doc = PDFS.cliente(JC.C, { cli: JC.nome, prof: JC.sel[0].prof || {} }); return { doc, nome: `plano-de-corte-junto-${arq(JC.nome)}.pdf` }; }
+const etqLiga = () => { try { return localStorage.getItem('csm_etq_v1') !== '0'; } catch (e) { return true; } };
+function pdfJunto() { const doc = PDFS.cliente(JC.C, { cli: JC.nome, prof: JC.sel[0].prof || {}, etiquetas: etqLiga() }); return { doc, nome: `plano-de-corte-junto-${arq(JC.nome)}.pdf` }; }
 async function enviarJunto(env) {
   if (!JC) return; let g; try { g = pdfJunto(); } catch (e) { seguro(() => { throw e; }); return; }
   const f = new File([g.doc.output('blob')], g.nome, { type: 'application/pdf' });
@@ -752,6 +757,7 @@ document.addEventListener('click', e => {
   const pf = e.target.closest('[data-jpdf]'); if (pf) return enviarJunto(pf.dataset.jpdf === 'env');
 });
 document.addEventListener('change', e => {
+  if (e.target.closest('[data-jetq]')) { try { localStorage.setItem('csm_etq_v1', e.target.checked ? '1' : '0'); } catch (er) { } toast(e.target.checked ? 'As etiquetas vão no PDF.' : 'O PDF sai sem etiquetas.'); return; }
   const c = e.target.closest('[data-jsel]'); if (!c || !JSEL) return;
   const id = c.dataset.jsel; JSEL.ids = c.checked ? JSEL.ids.concat(id) : JSEL.ids.filter(x => x !== id);
   juntarSobras(JSEL.nome);

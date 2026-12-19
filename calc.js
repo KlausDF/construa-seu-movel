@@ -959,7 +959,12 @@ function calcCliente(lista) {
   const sep = {}; projs.forEach(({ R, p }) => { const cs = R.chapas.duas ? R.chapas : R.chapas.map(e => Object.assign({}, e, { cor: coresDe(p.opt).caixa.txt })); const t = contaChapas(cs); Object.keys(t).forEach(k => sep[k] = (sep[k] || 0) + t[k]); });
   const jun = contaChapas(chapas), soma = o => Object.values(o).reduce((s, v) => s + v, 0);
   const difCh = lista.some(p => { const c = chapaDe(p); return c.L !== CH.L || c.C !== CH.C; });
-  return { projs, pecas, ferragens: F, fita, chapas, sep, jun, nSep: soma(sep), nJun: soma(jun), economia: soma(sep) - soma(jun), chapaDiferente: difCh, cores: cores.map(c => ({ txt: c.txt, tipo: c.tipo })) };
+  // separar na chegada (Klaus 19/12): peças com a mesma medida de corte, espessura e cor servem em qualquer móvel; a lista diz quantas vão para cada um
+  const separa = []; pecas.forEach(x => { const a = Math.max(x.cL, x.cC), b = Math.min(x.cL, x.cC); let g = separa.find(s => s.esp === x.esp && s.cor === x.corTxt && s.a === a && s.b === b); if (!g) separa.push(g = { esp: x.esp, cor: x.corTxt, a, b, qtd: 0, por: {}, ids: [], nomes: [] }); g.qtd += x.qtd; g.por[x.movel] = (g.por[x.movel] || 0) + x.qtd; g.ids.push(x.id); if (!g.nomes.includes(x.nome)) g.nomes.push(x.nome); });
+  separa.sort((p, q) => q.esp - p.esp || String(p.cor).localeCompare(String(q.cor)) || q.a - p.a || q.b - p.b);
+  // a mesma cor com nome ou marca diferente não junta: avisa, porque pode ser só digitação diferente
+  const quase = []; cores.forEach((c, i) => cores.slice(i + 1).forEach(d => { if (c.tipo === 'Branco' && d.tipo === 'Branco' && c.txt !== d.txt) quase.push([c.txt, d.txt]); }));
+  return { separa, quase, projs, pecas, ferragens: F, fita, chapas, sep, jun, nSep: soma(sep), nJun: soma(jun), economia: soma(sep) - soma(jun), chapaDiferente: difCh, cores: cores.map(c => ({ txt: c.txt, tipo: c.tipo })) };
 }
 const API = { espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
