@@ -16,7 +16,7 @@ function carregarMod(k) { const m = p.modulos[k]; p.mi = k; CAMPOS.forEach(c => 
 let CLIENTE = false;
 // janela só do desenho (Klaus 17/12: no computador, um monitor com o desenho e o outro com os dados)
 const JANELA = /[?&]janela=1/.test(location.search);
-function salvar() { if (CLIENTE || JANELA) return; guardarMod(); try { const t = todos(), ant = t[p.id], sem = x => JSON.stringify(Object.assign({}, x, { atualizado: 0 })); if (!ant || sem(ant) !== sem(p)) p.atualizado = Date.now(); else p.atualizado = ant.atualizado; t[p.id] = p; localStorage.setItem(KEY, JSON.stringify(t)); localStorage.setItem(KEY_AT, p.id); } catch (e) { } }
+function salvar() { if (CLIENTE || JANELA) return; guardarMod(); try { const t = todos(), ant = t[p.id], sem = x => JSON.stringify(Object.assign({}, x, { atualizado: 0 })); if (!ant || sem(ant) !== sem(p)) p.atualizado = Date.now(); else p.atualizado = ant.atualizado; t[p.id] = p; if (p.par && p.par.papel === 'original' && t[p.par.id]) t[p.par.id] = refazEspelho(p, t[p.par.id]); localStorage.setItem(KEY, JSON.stringify(t)); localStorage.setItem(KEY_AT, p.id); } catch (e) { } }
 function novoId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function carregar() {
   const t = todos(); let id = null; try { id = localStorage.getItem(KEY_AT); } catch (e) { }
@@ -315,9 +315,9 @@ function render() {
   const chipJ = (CLIENTE || JANELA) ? '' : '<button class="chip outraj" data-janela="1" title="Abre o desenho numa janela separada, para pôr no outro monitor. Ele muda junto, a cada alteração.">⧉ Abrir em outra janela</button>';
   const chipsP = (temFrente || DESENHO.DES.abertas) ? `<button class="chip ${DESENHO.DES.abertas ? '' : 'on'}" data-vport="0">${ver3d ? 'Fechado' : 'Portas fechadas'}</button><button class="chip ${DESENHO.DES.abertas ? 'on' : ''}" data-vport="1">${ver3d ? 'Aberto' : 'Portas abertas (ver por dentro)'}</button>` : '';
   if (ver3d) {
-    $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}<button class="chip ${explodido ? 'on' : ''}" data-vexp="1" title="Afasta as peças para ver como o móvel se encaixa">${explodido ? '✕ Juntar as peças' : '💥 Vista explodida'}</button><button class="chip" data-enq="1">⛶ Enquadrar</button><button class="chip cheia" data-cheia="1">${cheia3d ? '✕ Sair da tela cheia' : '⤢ Tela cheia'}</button>${chipJ}</div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div><p class="hint" style="margin:6px 4px 0">Arraste para girar · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
+    $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}${chipsPar()}<button class="chip ${explodido ? 'on' : ''}" data-vexp="1" title="Afasta as peças para ver como o móvel se encaixa">${explodido ? '✕ Juntar as peças' : '💥 Vista explodida'}</button><button class="chip" data-enq="1">⛶ Enquadrar</button><button class="chip cheia" data-cheia="1">${cheia3d ? '✕ Sair da tela cheia' : '⤢ Tela cheia'}</button>${chipJ}</div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div><p class="hint" style="margin:6px 4px 0">Arraste para girar · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
     DESENHO3D.mostrar($('#v3d'), R, !!portasAbertas, explodido).catch(() => { $('#v3d').innerHTML = '<p class="hint" style="padding:30px;text-align:center">Não foi possível abrir o 3D neste aparelho. Use as medidas 2D.</p>'; });
-  } else $('#draw').insertAdjacentHTML('afterbegin', `<div class="vbar">${chips3 + (chipsP ? '<span class="vsep"></span>' : '')}${chipsP}${chipJ}</div>`);
+  } else $('#draw').insertAdjacentHTML('afterbegin', `<div class="vbar">${chips3 + (chipsP ? '<span class="vsep"></span>' : '')}${chipsP}${chipsPar()}${chipJ}</div>`);
   $('#draw').classList.toggle('is3d', !!ver3d); document.body.classList.toggle('cheio3d', !!(ver3d && cheia3d));
   $('#draw').insertAdjacentHTML('beforeend', '<div class="puxa" role="button" aria-label="Recolher ou abrir o desenho"></div>'); puxaDesenho(drawMini); if (CLIENTE || JANELA) $('#draw').classList.remove('mini');
   let h = '';
@@ -332,7 +332,7 @@ function render() {
   if (CLIENTE) htmlCliente();
   if (typeof docsListaUI === 'function' && !CLIENTE && !JANELA) try { docsListaUI(); } catch (e) { }
   $('#bDesfazer').disabled = $('#bDesfazer2').disabled = !pilha.length;
-  renderTab(); cliBox();
+  renderTab(); cliBox(); espelhoTrava();
   document.body.classList.toggle('travado', TRAVA.includes(p.status));
   $('#lockTxt').textContent = `Este projeto está "${p.status}" na versão v${p.versao}. Para mudar alguma medida, crie a versão v${p.versao + 1}: os PDFs saem com a versão nova.`;
 }
@@ -676,7 +676,7 @@ $('#dlgBody').addEventListener('click', e => {
   if (d.abrir) { p = t[d.abrir]; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
   if (d.arq) { exportar(t[d.arq]); toast('Arquivo salvo em Downloads: ' + t[d.arq].nome); return; }
   if (d.espx) return espelharProjeto(t[d.espx]);
-  if (d.dup) { const x = JSON.parse(JSON.stringify(t[d.dup])); x.id = novoId(); x.nome += ' (cópia)'; x.status = 'rascunho'; x.versao = 1; x.historico = []; p = x; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
+  if (d.dup) { const x = JSON.parse(JSON.stringify(t[d.dup])); delete x.par; x.id = novoId(); x.nome += ' (cópia)'; x.status = 'rascunho'; x.versao = 1; x.historico = []; p = x; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
   if (d.del) { if (e.target.textContent !== 'Confirmar') { e.target.textContent = 'Confirmar'; return; } delete t[d.del]; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { } { const sx = sinc(); sx.apagados = sx.apagados || {}; sx.apagados[d.del] = Date.now(); sincSalvar(sx); } $('#bProjetos').click(); }
 });
 function profSalvo() { try { return JSON.parse(localStorage.getItem('csm_prof_v1')) || null; } catch (e) { return null; } }
@@ -693,16 +693,63 @@ function nomeEspelhado(n) {
   const m = /\b(esquerd[oa]|direit[oa]|Esquerd[oa]|Direit[oa]|ESQ|DIR|esq|dir)\b/;
   return m.test(n) ? n.replace(m, w => troca[w]) : n + ' (espelhado)';
 }
-function espelharProjeto(x) {
-  salvar();
-  const e = MOVEL.espelhar(x); e.id = novoId(); e.nome = nomeEspelhado(x.nome || 'Móvel'); e.status = 'rascunho'; e.versao = 1; e.historico = [];
-  p = e; pilha = []; anterior = null; mudou = []; if ($('#dlg').open) $('#dlg').close(); preencher(); atualizar(false); salvar(); window.scrollTo(0, 0);
-  toast('Pronto: "' + e.nome + '" criado, com as colunas e a porta do outro lado.');
+// par espelhado (Klaus 19/12): o original e o espelhado ficam ligados. O espelhado se refaz sozinho a cada mudança no
+// original e fica travado; o botão não cria uma 3ª cópia, ele leva ao outro móvel do par.
+function parDe(x, t) { t = t || todos(); const o = x && x.par && t[x.par.id]; return o && o.par && o.par.id === x.id ? o : null; }
+function refazEspelho(orig, ant) {
+  const e = MOVEL.espelhar(orig); e.id = ant.id; e.nome = nomeEspelhado(orig.nome || 'Móvel'); e.par = { id: orig.id, papel: 'espelho' }; e.historico = ant.historico || [];
+  const sem = x => JSON.stringify(Object.assign({}, x, { atualizado: 0 })); e.atualizado = sem(e) === sem(ant) ? ant.atualizado : Date.now(); return e;
 }
+function abrirProjeto(x) { if (!x) return; p = x; pilha = []; anterior = null; mudou = []; if ($('#dlg').open) $('#dlg').close(); preencher(); atualizar(false); }
+function espelharProjeto(x) {
+  salvar(); const t = todos(); x = t[x.id] || x;
+  const par = parDe(x, t);
+  if (par) { abrirProjeto(par); toast('Este móvel já tem o par espelhado. Agora você está vendo: ' + par.nome + '.'); return; }
+  const e = MOVEL.espelhar(x); e.id = novoId(); e.nome = nomeEspelhado(x.nome || 'Móvel'); e.historico = []; e.par = { id: x.id, papel: 'espelho' };
+  x.par = { id: e.id, papel: 'original' }; t[x.id] = x; t[e.id] = e; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { }
+  if (p.id === x.id) p.par = x.par;
+  abrirProjeto(e); salvar(); window.scrollTo(0, 0);
+  toast('Pronto: "' + e.nome + '" criado. Ele acompanha o original sozinho: para mudar, altere o original.');
+}
+const nomeLado = x => /esquerd/i.test(x.nome || '') ? 'Móvel da esquerda' : /direit/i.test(x.nome || '') ? 'Móvel da direita' : x.par && x.par.papel === 'espelho' ? 'Espelhado' : 'Original';
+function chipsPar() {
+  const o = parDe(p); if (!o || CLIENTE) return '';
+  const ls = [p, o].sort((a, b) => (/direit/i.test(a.nome) - /direit/i.test(b.nome)) || (a.par.papel === 'espelho') - (b.par.papel === 'espelho'));
+  return '<span class="vsep"></span>' + ls.map(x => `<button class="chip ${x.id === p.id ? 'on' : ''}" data-par="${x.id}" title="${esc(x.nome)}">${nomeLado(x)}</button>`).join('');
+}
+let JPIN = null;   // janela do desenho: fica no móvel escolhido (um monitor com cada móvel do par)
+function espelhoTrava() {
+  const esp = !CLIENTE && !JANELA && p.par && p.par.papel === 'espelho' && !!parDe(p);
+  document.body.classList.toggle('espelho', esp);
+  let b = $('#espBanner'); if (!esp) { if (b) b.remove(); return; }
+  const o = parDe(p);
+  if (!b) { b = document.createElement('div'); b.id = 'espBanner'; b.className = 'espb'; $('#form').prepend(b); }
+  b.innerHTML = `<b>⇆ Este é o espelho de "${esc(o.nome)}".</b> Ele muda sozinho junto com o original. Para alterar, mude o original. <button class="pri" data-par="${o.id}">Ir para o original</button>`;
+  if (!$('#espCapa')) { const c = document.createElement('div'); c.id = 'espCapa'; c.title = 'Altere o móvel original'; $('#form').append(c); }
+}
+function avisoEspelho() {
+  const o = parDe(p); if (!o) return;
+  let a = $('#espAviso'); if (!a) { a = document.createElement('div'); a.id = 'espAviso'; document.body.append(a); }
+  a.innerHTML = `<div class="espbox"><div style="font-size:54px">⇆</div><h2>Este móvel é o espelho</h2><p>Ele foi feito a partir de <b>${esc(o.nome)}</b> e muda sozinho a cada alteração no original. Assim os dois nunca ficam diferentes na hora de cortar.</p><p><b>Termine e altere só o original.</b> O espelhado acompanha.</p><div class="acts" style="justify-content:center"><button class="pri" data-par="${o.id}">Ir para o original</button><button data-espfecha="1">Só olhar este</button></div><p class="hint" style="margin-top:18px">Precisa que os dois sejam diferentes? <button class="lnk" data-espsep="1">Separar os dois móveis</button> (cada um passa a ser alterado sozinho).</p></div>`;
+  a.style.display = 'flex';
+}
+document.addEventListener('click', e => {
+  const pb = e.target.closest('[data-par]');
+  if (pb) { const a = $('#espAviso'); if (a) a.style.display = 'none'; const x = todos()[pb.dataset.par]; if (!x) return;
+    if (JANELA) { JPIN = x.id; janelaRecarregar(); return; }
+    if (x.id === p.id) return; salvar(); abrirProjeto(x); window.scrollTo(0, 0); return; }
+  if (e.target.closest('#espCapa')) { avisoEspelho(); return; }
+  if (e.target.closest('[data-espfecha]')) { $('#espAviso').style.display = 'none'; return; }
+  const sp = e.target.closest('[data-espsep]');
+  if (sp) { if (sp.textContent !== 'Confirmar: separar') { sp.textContent = 'Confirmar: separar'; return; }
+    const t = todos(), o = parDe(p, t); if (o) { delete o.par; t[o.id] = o; } delete p.par; t[p.id] = p; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { }
+    $('#espAviso').style.display = 'none'; atualizar(false); toast('Pronto: os dois móveis agora são independentes.'); }
+});
 function cliBox() {
   const el = $('#cliJunto'); if (!el || CLIENTE || JANELA) return;
   const cn = nomeCli(p), outros = cn ? doCliente(cn).filter(x => x.id !== p.id) : [];
-  el.innerHTML = `<button id="bEspelhar" title="Cria uma cópia deste móvel com as colunas e a porta do outro lado">⇆ Duplicar espelhado</button>` +
+  const par = parDe(p);
+  el.innerHTML = (par ? `<button id="bEspelhar" title="${esc(par.nome)}">⇆ Ver o ${p.par.papel === 'espelho' ? 'original' : 'espelhado'}</button>` : `<button id="bEspelhar" title="Cria uma cópia deste móvel com as colunas e a porta do outro lado">⇆ Duplicar espelhado</button>`) +
     (outros.length ? `<button class="pri" data-junta="${esc(cn)}">♻ Juntar sobras: ${outros.length + 1} móveis de ${esc(cn.split(' ')[0])}</button>`
       : `<span class="hint">${cn ? `Os outros móveis de ${esc(cn.split(' ')[0])} aparecem aqui quando tiverem o mesmo nome de cliente. Aí dá para juntar as sobras das chapas.` : 'Preencha o nome do cliente (acima) em todos os móveis dele para juntar as sobras das chapas.'}</span>`);
 }
@@ -832,7 +879,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-nv]'
   document.querySelectorAll('#dlgBody .catb').forEach(c => c.style.display = [...c.querySelectorAll('.mod')].some(m => m.style.display !== 'none') ? '' : 'none'); });
 $('#bNovo').onclick = () => { salvar(); escolherModelo(false); };
 $('#bDesfazer').onclick = $('#bDesfazer2').onclick = desfazer;
-document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); desfazer(); } });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !document.body.classList.contains('espelho') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); desfazer(); } });
 
 // ---------- celular e computador iguais: cópia semanal de tudo (sem servidor) ----------
 // A cópia leva todos os projetos, as lojas e os dados do profissional. Ao receber, nada se perde:
@@ -1029,6 +1076,7 @@ function janelaTopo() {
 }
 function janelaRecarregar() {
   const t = todos(); let id = null; try { id = localStorage.getItem(KEY_AT); } catch (e) { }
+  if (JPIN && t[JPIN]) id = JPIN;
   const x = id && t[id]; if (!x) return;
   const mudouProj = !p || p.id !== x.id; p = x; if (mudouProj) { anterior = null; mudou = []; }
   if (p.modulos) carregarMod(p.mi || 0);
