@@ -908,6 +908,64 @@ function verificar(R) {
   }));
   return { total: res.length, falhas: res.filter(x => !x.ok), itens: res };
 }
-const API = { MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
+// ---------- espelhar (Klaus 19/12): o mesmo móvel do outro lado do quarto ----------
+// As colunas trocam de lado (a da esquerda vai para a direita) e a porta de 1 folha abre para o outro lado.
+// Medidas, peças e ferragens continuam as mesmas.
+function espelharMod(m, base) {
+  const pm = Object.assign({}, base, JSON.parse(JSON.stringify({ L: m.L, A: m.A, P: m.P, opt: m.opt, andares: m.andares, colL: m.colL })));
+  if (!m.colL) delete pm.colL; delete pm.modulos;
+  let r = null; try { r = calcular(pm); } catch (e) { r = null; }
+  const nCol = (m.colL && m.colL.length) || 1;
+  (m.andares || []).forEach((a, i) => {
+    if (a.tipo === 'portas' && r) { const ds = (r.portas || []).filter(d => d.ai === i); if (ds.length === 1) a.lado = ds[0].lado === 'esq' ? 'dir' : 'esq'; }
+    if (nCol > 1) a.col = nCol - 1 - Math.min(nCol - 1, Math.max(0, a.col || 0));
+    if (Array.isArray(a.larg)) a.larg = a.larg.slice().reverse();   // gavetas lado a lado com larguras escolhidas
+  });
+  if (m.colL) m.colL = m.colL.slice().reverse();
+}
+function espelhar(p0) {
+  const p = JSON.parse(JSON.stringify(p0));
+  if (p.modulos && p.modulos.length) {
+    const mi = p.mi || 0; p.modulos[mi] = Object.assign(p.modulos[mi], { L: p.L, A: p.A, P: p.P, opt: p.opt, andares: p.andares, colL: p.colL });
+    if (!p.colL) delete p.modulos[mi].colL;
+    p.modulos.forEach(m => espelharMod(m, p));
+    const aberto = p.modulos[mi];
+    if (emTorres(p)) { const T = nTorres(p); p.modulos.forEach(m => m.torre = T - 1 - m.torre); }
+    else if (!p.pilha && !(p.parede && p.parede.L) && p.modulos.length > 1) p.modulos.reverse();   // módulos lado a lado: a ordem também inverte
+    abrirMod(p, p.modulos.indexOf(aberto));
+  } else espelharMod(p, p);
+  return p;
+}
+
+// ---------- juntar os móveis do mesmo cliente num plano de corte só (Klaus 19/12) ----------
+// A sobra da chapa de um móvel é usada nas peças do outro. Cada móvel ganha uma letra (A, B, C...) e as peças viram A01, B01...
+const contaChapas = chs => { const t = {}; chs.forEach(e => { const k = e.esp + ' mm' + (e.cor ? ' ' + e.cor : ''); t[k] = (t[k] || 0) + e.chapas.reduce((s, c) => s + (c.meia ? 0.5 : 1), 0); }); return t; };
+function calcCliente(lista) {
+  const projs = lista.map((p, k) => { const R = ehMulti(p) ? calcProjeto(JSON.parse(JSON.stringify(p))) : calcular(JSON.parse(JSON.stringify(p))); return { p, R, letra: String.fromCharCode(65 + k) }; });
+  const CH = chapaDe(lista[0]), pecas = [], F = [], fita = {};
+  projs.forEach(({ R, letra, p }) => {
+    const C = coresDe(p.opt);
+    R.pecas.forEach(x => pecas.push(Object.assign({}, x, { id: letra + x.id.replace(/^P/, ''), idOrig: x.id, movel: letra, _r: undefined, corTxt: x.corTxt || C.caixa.txt, corTipo: x.corTipo || C.caixa.tipo, veioCor: x.veioCor != null ? x.veioCor : veioCor(p.opt, C.caixa.tipo) && !/^gab/.test(x.cod || '') })));
+    R.ferragens.forEach(f => { const ig = F.find(g => g.item === f.item && g.esp === f.esp); if (ig) ig.qtd += f.qtd; else F.push(Object.assign({}, f)); });
+    const FC = R.fitaC || { [C.caixa.txt]: R.fita };
+    Object.keys(FC).forEach(cn => Object.keys(FC[cn]).forEach(l => Object.keys(FC[cn][l]).forEach(e => { const k = cn + '|' + l + '|' + e; fita[k] = (fita[k] || 0) + FC[cn][l][e]; })));
+  });
+  // agrupa por cor (a mesma cor em móveis diferentes divide a chapa)
+  const cores = []; pecas.forEach(x => { let c = cores.find(c => c.txt === x.corTxt); if (!c) cores.push(c = { txt: x.corTxt, tipo: x.corTipo, veio: false, ls: [] }); c.ls.push(x); if (x.veioCor) c.veio = true; });
+  const chapas = []; let algum = false;
+  cores.forEach(c => { algum = algum || c.veio; planoCorte(c.ls, c.veio, CH, c.tipo === 'Branco').forEach(e => { e.cor = c.txt; e.corTipo = c.tipo; e.veio = c.veio; chapas.push(e); }); });
+  chapas.veio = algum; chapas.ch = CH; chapas.duas = true;
+  // comparação: cada móvel sozinho × todos juntos
+  const sep = {}; projs.forEach(({ R, p }) => { const cs = R.chapas.duas ? R.chapas : R.chapas.map(e => Object.assign({}, e, { cor: coresDe(p.opt).caixa.txt })); const t = contaChapas(cs); Object.keys(t).forEach(k => sep[k] = (sep[k] || 0) + t[k]); });
+  const jun = contaChapas(chapas), soma = o => Object.values(o).reduce((s, v) => s + v, 0);
+  const difCh = lista.some(p => { const c = chapaDe(p); return c.L !== CH.L || c.C !== CH.C; });
+  // separar na chegada (Klaus 19/12): peças com a mesma medida de corte, espessura e cor servem em qualquer móvel; a lista diz quantas vão para cada um
+  const separa = []; pecas.forEach(x => { const a = Math.max(x.cL, x.cC), b = Math.min(x.cL, x.cC); let g = separa.find(s => s.esp === x.esp && s.cor === x.corTxt && s.a === a && s.b === b); if (!g) separa.push(g = { esp: x.esp, cor: x.corTxt, a, b, qtd: 0, por: {}, ids: [], nomes: [] }); g.qtd += x.qtd; g.por[x.movel] = (g.por[x.movel] || 0) + x.qtd; g.ids.push(x.id); if (!g.nomes.includes(x.nome)) g.nomes.push(x.nome); });
+  separa.sort((p, q) => q.esp - p.esp || String(p.cor).localeCompare(String(q.cor)) || q.a - p.a || q.b - p.b);
+  // a mesma cor com nome ou marca diferente não junta: avisa, porque pode ser só digitação diferente
+  const quase = []; cores.forEach((c, i) => cores.slice(i + 1).forEach(d => { if (c.tipo === 'Branco' && d.tipo === 'Branco' && c.txt !== d.txt) quase.push([c.txt, d.txt]); }));
+  return { separa, quase, projs, pecas, ferragens: F, fita, chapas, sep, jun, nSep: soma(sep), nJun: soma(jun), economia: soma(sep) - soma(jun), chapaDiferente: difCh, cores: cores.map(c => ({ txt: c.txt, tipo: c.tipo })) };
+}
+const API = { espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);

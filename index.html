@@ -61,6 +61,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
 .scroll{overflow-x:auto}
 .lock{background:#fff3cd;border:1px solid #e0a800;border-radius:10px;padding:10px;margin-bottom:12px;display:none}
 body.travado .lock{display:block}body.travado #form input,body.travado #form select,body.travado #form .andar button,body.travado #form .opt button,body.travado #form .seg button,body.travado #addAndar,body.travado .addc{pointer-events:none;opacity:.55}
+.clij{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.clij .hint{flex:1 1 220px;margin:0}.jlista{display:flex;flex-direction:column;gap:4px;margin:8px 0}.jchk{margin:0!important;display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}.jchk input{width:20px;height:20px}.jl{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy,#1f2a44);color:#fff;font-weight:700;font-size:13px}
 dialog{border:0;border-radius:14px;max-width:560px;width:92vw;padding:18px}dialog.largo{max-width:1100px}
 .zw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}.zprev{position:sticky;top:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}.zprev svg{width:100%;height:auto;max-height:46vh}.zcol{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:10px 0}.zcol h4{margin:0 0 6px}.zlay button{font-size:13px;padding:6px 10px;min-height:34px}
 @media(max-width:800px){.zw{grid-template-columns:minmax(0,1fr)}.zprev{order:-1;position:sticky;top:-18px;z-index:2}.zprev svg{max-height:28vh}}dialog::backdrop{background:#0006}
@@ -146,6 +147,7 @@ body.janela .v3d{height:calc(100vh - 135px)!important}
         <div><b style="font-size:14px">Cliente</b><label>Nome</label><input data-c="cli.nome"><label>Telefone/WhatsApp</label><input data-c="cli.tel" inputmode="tel"><label>E-mail</label><input data-c="cli.email" inputmode="email"><label>Cidade</label><input data-c="cli.cidade"></div>
       </div>
     </details>
+    <div id="cliJunto" class="clij"></div>
   </div>
   <div class="card" id="cMedidas">
     <h2 id="cMedidasH"><span class="num">2</span>Medidas do móvel pronto</h2>
@@ -202,14 +204,14 @@ body.janela .v3d{height:calc(100vh - 135px)!important}
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="calc.js?v=18f"></script>
-<script src="modelos.js?v=18f"></script>
-<script src="textos.js?v=18f"></script>
-<script src="desenho.js?v=18f"></script>
-<script src="desenho3d.js?v=18f"></script>
+<script src="calc.js?v=18g"></script>
+<script src="modelos.js?v=18g"></script>
+<script src="textos.js?v=18g"></script>
+<script src="desenho.js?v=18g"></script>
+<script src="desenho3d.js?v=18g"></script>
 <script>window.APP_LINK = "https://klausdf.github.io/construa-seu-movel/";</script>
-<script src="pdf.js?v=18f"></script>
-<script src="app.js?v=18f"></script>
-<script src="tour.js?v=18f"></script>
+<script src="pdf.js?v=18g"></script>
+<script src="app.js?v=18g"></script>
+<script src="tour.js?v=18g"></script>
 </body>
 </html>
