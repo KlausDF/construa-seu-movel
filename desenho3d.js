@@ -21,7 +21,12 @@
     if (r.rp) { B(sob, 0, 0, t, r.H - t + hR, Dcx); B(sob + r.W - t, 0, 0, t, r.H - t + hR, Dcx); B(X(0), 0, Dcx - ((o.rodape && o.rodape.recuo) || 30) - t, r.Wi, hR, t, CC.rod ? corF : cor); }
     else { B(sob, by, 0, t, r.H - t, Dcx); B(sob + r.W - t, by, 0, t, r.H - t, Dcx); }
     // tampo, base, fundo
-    if (o.travessas) { B(sob, by + r.H - t, 0, r.W, t, 100); B(sob, by + r.H - t, Dcx - 100, r.W, t, 100); }
+    const bz = r.bau;
+    if (bz) {   // baú: a tampa gira na dobradiça de trás (pivô no canto de cima, atrás) e a frente fixa fecha o andar de cima
+      const zt = emb ? 0 : -tf; out.push({ x: ox + sob, y: oy + by + r.H - t, z: zt, w: r.W, h: t, d: bz.Dt, c: cor, frente: true, tampa: { ang: abertas ? 1.45 : 0 } });
+      B(X(0), by + bz.a.y0, Dcx - t, r.Wi, bz.hF, t);
+    }
+    else if (o.travessas) { B(sob, by + r.H - t, 0, r.W, t, 100); B(sob, by + r.H - t, Dcx - 100, r.W, t, 100); }
     else B(sob, by + r.H - t, 0, r.W, t, Dcx);
     B(X(0), by, 0, r.Wi, t, Dcx);
     // fundo, com o recorte da grelha e o furo do plugue atrás do forno (mesmas medidas do desenho 2D)
@@ -102,6 +107,7 @@
       if (q.gav) q.o.position.z -= q.gav * (1 - estA);
       if (q.interno) q.o.visible = estA > 0.03;
       if (q.ang) q.o.rotation.y = q.ang * estA;
+      if (q.angX) q.o.rotation.x = q.angX * estA;
     });
   }
   function passoAnim(t) {
@@ -128,6 +134,10 @@
         m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), linha)); m.position.set(b.x, b.y, b.z); grupo.add(m); reg(m, b); return;
       }
       const m = caixa(b);
+      if (b.tampa) {   // tampa do baú: pivô na borda de trás, em cima; abre girando para trás
+        const piv = new THREE.Group(); piv.position.set(b.x, b.y + b.h, b.z);
+        m.position.set(b.w / 2, -b.h / 2, b.d / 2); piv.add(m); grupo.add(piv); reg(piv, b, { angX: -(b.tampa.ang || 1.45) }); return;
+      }
       if (b.porta) {   // pivô na dobradiça
         const piv = new THREE.Group(), dir = b.porta.lado === 'dir';   // lado = lado da dobradiça (o mesmo do furo de caneco no manual)
         piv.position.set(dir ? b.x + b.w : b.x, b.y, b.z + b.d);

@@ -65,8 +65,11 @@ function vistas(r) {
   if (o.rodizio.usa) [sob + 60, sob + r.W - 60].forEach(cx => { R(cx - 36, hR - 8, 72, 8, C.rod); it.push({ k: 'c', x: cx, y: o.rodizio.roda / 2, r: o.rodizio.roda / 2, f: C.rod }); });
   if (r.rp) { R(fx + sob, 0, t, r.H - t + hR); R(fx + sob + r.W - t, 0, t, r.H - t + hR); R(fx + sob + t, 0, r.Wi, hR, C.mdf2); D(fx + sob + r.W, 0, fx + sob + r.W, hR, n(hR), 30); }
   else { R(fx + sob, by, t, r.H - t); R(fx + sob + r.W - t, by, t, r.H - t); }
-  R(fx + sob, by + r.H - t, r.W, t);
+  const bz = r.bau;   // baú: a tampa no lugar do tampo e a frente fixa no andar de cima
+  R(fx + sob, by + r.H - t, r.W, t, bz ? C.frente : undefined);
   R(fx + sob + t, by, r.Wi, t);
+  if (bz) { R(fx + sob + t, by + bz.a.y0, r.Wi, bz.hF, C.frente); T(fx + sob + r.W / 2, by + bz.a.y0 + bz.hF / 2, 'baú: a tampa abre para cima', 8, 'middle', { col: C.cinza });
+    if (!bz.pega) it.push({ k: 'c', x: fx + sob + r.W / 2, y: by + r.H - t / 2, r: 10, f: C.perfil }); }
   (r.divCol || []).forEach(cx => R(fx + sob + t + cx - t / 2, by + t, t, r.Hi));
   r.andares.forEach(a => {
     if (a.pratY !== undefined) R(fx + sob + t + a.x0, by + a.pratY, a.w, t);
@@ -80,7 +83,7 @@ function vistas(r) {
       R(x0, by + a.y0, fl, fa, C.forno); R(x0 + 30, by + a.y0 + 40, fl * 0.62, fa - 90, C.vidro);
       T(x0 + fl / 2, by + a.y0 + fa + 18, `forno ${n(fl / 10)} × ${n(fa / 10)}`, 8);
     }
-    if (a.tipo === 'vao' && !a.pint && !a.cab) T(fx + sob + t + a.x0 + a.w / 2, by + a.y0 + a.hh / 2, a.w < 300 ? 'vão' : 'vão aberto', 8, 'middle', { col: C.cinza });
+    if (a.tipo === 'vao' && !a.pint && !a.cab && !(bz && bz.a === a)) T(fx + sob + t + a.x0 + a.w / 2, by + a.y0 + a.hh / 2, a.w < 300 ? 'vão' : 'vão aberto', 8, 'middle', { col: C.cinza });
     const ver = a.tipo === 'vao' || (DES.abertas && a.tipo === 'portas');
     const pi = (r.pints || []).find(x => x.andar === a); if (pi && ver) { pi.ys.forEach(y => R(fx + sob + t + a.x0 + (a.w - pi.larg) / 2, by + y, pi.larg, t, C.mdf2)); if (DES.abertas) { const ys = [pi.yb || a.y0].concat(pi.ys.map(y => y + t)); ys.forEach((y0, k) => { const y1 = k < pi.ys.length ? pi.ys[k] : a.y1; T(fx + sob + t + a.x0 + a.w / 2, by + (y0 + y1) / 2 - 3, n(y1 - y0), 8, 'middle', { col: C.cota }); }); } }
     if (DES.abertas && a.tipo === 'portas' && !pi && !a.gi) { const cb0 = (r.cabs || []).find(x => x.andar === a); T(fx + sob + t + a.x0 + a.w / 2, by + a.y0 + a.hh / 2 - (cb0 ? 60 : 0), (cb0 ? 'cabideiro, vão de ' : 'vão de ') + n(a.hh), 8, 'middle', { col: C.cota }); }
@@ -106,19 +109,30 @@ function vistas(r) {
     if (!d.perf && r.p.opt.puxador.tipo === 'botao') it.push({ k: 'c', x: d.lado === 'esq' ? x + d.w - 40 : x + 40, y: y + d.h / 2, r: 12, f: C.perfil });
   });
   if (o.tamp.usa) R(fx, by + r.H, p.L, r.tE, C.mdf2);
+  // parede encostada do lado (opção "Olhando o móvel de frente, tem parede encostada do lado?"): faixa cinza; as cotas desse lado vão para fora dela
+  const ep = (r.portas || []).length && o.frentes !== 'embutidas' ? o.encParede : '', pE = ep === 'esq' || ep === 'ambos' ? 70 : 0, pD = ep === 'dir' || ep === 'ambos' ? 70 : 0;
+  [[pE, fx - 62], [pD, fx + p.L + 2]].forEach(([on, x]) => { if (on) { it.push({ k: 'r', x, y: -10, w: 60, h: p.A + 20, f: '#cfcfcf', s: '#9a9a9a' }); T(x + 30, -28, 'parede', 9, 'middle', { col: C.cinza, b: true }); } });
   D(fx, p.A, fx + p.L, p.A, n(p.L), 40);
   const nC = r.nCol || 1, ult = r.colunas ? r.colunas[nC - 1].andares : r.andares;
-  D(fx, 0, fx, p.A, n(p.A), nC > 1 ? -95 : -40);
-  ult.forEach(a => { D(fx + p.L, by + a.y0, fx + p.L, by + a.y1, n(a.hh), 34); });
-  if (nC > 1) { r.colunas[0].andares.forEach(a => D(fx, by + a.y0, fx, by + a.y1, n(a.hh), -22)); r.colunas.forEach(k => D(fx + sob + t + k.x0, p.A, fx + sob + t + k.x0 + k.w, p.A, n(k.w), 14)); }
+  D(fx, 0, fx, p.A, n(p.A), (nC > 1 ? -95 : -40) - pE);
+  ult.forEach(a => { D(fx + p.L, by + a.y0, fx + p.L, by + a.y1, n(a.hh), 34 + pD); });
+  if (nC > 1) { r.colunas[0].andares.forEach(a => D(fx, by + a.y0, fx, by + a.y1, n(a.hh), -22 - pE)); r.colunas.forEach(k => D(fx + sob + t + k.x0, p.A, fx + sob + t + k.x0 + k.w, p.A, n(k.w), 14)); }
   T(fx + p.L / 2, -50, 'Vista de frente', 10, 'middle', { b: true });
 
   // ---------- LADO (corte) ----------
-  const sx = p.L + gap, D0 = sx + sob; // frente à esquerda
+  const sx = p.L + gap, D0 = sx + sob + (bz ? bz.pega : 0); // frente à esquerda (baú: a caixa começa atrás da pega da tampa)
   if (o.rodizio.usa) [D0 + 50, D0 + r.Dcx - 50].forEach(cx => { R(cx - 25, hR - 8, 50, 8, C.rod); it.push({ k: 'c', x: cx, y: o.rodizio.roda / 2, r: o.rodizio.roda / 2, f: C.rod }); });
   if (r.rp) { const rec = r.recorte; it.push({ k: 'r', x: D0, y: 0, w: r.Dcx - (rec ? rec.e : 0), h: hR, f: '#faf8f3' }); if (rec) R(D0 + r.Dcx - rec.e, rec.h, rec.e, hR - rec.h, '#faf8f3'); R(D0 + r.p.opt.rodape.recuo, 0, t, hR, C.mdf2); R(D0 + r.Dcx - (rec ? rec.e : 0) - t, 0, t, hR, C.mdf2); }
   R(D0, by, r.Dcx, r.H, '#faf8f3');
-  R(D0, by, r.Dcx, t); R(D0, by + r.H - t, r.Dcx, t);
+  R(D0, by, r.Dcx, t);
+  if (bz) {
+    if (!DES.abertas) R(sx + sob, by + r.H - t, r.Dcx + bz.pega + (r.emb ? 0 : r.tf), t, C.frente);
+    R(D0, by + bz.a.y0, t, bz.hF, C.frente);
+    const xb = D0 + r.Dcx + (r.emb ? 0 : r.tf);   // dobradiça atrás, em cima
+    it.push({ k: 'c', x: xb - 8, y: by + r.H - t - 12, r: 8, f: C.perfil });
+    if (DES.abertas) { R(xb - t, by + r.H, t, bz.Dt, '#ffffff', { s: C.cota }); T(xb - t - 14, by + r.H + bz.Dt / 2, 'tampa aberta', 8, 'end', { col: C.cota }); }
+    else T(D0 + r.Dcx / 2, by + r.H - t - 45, 'tampa abre', 8, 'middle', { col: C.cota });
+  } else R(D0, by + r.H - t, r.Dcx, t);
   if (r.emb) R(D0 + r.Dcx - r.tf, by + t, r.tf, r.Hi);
   else R(D0 + r.Dcx, by, r.tf, r.H);
   (r.colunas ? r.colunas[0].andares : r.andares).forEach(a => {
@@ -159,7 +173,7 @@ function vistas(r) {
   if (r.paredeFix) { r.paredeFix.ys.forEach(y => r.paredeFix.xs.forEach(x => it.push({ k: 'c', x: tx + sob + r.W - t - x, y: by + y, r: 14, f: C.red }))); T(tx + p.L / 2, by + r.H / 2 - 4, 'parafusos na parede', 8, 'middle', { col: C.red }); }
   if (o.tamp.usa) R(tx, by + r.H, p.L, r.tE, C.mdf2);
   T(tx + p.L / 2, -50, 'Vista de trás', 10, 'middle', { b: true });
-  return { w: tx + p.L + 40, h: p.A + 90, x0: nC > 1 ? -150 : -90, y0: -80, items: it };
+  return { w: tx + p.L + 40, h: p.A + 90 + (bz && DES.abertas ? bz.Dt : 0), x0: (nC > 1 ? -150 : -90) - pE - (pE ? 25 : 0), y0: -80, items: it };
 }
 
 // ---------- figuras dos passos ----------

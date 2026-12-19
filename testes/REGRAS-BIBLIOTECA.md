@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 8 · 18/12/2026 19h50 (Brasília) · app 2026-12-18f**
+**Código REG-BIB · versão 9 · 18/12/2026 22h30 (Brasília) · app 2026-12-18i**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -26,6 +26,15 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - Entre frentes empilhadas (gaveta sobre gaveta, gaveta sobre porta) fica uma fresta de 2 cm. Frente embutida ou módulo com outro encostado do lado de puxar: a frente não passa, fica a fresta.
   - Borda de puxar acima de 1,70 m (guarda-roupa, porta alta): aviso para usar perfil na lateral ou puxador comum.
   - O teste R10 confere: sem puxador nas ferragens, e toda frente dentro da altura do móvel.
+- **A12. Baú (Klaus, 18/12, app 18i).** Modelos "Baú da cama" e "Baú com gaveta" (Quarto), e a opção "Tampo da caixa > Tampa de baú" em qualquer móvel de 1 coluna.
+  - O tampo vira a tampa (`bauT`), do tamanho da caixa toda, com fita nos 4 lados. Ela passa 2 cm na frente (pega, editável 0, 2 ou 3 cm): a caixa fica mais rasa e a profundidade do móvel não muda. Sem pega, vai um puxador na tampa.
+  - O andar de cima é o espaço do baú: vão vazio, fechado na frente por uma frente fixa embutida (`bauF`), do piso do baú ao topo das laterais. Embaixo podem ir gavetas, portas ou vãos.
+  - Fundo de 15 mm embutido e parafusado, porque as dobradiças da tampa vão nele. Dobradiças de caneco 35 mm retas: 2 até 90 cm de largura, 3 até 160 cm e 4 acima.
+  - Abertura: 2 pistões a gás (a força sai do peso da tampa: N = kg × 9,81 × fundo/2 ÷ (2 × 80 mm), arredondado para 60, 80, 100, 120, 150, 200 ou 250 N) ou 2 compassos com freio.
+  - Sem tamponamento, sem travessas, sem parede e sem colunas: cada caso é um alerta com conserto. Tampa pesada demais para pistão de 250 N: o conserto divide em baús lado a lado.
+  - Avisos: 3 cm livres atrás para a tampa abrir; baú com mais de 70 cm de fundo por dentro sugere gaveta embaixo; segurança com criança.
+  - O `verificar` confere a tampa, a frente fixa, o fundo de 15 mm, as dobradiças e os pistões, e a profundidade com a pega.
+- **A13. Encostado na parede do lado (Klaus, 19/12, app 18j; texto e desenhos na 18k).** Opção "Olhando o móvel de frente, tem parede encostada do lado?" (cada botão com desenho visto de cima; a parede aparece em cinza no 2D) (`o.encParede`: '', esq, dir, ambos), em todo móvel com portas sobrepostas. A porta do lado da parede fica 5 mm para dentro da lateral (`RECUO_PAR`, cobre t − 5 mm) e a dobradiça desse lado vira curva (meia sobreposição, calço 0; fonte: ficha Salice, cobertura = 6 + K). Assim ela abre sem bater na parede. Espelhar troca esq/dir. O `verificar` confere o recuo e a dobradiça curva.
 - **A6. Documentos com código.** Todo documento leva código, versão, data e hora de Brasília e a versão do app.
 
 ## B. Medidas e limites (com fonte)
@@ -74,7 +83,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 
 ## C. O que o teste automático confere (TB-BIB)
 
-O teste roda para cada um dos 22 modelos, na chapa de 1850 e na de 1830, e em 150 variações aleatórias de cada modelo:
+O teste roda para cada um dos 24 modelos, na chapa de 1850 e na de 1830, e em 150 variações aleatórias de cada modelo:
 
 1. **C1.** O modelo pronto abre com 0 alertas.
 2. **C2.** O `MOVEL.verificar` passa com 0 falhas: encaixe em mm, gavetas, corrediças, portas sem sobrepor, dobradiças, fita, chapa, plano de corte e veio.
