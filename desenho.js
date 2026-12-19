@@ -201,7 +201,7 @@ function vistas(r) {
   const tx = sx + p.P + gap;
   if (o.rodizio.usa) [tx + sob + 60, tx + sob + r.W - 60].forEach(cx => { R(cx - 36, hR - 8, 72, 8, C.rod); it.push({ k: 'c', x: cx, y: o.rodizio.roda / 2, r: o.rodizio.roda / 2, f: C.rod }); });
   if (r.bs) R(tx + sob + r.bs.recR, 0, r.bs.Wb, r.bs.h, C.mdf2);   // vista de trás: o lado direito do móvel fica à esquerda
-  R(tx + sob, by, r.W, r.H);
+  R(tx + sob, by, r.W, r.H, r.emb ? C.linha : undefined);   // fundo embutido: as bordas da caixa em volta viram uma linha firme
   if (r.emb) R(tx + sob + t, by + t, r.Wi, r.Hi, C.mdf2);
   if (r.forno) {
     const f = r.forno, gL = o.grelha.L, gA = o.grelha.A;
@@ -356,8 +356,10 @@ function metrica(fig, s) {
   if (!s) return { fs: i => i.sz * 3.2, fc: 26, cH: Math.max(7, u * 2.4), cV: Math.max(8, u * 2.6), cVy: 9, m: Math.max(6, u * 2.27), lw: lw => (lw - 1.2) * 0.5 * u, u };
   const pt = 0.3528 / s; return { fs: i => (i.szp || i.sz) * 0.85 * pt, fc: 7 * pt, cH: 0.8 / s, cV: 1 / s, cVy: 1 / s, m: 0.9 / s, lw: lw => lw * 0.11 / s };
 }
-// afastamento da linha da parede: meia linha do móvel + meia linha vermelha + ~1 px (tela) ou 0,5 mm (PDF) de branco
-function paredeAfast(fig, s) { return s ? (0.125 + 3.5 * 0.11 + 0.5) / s : Math.max(4, (0.7 + 1.75 + 1.0) * metrica(fig).u); }
+// afastamento da linha da parede: meia linha do móvel + meia linha vermelha + ~0,5 px (tela) ou 0,3 mm (PDF) de branco
+function paredeAfast(fig, s) { return s ? (0.125 + 3.5 * 0.11 + 0.3) / s : Math.max(3, (0.7 + 1.75 + 0.5) * metrica(fig).u); }
+// chapa (MDF) fina desenhada como uma linha firme só, cheia, sem a "caixinha" de duas linhas (Klaus 19/12, regra para todo móvel)
+const corR = i => (i.f === C.mdf || i.f === C.mdf2 || !i.f) && Math.min(i.w, i.h) <= 26 && Math.max(i.w, i.h) > 26 ? C.linha : (i.f || C.mdf);
 function caixaTexto(i, M) {
   const fs = M.fs(i), w = String(i.s).length * fs * (i.b ? 0.62 : 0.57);
   const x0 = i.a === 'middle' ? i.x - w / 2 : i.a === 'end' ? i.x - w : i.x;
@@ -469,7 +471,7 @@ function svg(fig, cls, px) {
   const out = [`<svg class="${cls || ''}" viewBox="${fig.x0} 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img">`];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   fig.items.forEach(i => {
-    if (i.k === 'r') out.push(`<rect x="${i.x}" y="${Y(i.y + i.h)}" width="${Math.max(i.w, 0.1)}" height="${Math.max(i.h, 0.1)}" fill="${i.f}" stroke="${i.s || C.linha}" stroke-width="${i.lw || 1.4}" vector-effect="non-scaling-stroke"/>`);
+    if (i.k === 'r') out.push(`<rect x="${i.x}" y="${Y(i.y + i.h)}" width="${Math.max(i.w, 0.1)}" height="${Math.max(i.h, 0.1)}" fill="${corR(i)}" stroke="${i.s || C.linha}" stroke-width="${i.lw || 1.4}" vector-effect="non-scaling-stroke"/>`);
     else if (i.k === 'c') out.push(`<circle cx="${i.x}" cy="${Y(i.y)}" r="${i.r}" fill="${i.f}" stroke="${C.linha}" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
     else if (i.k === 'q') out.push(`<rect x="${i.x - i.a / 2}" y="${Y(i.y) - i.a / 2}" width="${i.a}" height="${i.a}" fill="${i.f}"/>`);
     else if (i.k === 'l') out.push(`<line x1="${i.x1}" y1="${Y(i.y1)}" x2="${i.x2}" y2="${Y(i.y2)}" stroke="${i.col || C.linha}" stroke-width="${i.lw || 1.2}" ${i.dash ? 'stroke-dasharray="6 4"' : ''} vector-effect="non-scaling-stroke"/>`);
@@ -492,7 +494,7 @@ function pdf(doc, fig, X, Yt, maxW, maxH) {
   const rgb = h => { if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; };
   doc.setLineDashPattern([], 0);
   fig.items.forEach(i => {
-    if (i.k === 'r') { doc.setFillColor(...rgb(i.f)); doc.setDrawColor(...rgb(i.s || C.linha)); doc.setLineWidth(0.25); doc.rect(px(i.x), py(i.y + i.h), Math.max(i.w * s, 0.05), Math.max(i.h * s, 0.05), 'FD'); }
+    if (i.k === 'r') { doc.setFillColor(...rgb(corR(i))); doc.setDrawColor(...rgb(i.s || C.linha)); doc.setLineWidth(0.25); doc.rect(px(i.x), py(i.y + i.h), Math.max(i.w * s, 0.05), Math.max(i.h * s, 0.05), 'FD'); }
     else if (i.k === 'c') { doc.setFillColor(...rgb(i.f)); doc.setDrawColor(...rgb(C.linha)); doc.setLineWidth(0.15); doc.circle(px(i.x), py(i.y), Math.max(i.r * s, 0.9), 'FD'); }
     else if (i.k === 'q') { doc.setFillColor(...rgb(i.f)); const a = Math.max(i.a * s, 1.6); doc.rect(px(i.x) - a / 2, py(i.y) - a / 2, a, a, 'F'); }
     else if (i.k === 'l') { doc.setDrawColor(...rgb(i.col || C.linha)); doc.setLineWidth(i.lw ? i.lw * 0.22 : 0.25); if (i.dash) doc.setLineDashPattern([1.5, 1], 0); doc.line(px(i.x1), py(i.y1), px(i.x2), py(i.y2)); doc.setLineDashPattern([], 0); }
