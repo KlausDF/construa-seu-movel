@@ -87,7 +87,7 @@ function vistas(r) {
     if (a.tipo === 'gavetas') {
       const g = r.gav.find(g => g.andar === a || g.andar.y0 === a.y0);
       g.divX.forEach(cx => R(fx + sob + t + g.x0 + cx - t / 2, by + a.y0, t, a.hh));
-      g.gavs.forEach(d => { R(fx + sob + t + d.fx, by + d.fy, d.fw, d.fh, fGav); PL(fx + sob + t + d.fx + d.fw / 2, by + d.fy + d.fh / 2 - 4, idP('frente', d.fw, d.fh)); if (d.perf) R(fx + sob + t + d.fx, by + d.fy + d.fh, d.fw, d.perf, C.perfil); });
+      g.gavs.filter(d => !d.sem).forEach(d => { R(fx + sob + t + d.fx, by + d.fy, d.fw, d.fh, fGav); PL(fx + sob + t + d.fx + d.fw / 2, by + d.fy + d.fh / 2 - 4, idP('frente', d.fw, d.fh)); if (d.perf) R(fx + sob + t + d.fx, by + d.fy + d.fh, d.fw, d.perf, C.perfil); });
     }
     if (a.tipo === 'forno') {
       const fl = a.fL, fa = a.fA, x0 = fx + sob + t + a.x0 + (a.w - fl) / 2;
@@ -108,7 +108,7 @@ function vistas(r) {
       R(X(x.x0 + t), by + x.y0, x.wg - 2 * t, t, C.mdf2); R(X(x.x0 + t), by + x.y0 + x.hg - t, x.wg - 2 * t, t, C.mdf2);
       if (x.prat) R(X(x.andar.x0 + 1), by + x.prat.y, x.prat.larg, t, C.mdf2);
     }
-    g.gavs.forEach(d => { R(fx + sob + t + d.fx, by + d.fy, d.fw, d.fh, C.frente); it.push({ k: 'c', x: fx + sob + t + d.fx + d.fw / 2, y: by + d.fy + d.fh - 30, r: 17, f: '#ffffff' }); T(fx + sob + t + d.fx + d.fw / 2, by + d.fy + d.fh / 2 - 12, 'gaveta ' + n(d.fh), 8, 'middle', { col: C.cota }); });
+    g.gavs.filter(d => !d.sem).forEach(d => { R(fx + sob + t + d.fx, by + d.fy, d.fw, d.fh, C.frente); it.push({ k: 'c', x: fx + sob + t + d.fx + d.fw / 2, y: by + d.fy + d.fh - 30, r: 17, f: '#ffffff' }); T(fx + sob + t + d.fx + d.fw / 2, by + d.fy + d.fh / 2 - 12, 'gaveta ' + n(d.fh), 8, 'middle', { col: C.cota }); });
   });
   (DES.abertas ? [] : r.portas || []).forEach(d => {
     const x = fx + sob + t + d.x, y = by + d.y;
@@ -123,10 +123,10 @@ function vistas(r) {
   if (o.tamp.usa) R(fx, by + r.H, p.L, r.tE, C.mdf2);
   // códigos das peças da caixa: lateral, tampo (ou tampa do baú), base, prateleiras à vista
   // lateral: o código vai num ponto que não está coberto por frente, porta ou perfil; se não houver, fica sem
-  const cob = DES.abertas ? [] : (r.portas || []).map(d => [d.x, d.y, d.w, d.h + (d.perf || 0)]).concat(...(r.gav || []).filter(g => !g.andar.interno).map(g => g.gavs.map(d => [d.fx, d.fy, d.fw, d.fh + (d.perf || 0)])));
+  const cob = DES.abertas ? [] : (r.portas || []).map(d => [d.x, d.y, d.w, d.h + (d.perf || 0)]).concat(...(r.gav || []).filter(g => !g.andar.interno).map(g => g.gavs.filter(d => !d.sem).map(d => [d.fx, d.fy, d.fw, d.fh + (d.perf || 0)])));
   const yLat = [0.62, 0.45, 0.8, 0.3, 0.15].map(k => r.H * k).find(y => !cob.some(c => c[0] < 45 && c[0] + c[2] > 0 && y > c[1] - 14 && y < c[1] + c[3] + 4));
   if (yLat !== undefined) PL(fx + sob + t + 8, by + yLat, idP('lat'), 'start');
-  const topoCoberto = !DES.abertas && (r.portas || []).concat(...(r.gav || []).filter(g => !g.andar.interno).map(g => g.gavs.map(d => ({ y: d.fy, h: d.fh + (d.perf || 0) })))).some(d => d.y + d.h + (d.perf || 0) >= r.H - t - 30);
+  const topoCoberto = !DES.abertas && (r.portas || []).concat(...(r.gav || []).filter(g => !g.andar.interno).map(g => g.gavs.filter(d => !d.sem).map(d => ({ y: d.fy, h: d.fh + (d.perf || 0) })))).some(d => d.y + d.h + (d.perf || 0) >= r.H - t - 30);
   if (bz || !topoCoberto) PL(fx + sob + r.W / 4, by + r.H - t - 22, bz ? idP('bauT') : idP('tampo'));
   if (!(r.andares || []).some(a => a.y0 <= t + 1 && (a.tipo === 'gavetas' && !a.interno || a.tipo === 'portas') && !DES.abertas)) PL(fx + sob + r.W / 2, by + t + 8, idP('base'));
   if (bz) PL(fx + sob + r.W / 2, by + bz.a.y0 + bz.hF / 2 - 44, idP('bauF'));
@@ -182,10 +182,10 @@ function vistas(r) {
       const g = r.gav.find(g => g.andar === a || g.andar.y0 === a.y0);
       g.gavs.filter(d => d.col === 0).forEach(d => {
         const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF;
-        R(fz, by + d.fy, d.eF, d.fh, C.frente); if (d.perf) R(fz, by + d.fy + d.fh, d.eF, d.perf, C.perfil);
+        if (!d.sem) { R(fz, by + d.fy, d.eF, d.fh, C.frente); if (d.perf) R(fz, by + d.fy + d.fh, d.eF, d.perf, C.perfil); }
         const bz = D0 + d.recuo;
         const dl = d.cl || d.cor; R(bz, by + d.y0 + 6, dl, 6, C.mdf2); R(bz, by + d.y0 + 12, t, d.bh); R(bz + dl - t, by + d.y0 + 12, t, d.bh);
-        it.push({ k: 'l', x1: bz, y1: by + d.y0 + d.g.cf.linha, x2: bz + d.cor, y2: by + d.y0 + d.g.cf.linha, col: C.cinza, dash: true });
+        if (d.corr !== '') it.push({ k: 'l', x1: bz, y1: by + d.y0 + d.g.cf.linha, x2: bz + d.cor, y2: by + d.y0 + d.g.cf.linha, col: C.cinza, dash: true });
       });
     }
     if (a.tipo === 'forno') { R(D0 + 10, by + a.y0, a.fP, a.fA, C.forno); }

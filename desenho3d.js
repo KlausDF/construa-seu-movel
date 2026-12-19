@@ -68,14 +68,15 @@
         if (interno && !abertas) return;
         const fz = interno ? zf - 120 : zf;
         const ini = out.length, mv = { gav: sai, interno: !!interno };   // tudo o que corre com a gaveta (para o movimento de abrir)
-        B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, interno ? t : eP, interno ? corIn : corG, { frente: true, cod: interno ? 'gfi' : 'frente' });
-        if (d.perf) B(X(d.fx), by + d.fy + d.fh, fz + sai, d.fw, d.perf, eP, 0x9aa3ad);
-        if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - dc + sai, yb = by + d.fy + 15;
+        if (!d.sem) B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, interno ? t : eP, interno ? corIn : corG, { frente: true, cod: interno ? 'gfi' : 'frente' });
+        if (d.perf && !d.sem) B(X(d.fx), by + d.fy + d.fh, fz + sai, d.fw, d.perf, eP, 0x9aa3ad);
+        if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - dc + sai, yb = by + (d.yb !== undefined ? d.yb : d.fy + 15);
           B(bx, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + d.bw - t, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + t, yb, bz, d.bw - 2 * t, bh, t, corIn, { cod: 'gfr' }); B(bx, yb - 6, bz, d.bw, 6, dc, corIn, { cod: 'gfun' });
           // corrediças: a parte fixa presa na lateral e a parte que corre junto com a gaveta
           const fo = (bx - X(d.x0)), yc = by + d.y0 + 40, z0c = fz - dc;
-          if (o.corredica && o.corredica.tipo === 'oculta') [bx + t / 2 - 6, bx + d.bw - t / 2 - 6].forEach(cx => { B(cx, yb - 6 - 14, z0c, 12, 14, dc, 0x6f7780); B(cx + 2, yb - 6 - 10, bz, 8, 10, dc, 0xb8c0c8); });
-          else [[X(d.x0), 1], [bx + d.bw, 1]].forEach(([cx]) => { const w = Math.max(fo, 6); B(cx, yc - 22.5, z0c, w * 0.5, 45, dc, 0x6f7780); B(cx + w * 0.5, yc - 17.5, bz, w * 0.5, 35, dc, 0xb8c0c8); });
+          const lados = d.corr === 'esq' ? [0] : d.corr === 'dir' ? [1] : d.corr === '' ? [] : [0, 1];   // porta-temperos em diagonal: só um lado por cesto
+          if (o.corredica && o.corredica.tipo === 'oculta') [bx + t / 2 - 6, bx + d.bw - t / 2 - 6].filter((v, k) => lados.includes(k)).forEach(cx => { B(cx, yb - 6 - 14, z0c, 12, 14, dc, 0x6f7780); B(cx + 2, yb - 6 - 10, bz, 8, 10, dc, 0xb8c0c8); });
+          else [[X(d.x0), 1], [bx + d.bw, 1]].filter((v, k) => lados.includes(k)).forEach(([cx]) => { const w = Math.max(fo, 6); B(cx, yc - 22.5, z0c, w * 0.5, 45, dc, 0x6f7780); B(cx + w * 0.5, yc - 17.5, bz, w * 0.5, 35, dc, 0xb8c0c8); });
         }
         for (let k = ini; k < out.length; k++) if (out[k].c !== 0x6f7780) Object.assign(out[k], mv); else if (interno) out[k].interno = true;
       });
