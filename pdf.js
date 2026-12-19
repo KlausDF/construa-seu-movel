@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18t', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18u', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -151,7 +151,7 @@ function cursor(doc) {
     doc.autoTable(Object.assign({ startY: c.y, head: [head.map(san)], body: body.map(r => r.map(san)), margin: { left: 14, right: 14, top: 14 }, rowPageBreak: 'avoid', styles: { font: 'helvetica', fontSize: 8.3, cellPadding: 1.5, valign: 'middle' }, headStyles: { fillColor: [232, 232, 232], textColor: 20 }, columnStyles: Object.fromEntries(widths.map((w, i) => [i, { cellWidth: w }])), theme: 'grid' }, opts || {}));
     c.y = doc.lastAutoTable.finalY + 4;
   };
-  c.fig = (fig, maxH) => { const W = fig.w - fig.x0, H = fig.h - fig.y0, s = Math.min(182 / W, (maxH || 70) / H); c.need(H * s + 8); c.y += 4; DESENHO.pdf(doc, fig, 14, c.y, 182, maxH || 70); c.y += H * s + 4; };
+  c.fig = (fig, maxH) => { DESENHO.arrumar(fig, Math.min(182 / (fig.w - fig.x0), (maxH || 70) / (fig.h - fig.y0))); const W = fig.w - fig.x0, H = fig.h - fig.y0, s = Math.min(182 / W, (maxH || 70) / H); c.need(H * s + 8); c.y += 4; DESENHO.pdf(doc, fig, 14, c.y, 182, maxH || 70); c.y += H * s + 4; };
   return c;
 }
 

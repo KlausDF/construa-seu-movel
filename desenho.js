@@ -60,10 +60,12 @@ function vistas(r) {
   const T = (x, y, s, sz, a, extra) => it.push(Object.assign({ k: 't', x, y, s, sz: sz || 9, a: a || 'middle' }, extra || {}));
   const D = (x1, y1, x2, y2, txt, off) => it.push({ k: 'd', x1, y1, x2, y2, txt, off });
   const gap = 260;
+  // parede atrás (corte lateral): linha vermelha grossa encostada no fundo do móvel, por fora (Klaus 19/12)
+  const PAREDE = (xb, ytop) => { it.push({ k: 'l', x1: xb + 14, y1: 0, x2: xb + 14, y2: ytop, col: C.casa, lw: 3.5 }); T(xb + 22, ytop - 20, 'parede', 8, 'start', { col: C.casa, b: true, casa: true }); };
   // códigos das peças (P01…) em azul, como as medidas (Klaus 19/12); ficam por cima de tudo (empurrados no fim da vista de frente)
   const near = (a, b) => Math.abs(a - b) < 1.1, lab = [];
   const idP = (cod, a, b) => { const c = (r.pecas || []).filter(x => x.cod === cod); if (!c.length) return ''; const m = a == null ? null : c.find(x => near(x.L, Math.max(a, b)) && near(x.C, Math.min(a, b))); return (m || c[0]).id; };
-  const PL = (x, y, s, a) => { if (s) lab.push({ k: 't', x, y, s, sz: 8, a: a || 'middle', col: C.cota, b: true }); };
+  const PL = (x, y, s, a) => { if (s) lab.push({ k: 't', x, y, s, sz: 8, a: a || 'middle', col: C.cota, b: true, pc: true }); };
   // peça com chapa de outra cor: pintada com a cor dela, para avisar (Klaus 19/12)
   const CC = typeof MOVEL !== 'undefined' && MOVEL.coresDe ? MOVEL.coresDe(o) : null, TINT = { Branco: '#ffffff', Preto: '#a3a3a6', Cinza: '#cfd1d6', 'Cor lisa': '#bccde0', Amadeirado: '#e6cba6' };
   const fillDe = k => CC && CC.duas && CC[k] && CC[k].txt !== CC.caixa.txt ? (TINT[CC[k].tipo] || C.frente) : C.frente;
@@ -131,11 +133,12 @@ function vistas(r) {
   if (r.rp) PL(fx + sob + r.W / 2, hR / 2 - 4, idP('rodape'));
   if (o.tamp.usa && !((r.nCol || 1) > 1)) PL(fx + p.L / 2, by + r.H + r.tE + 6, idP('tamp'));
   (r.andares || []).forEach(a => { if (a.pratY === undefined) return; const cima = (r.colunas[a.col] || {}).andares || [], prox = cima[cima.indexOf(a) + 1]; if (prox && (prox.tipo === 'vao' || DES.abertas)) PL(fx + sob + t + a.x0 + a.w / 2, by + a.pratY + t + 8, idP('prat', a.w, r.Din)); });
-  if (CC && CC.duas) T(fx - 60, -88, 'Cores: ' + MOVEL.corResumo(o), 8, 'start', { col: C.cota });
+  if (CC && CC.duas) T(fx - 60, -110, 'Cores: ' + MOVEL.corResumo(o), 8, 'start', { col: C.cota });
   lab.forEach(i => it.push(i));
   // parede encostada do lado (opção "Olhando o móvel de frente, tem parede encostada do lado?"): faixa cinza; as cotas desse lado vão para fora dela
   const ep = ((r.portas || []).length && o.frentes !== 'embutidas') || (r.bs && (r.bs.parE || r.bs.parD)) ? o.encParede : '', pE = ep === 'esq' || ep === 'ambos' ? 70 : 0, pD = ep === 'dir' || ep === 'ambos' ? 70 : 0;
-  [[pE, fx - 62], [pD, fx + p.L + 2]].forEach(([on, x]) => { if (on) { it.push({ k: 'r', x, y: -10, w: 60, h: p.A + 20, f: C.casaF, s: C.casa }); T(x + 30, -28, 'parede', 9, 'middle', { col: C.casa, b: true }); } });
+  // a parede é uma linha vermelha grossa, encostada no móvel pelo lado de fora (Klaus 19/12: sem caixinha)
+  [[pE, fx - 14, 'end'], [pD, fx + p.L + 14, 'start']].forEach(([on, x, an]) => { if (on) { it.push({ k: 'l', x1: x, y1: -10, x2: x, y2: p.A + 20, col: C.casa, lw: 3.5 }); T(x, p.A + 34, 'parede', 8, 'middle', { col: C.casa, b: true, casa: true }); } });
   D(fx, p.A, fx + p.L, p.A, n(p.L), 40);
   const nC = r.nCol || 1, ult = r.colunas ? r.colunas[nC - 1].andares : r.andares;
   D(fx, 0, fx, p.A, n(p.A), (nC > 1 ? -95 : -40) - pE);
@@ -150,11 +153,11 @@ function vistas(r) {
   if (r.bs) { const b = r.bs, xf = D0 + r.Dcx + (r.emb ? 0 : r.tf), rc = o.rodCasa || {};   // base solta no corte: quadro recuado; atrás, a parede e o rodapé da casa
     it.push({ k: 'r', x: D0 + b.recF, y: 0, w: b.Db, h: b.h, f: '#faf8f3' }); R(D0 + b.recF, 0, t, b.h, C.mdf2); R(D0 + b.recF + b.Db - t, 0, t, b.h, C.mdf2);
     // o que é da casa (parede, rodapé, teto) sai em vermelho, como ponto de atenção (Klaus 19/12); o texto fica do lado de fora da parede, sem cobrir o móvel
-    if (!o.costas) { if (b.temRc) { R(xf - rc.e, 0, rc.e, rc.h, C.rodF, { s: C.rodC }); T(xf + 36, rc.h / 2 + 18, 'rodapé da casa', 7, 'start', { col: C.rodC, b: true }); T(xf + 36, rc.h / 2 - 18, `${n(rc.h / 10)} × ${n(rc.e / 10)} cm`, 7, 'start', { col: C.rodC, b: true }); } if (!(bz && bz.recB)) { it.push({ k: 'r', x: xf + 3, y: 0, w: 30, h: by + r.H + 40, f: C.casaF, s: C.casa }); T(xf + 36, by + r.H + 20, 'parede', 8, 'start', { col: C.casa, b: true }); } } }
+    if (!o.costas) { if (b.temRc) { R(xf - rc.e, 0, rc.e, rc.h, C.rodF, { s: C.rodC }); T(xf + 26, rc.h / 2 + 40, 'rodapé', 7, 'start', { col: C.rodC, b: true, grp: 'rod' }); T(xf + 26, rc.h / 2 + 4, 'da casa', 7, 'start', { col: C.rodC, b: true, grp: 'rod' }); T(xf + 26, rc.h / 2 - 32, `${n(rc.h / 10)} × ${n(rc.e / 10)} cm`, 7, 'start', { col: C.rodC, b: true, grp: 'rod' }); } if (!(bz && bz.recB)) PAREDE(xf, by + r.H + 40); } }
   else if (!o.costas && !o.parede && o.rodCasa && o.rodCasa.h > 0 && o.rodCasa.e > 0) {   // rodapé do móvel, rodízio ou chão: a parede e o rodapé da casa atrás, em vermelho
     const rc = o.rodCasa, xf = D0 + r.Dcx + (r.emb ? 0 : r.tf), xw = r.rp && r.recorte ? xf : xf + (o.rodizio.usa && hR > rc.h ? 0 : rc.e);
-    R(xw - rc.e, 0, rc.e, rc.h, C.rodF, { s: C.rodC }); T(xw + 36, rc.h / 2 + 18, 'rodapé da casa', 7, 'start', { col: C.rodC, b: true }); T(xw + 36, rc.h / 2 - 18, `${n(rc.h / 10)} × ${n(rc.e / 10)} cm`, 7, 'start', { col: C.rodC, b: true });
-    if (!(bz && bz.recB)) { it.push({ k: 'r', x: xw + 3, y: 0, w: 30, h: by + r.H + 40, f: C.casaF, s: C.casa }); T(xw + 36, by + r.H + 20, 'parede', 8, 'start', { col: C.casa, b: true }); } }
+    R(xw - rc.e, 0, rc.e, rc.h, C.rodF, { s: C.rodC }); T(xw + 26, rc.h / 2 + 40, 'rodapé', 7, 'start', { col: C.rodC, b: true, grp: 'rod' }); T(xw + 26, rc.h / 2 + 4, 'da casa', 7, 'start', { col: C.rodC, b: true, grp: 'rod' }); T(xw + 26, rc.h / 2 - 32, `${n(rc.h / 10)} × ${n(rc.e / 10)} cm`, 7, 'start', { col: C.rodC, b: true, grp: 'rod' });
+    if (!(bz && bz.recB)) PAREDE(xw, by + r.H + 40); }
   R(D0, by, r.Dcx, r.H, '#faf8f3');
   R(D0, by, r.Dcx, t);
   if (bz) {
@@ -162,7 +165,7 @@ function vistas(r) {
     R(D0, by + bz.a.y0, t, bz.hF, C.frente);
     const xf = D0 + r.Dcx + (r.emb ? 0 : r.tf), xb = xf - bz.recB;   // xf: face de trás do móvel; xb: borda de trás da tampa (5 mm para dentro se encosta na parede)
     it.push({ k: 'c', x: xb - 8, y: by + r.H - t - 12, r: 8, f: C.perfil });
-    if (bz.recB) { it.push({ k: 'r', x: xf + 3, y: 0, w: 30, h: by + r.H + 60, f: C.casaF, s: C.casa }); T(xf + 36, by + r.H + 30, 'parede', 8, 'start', { col: C.casa, b: true }); }
+    if (bz.recB) PAREDE(xf, by + r.H + 60);
     // pistão (ou compasso): da lateral, por dentro, até a tampa (aberta, ele estica)
     const ps = bz.pis, th = DES.abertas ? 1.45 : 0, ax = xf - r.tf - ps.sA, ay = by + ps.yA;
     const bx = xb - ps.sB * Math.cos(th) - t * Math.sin(th), byy = by + r.H + ps.sB * Math.sin(th) - t * Math.cos(th);
@@ -213,8 +216,8 @@ function vistas(r) {
   if (o.tamp.usa) R(tx, by + r.H, p.L, r.tE, C.mdf2);
   T(tx + p.L / 2, -50, 'Vista de trás', 10, 'middle', { b: true });
   let wFim = tx + p.L + 40;
-  if (r.bs) { const fb = figBase(r), bx = tx + p.L + gap + 40, dy = 110; fb.items.forEach(i => { if (i.k === 't' && i.y < -110) return; const j = Object.assign({}, i); if (j.x !== undefined) j.x += bx; if (j.x1 !== undefined) { j.x1 += bx; j.x2 += bx; } if (j.y !== undefined) j.y += dy; if (j.y1 !== undefined) { j.y1 += dy; j.y2 += dy; } it.push(j); }); T(bx + r.bs.Wb / 2, -50, 'Base solta vista de cima', 10, 'middle', { b: true }); wFim = bx + r.bs.Wb + 160; }
-  return { w: wFim, h: p.A + 90 + (bz && DES.abertas ? bz.Dt : 0) + (CC && CC.duas ? 20 : 0), x0: (nC > 1 ? -150 : -90) - pE - (pE ? 25 : 0), y0: CC && CC.duas ? -100 : -80, items: it };
+  if (r.bs) { const fb = figBase(r), bx = tx + p.L + gap + 40, dy = 110; fb.items.forEach(i => { if (i.k === 't' && i.y < -110) return; const j = Object.assign({}, i); if (j.x !== undefined) j.x += bx; if (j.x1 !== undefined) { j.x1 += bx; j.x2 += bx; } if (j.y !== undefined) j.y += dy; if (j.y1 !== undefined) { j.y1 += dy; j.y2 += dy; } it.push(j); }); T(bx + r.bs.Wb / 2, -50, 'Base solta vista de cima', 10, 'middle', { b: true }); wFim = bx + r.bs.Wb + 220; }
+  return { w: wFim, h: p.A + 90 + (bz && DES.abertas ? bz.Dt : 0) + (CC && CC.duas ? 45 : 0), x0: (nC > 1 ? -150 : -90) - pE - (pE ? 25 : 0), y0: CC && CC.duas ? -125 : -80, items: it };
 }
 
 // ---------- figuras dos passos ----------
@@ -284,7 +287,7 @@ function figBase(r) {
   const b = r.bs, t = r.t, it = [], id = c => (r.idDe ? r.idDe(c) : '') || '';
   const R = (x, y, w, h, f) => it.push({ k: 'r', x, y, w, h, f: f || C.mdf2 });
   const T = (x, y, s, sz, a, extra) => it.push(Object.assign({ k: 't', x, y, s, sz: sz || 8, a: a || 'middle' }, extra || {}));
-  const P = (x, y, s, a) => { if (s) T(x, y, s, 8, a || 'middle', { col: C.cota, b: true }); };
+  const P = (x, y, s, a) => { if (s) T(x, y, s, 8, a || 'middle', { col: C.cota, b: true, pc: true }); };
   it.push({ k: 'r', x: 0, y: 0, w: b.Wb, h: b.Db, f: '#faf8f3' });
   R(0, 0, b.Wb, t); R(0, b.Db - t, b.Wb, t); R(0, t, t, b.Ls); R(b.Wb - t, t, t, b.Ls);
   b.xTr.forEach(x => R(x - t / 2, t, t, b.Ls, C.mdf));
@@ -294,11 +297,11 @@ function figBase(r) {
   b.xTr.forEach(x => P(x + t / 2 + 6, b.Db - t - 26, id('bsTr'), 'start'));
   const marcas = [0].concat(b.xTr, [b.Wb]);   // todos os espaços, do primeiro ao último (centro das travessas)
   if (b.xTr.length) marcas.slice(1).forEach((x, i) => it.push({ k: 'd', x1: marcas[i], y1: 0, x2: x, y2: 0, txt: n(x - marcas[i]), off: -72 }));
-  it.push({ k: 'd', x1: 0, y1: b.Db, x2: b.Wb, y2: b.Db, txt: n(b.Wb), off: 42 });
-  it.push({ k: 'd', x1: b.Wb, y1: 0, x2: b.Wb, y2: b.Db, txt: n(b.Db), off: 70 });
-  T(b.Wb / 2, -96, 'FRENTE', 8, 'middle', { b: true });
+  it.push({ k: 'd', x1: 0, y1: b.Db, x2: b.Wb, y2: b.Db, txt: n(b.Wb), off: 80 });
+  it.push({ k: 'd', x1: b.Wb, y1: 0, x2: b.Wb, y2: b.Db, txt: n(b.Db), off: 120 });
+  T(-14, -14, 'FRENTE', 8, 'end', { b: true });
   T(b.Wb / 2, -128, `Base solta vista de cima (altura ${n(b.h)} mm): 4 peças em volta${b.nTr ? ' + ' + b.nTr + ' travessas (medidas até o centro delas)' : ''}. Ponto vermelho = 2 parafusos`, 9, 'middle', { b: true });
-  return { w: b.Wb + 110, h: b.Db + 70, x0: -60, y0: -142, items: it };
+  return { w: b.Wb + 200, h: b.Db + 120, x0: -100, y0: -142, items: it };
 }
 function figRod(r) {
   const it = [], W = r.W, Dd = r.Dcx;
@@ -312,8 +315,8 @@ function figGaveta(r) {
   const g0 = r.gavs[0], oc = g0.g.cf.tipo === 'oculta', g = Object.assign({}, g0, { cor: g0.cl || g0.cor }), it = [], t = r.t, nn = MOVEL.nPar(g.bh, r.fix.esp);
   it.push({ k: 'r', x: 0, y: 0, w: g.cor, h: g.bh, f: C.mdf });
   MOVEL.pos(g.bh, nn).forEach(y => { it.push({ k: 'c', x: t / 2, y, r: 9, f: C.red }); it.push({ k: 'c', x: g.cor - t / 2, y, r: 9, f: C.red }); });
-  if (oc) { it.push({ k: 'l', x1: 0, y1: g0.g.cf.rebaixo + t, x2: g.cor, y2: g0.g.cf.rebaixo + t, col: C.orange, dash: true }); it.push({ k: 't', x: g.cor / 2, y: g0.g.cf.rebaixo + t + 10, s: `fundo ${n(g0.g.cf.rebaixo)} mm acima da borda (a corrediça passa por baixo)`, sz: 8, col: C.orange }); }
-  else { it.push({ k: 'l', x1: 0, y1: 28, x2: g.cor, y2: 28, col: C.orange, dash: true }); it.push({ k: 't', x: g.cor / 2, y: 36, s: 'linha da corrediça a 28 mm', sz: 8, col: C.orange }); }
+  if (oc) { it.push({ k: 'l', x1: 0, y1: g0.g.cf.rebaixo + t, x2: g.cor, y2: g0.g.cf.rebaixo + t, col: C.orange, dash: true }); it.push({ k: 't', x: g.cor / 2, y: g0.g.cf.rebaixo + t + 10, s: `fundo ${n(g0.g.cf.rebaixo)} mm acima da borda`, sz: 8, a: 'middle', col: C.orange }); it.push({ k: 't', x: g.cor / 2, y: -20, s: '(a corrediça passa por baixo do fundo)', sz: 8, a: 'middle', col: C.orange }); }
+  else { it.push({ k: 'l', x1: 0, y1: 28, x2: g.cor, y2: 28, col: C.orange, dash: true }); it.push({ k: 't', x: g.cor / 2, y: 36, s: 'linha da corrediça a 28 mm', sz: 8, a: 'middle', col: C.orange }); }
   it.push({ k: 't', x: g.cor / 2, y: -45, s: 'Lateral da gaveta ' + g.cor + ' × ' + n(g.bh), sz: 9, b: true });
   const ex = g.cor + 90, w9 = g.bw - 2 * t;
   it.push({ k: 'r', x: ex, y: 0, w: w9, h: g.bh, f: C.mdf });
@@ -343,7 +346,119 @@ function figPorta(r, k) {
 const DES = { abertas: false };
 const FIGS = { baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, divisoria: figDiv, porta: figPorta };
 
+// ---------- textos sem encavalar (Klaus 19/12) ----------
+// Nenhum texto pode ficar em cima de linha, de medida ou de outro texto, em nenhum móvel.
+// Na tela, as linhas têm espessura fixa: num celular (~340 px para o desenho inteiro) uma linha ocupa vários mm do desenho,
+// então a folga (m) é calculada para essa largura. No PDF, o texto tem tamanho fixo em pontos: tudo é medido na escala da página (s).
+function metrica(fig, s) {
+  const W = fig._W || fig.w - fig.x0;   // a largura de antes de arrumar (o quadro pode crescer depois)
+  if (!s) return { fs: i => i.sz * 3.2, fc: 26, cH: Math.max(7, W / 340 * 2.4), cV: Math.max(8, W / 340 * 2.6), cVy: 9, m: Math.max(6, W / 150), lw: lw => (lw - 1.2) * 0.5 * W / 340 };
+  const pt = 0.3528 / s; return { fs: i => (i.szp || i.sz) * 0.85 * pt, fc: 7 * pt, cH: 0.8 / s, cV: 1 / s, cVy: 1 / s, m: 0.9 / s, lw: lw => lw * 0.11 / s };
+}
+function caixaTexto(i, M) {
+  const fs = M.fs(i), w = String(i.s).length * fs * (i.b ? 0.62 : 0.57);
+  const x0 = i.a === 'middle' ? i.x - w / 2 : i.a === 'end' ? i.x - w : i.x;
+  return { x0, x1: x0 + w, y0: i.y - fs * 0.22, y1: i.y + fs * 0.74 };
+}
+function partesCota(i, M) {   // linha da cota + caixa do texto (mesma conta do svg e do pdf)
+  const hor = Math.abs(i.y1 - i.y2) < 0.01, o = i.off, s = String(i.txt), F = M.fc * (i.fsc || 1), w = s.length * F * 0.57;
+  if (hor) { const y = i.y1 + o, xm = (i.x1 + i.x2) / 2, yb = y + M.cH; return { seg: [Math.min(i.x1, i.x2), y, Math.max(i.x1, i.x2), y], cx: { x0: xm - w / 2, x1: xm + w / 2, y0: yb - F * 0.22, y1: yb + F * 0.74 } }; }
+  const x = i.x1 + o, ym = (i.y1 + i.y2) / 2 - M.cVy, xa = x + (o < 0 ? -M.cV : M.cV);
+  return { seg: [x, Math.min(i.y1, i.y2), x, Math.max(i.y1, i.y2)], cx: { x0: o < 0 ? xa - w : xa, x1: o < 0 ? xa : xa + w, y0: ym - F * 0.22, y1: ym + F * 0.74 } };
+}
+// duas linhas de medida na mesma reta (corrente de medidas, ex.: 870 + 100) não contam como encavaladas
+const colin = (a, b) => (Math.abs(a[0] - a[2]) < 0.01 && Math.abs(b[0] - b[2]) < 0.01 && Math.abs(a[0] - b[0]) < 0.5) || (Math.abs(a[1] - a[3]) < 0.01 && Math.abs(b[1] - b[3]) < 0.01 && Math.abs(a[1] - b[1]) < 0.5);
+// o caminho do texto (do lugar original ao novo) não pode atravessar linha: o texto fica do mesmo lado, junto da peça dele
+const corta = (p, q) => { const d = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const A = [p[0], p[1]], B = [p[2], p[3]], C2 = [q[0], q[1]], D2 = [q[2], q[3]];
+  return d(A, B, C2) * d(A, B, D2) < 0 && d(C2, D2, A) * d(C2, D2, B) < 0; };
+const cruzaCx = (a, b, m) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
+function cruzaSeg(c, s, m) {   // o segmento (x1,y1,x2,y2) passa pela caixa c alargada de m
+  const [x1, y1, x2, y2] = s, X0 = c.x0 - m, X1 = c.x1 + m, Y0 = c.y0 - m, Y1 = c.y1 + m, dx = x2 - x1, dy = y2 - y1; let t0 = 0, t1 = 1;
+  for (const [p, q] of [[-dx, x1 - X0], [dx, X1 - x1], [-dy, y1 - Y0], [dy, Y1 - y1]]) {
+    if (Math.abs(p) < 1e-9) { if (q < 0) return false; continue; }
+    const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+  }
+  return true;
+}
+function obstaculos(fig, M) {   // tudo o que não é texto: linhas (bordas dos retângulos, linhas, cotas) e caixas (círculos, texto das cotas)
+  const seg = [], cx = [], S = (s, de) => { s.de = de; seg.push(s); };
+  fig.items.forEach(i => {
+    if (i.k === 'r') { const a = i.x, b = i.y, c = i.x + i.w, d = i.y + i.h; [[a, b, c, b], [a, d, c, d], [a, b, a, d], [c, b, c, d]].forEach(s => S(s, i)); }
+    else if (i.k === 'l') { const q = [i.x1, i.y1, i.x2, i.y2]; if (i.lw) q.extra = M.lw(i.lw); S(q, i); }
+    else if (i.k === 'c') cx.push({ x0: i.x - i.r, x1: i.x + i.r, y0: i.y - i.r, y1: i.y + i.r });
+    else if (i.k === 'q') cx.push({ x0: i.x - i.a / 2, x1: i.x + i.a / 2, y0: i.y - i.a / 2, y1: i.y + i.a / 2 });
+    else if (i.k === 'd') { const p = partesCota(i, M); S(p.seg, i); cx.push(p.cx); }
+  });
+  return { seg, cx };
+}
+const ehTitulo = i => i.b && i.sz >= 9 && !i.col && !i.pc;
+// Lista o que está encavalado (o teste TB-BIB R13 usa): texto × texto, texto × linha, texto × medida e medida × medida.
+function encavalados(fig, s) {
+  const M = metrica(fig, s), m = M.m * 0.5, ob = obstaculos(fig, M), txt = fig.items.filter(i => i.k === 't'), out = [], cbs = txt.map(i => caixaTexto(i, M));
+  const det = (i, o) => DES.dbg ? ' ' + JSON.stringify([i.x, i.y, o]) : '';
+  txt.forEach((i, a) => {
+    const sg = ob.seg.find(q => cruzaSeg(cbs[a], q, m + (q.extra || 0))); if (sg) out.push('texto "' + i.s + '" em cima de uma linha' + det(i, sg.slice(0, 4).concat([sg.de && sg.de.k])));
+    const c = ob.cx.find(q => cruzaCx(cbs[a], q, m)); if (c) out.push('texto "' + i.s + '" em cima de medida ou furo' + det(i, c));
+    for (let b = a + 1; b < txt.length; b++) if (!(i.grp && i.grp === txt[b].grp) && cruzaCx(cbs[a], cbs[b], m)) out.push('textos "' + i.s + '" e "' + txt[b].s + '" encavalados');
+  });
+  const cs = fig.items.filter(i => i.k === 'd').map(i => [i.txt, partesCota(i, M)]);
+  cs.forEach(([t, p], a) => { for (let b = a + 1; b < cs.length; b++) if (cruzaCx(p.cx, cs[b][1].cx, 0)) out.push('medidas ' + t + ' e ' + cs[b][0] + ' encavaladas');
+    const q = ob.seg.find(q => !colin(q, p.seg) && cruzaSeg(p.cx, q, m * 0.2 + (q.extra || 0))); if (q) out.push('medida ' + t + ' em cima de uma linha' + det({ x: 0, y: 0 }, q.slice(0, 4).concat([q.de && q.de.k]))); });
+  return out;
+}
+// Arruma os textos: cada um procura o lugar livre mais perto do original. Um código P que não cabe sai do desenho.
+function arrumar(fig, s) {
+  if (fig._arr) return fig; fig._arr = true; fig._W = fig.w - fig.x0;
+  const M = metrica(fig, s), m = M.m, postos = [];
+  // medidas que se encavalam: a de baixo na lista vai um pouco mais para fora, até ficar livre
+  // (nem o texto de uma medida em cima de linha, nem medida em cima de medida)
+  const cotas = fig.items.filter(i => i.k === 'd'), linhas = obstaculos({ items: fig.items.filter(i => i.k !== 'd') }, M).seg;
+  // na ordem do desenho: cada medida só anda para fora (nunca as de antes), até o texto dela ficar livre
+  cotas.forEach((i, n) => { const antes = cotas.slice(0, n);
+    const bate = () => { const p = partesCota(i, M); return antes.some(j => { const o = partesCota(j, M); return cruzaCx(p.cx, o.cx, m * 0.3) || (!colin(o.seg, p.seg) && (cruzaSeg(p.cx, o.seg, m * 0.3) || cruzaSeg(o.cx, p.seg, m * 0.3))); }) || linhas.some(q => cruzaSeg(p.cx, q, m * 0.3 + (q.extra || 0))); };
+    const o0 = i.off;   // sem saída: volta para o lugar e tenta com a letra um pouco menor
+    for (const f of [1, 0.8, 0.65]) { i.off = o0; i.fsc = f; let k = 0; for (; k < 24 && bate(); k++) i.off += (i.off < 0 ? -1 : 1) * M.fc * 1.1; if (k < 24) return; }
+    i.off = o0; i.fsc = 1; });
+  const ob = obstaculos(fig, M), dentro = c => c.x0 >= fig.x0 && c.x1 <= fig.w && c.y0 >= fig.y0 && c.y1 <= fig.h;
+  const livre = c => !ob.seg.some(q => cruzaSeg(c, q, m * 0.5 + (q.extra || 0))) && !ob.cx.some(b => cruzaCx(c, b, m * 0.5)) && !postos.some(b => cruzaCx(c, b, m * 0.5));
+  const txt = fig.items.filter(i => i.k === 't'), sai = new Set();
+  // textos do mesmo grupo (ex.: "rodapé / da casa / 9 × 2 cm") andam juntos, na mesma ordem
+  const grupo = i => i.grp ? txt.filter(j => j.grp === i.grp) : [i];
+  txt.filter(ehTitulo).concat(txt.filter(i => !ehTitulo(i) && !i.pc), txt.filter(i => i.pc)).forEach(i => {
+    if (i.grp && grupo(i)[0] !== i) return;
+    const G = grupo(i);
+    if (i.fixo) { G.forEach(j => postos.push(caixaTexto(j, M))); return; }
+    const sz0 = G.map(j => [j.sz, j.szp]);
+    // procura perto do lugar original; se não achar, diminui um pouco a letra (só textos explicativos, nunca abaixo de 55%)
+    for (const f of i.pc ? [1] : [1, 0.88, 0.76, 0.65, 0.55]) {
+      G.forEach((j, k) => { j.sz = sz0[k][0] * f; if (sz0[k][1]) j.szp = sz0[k][1] * f; });
+      G.forEach((j, k) => { if (k) j.y = G[k - 1].y - M.fs(G[k - 1]) * 1.1; j.x = i.x; });   // linhas do grupo, uma embaixo da outra, no tamanho da letra
+      const cs = G.map(j => caixaTexto(j, M)), c0 = { x0: Math.min(...cs.map(c => c.x0)), x1: Math.max(...cs.map(c => c.x1)), y0: Math.min(...cs.map(c => c.y0)), y1: Math.max(...cs.map(c => c.y1)) };
+      const hh = caixaTexto(i, M).y1 - caixaTexto(i, M).y0, ww = c0.x1 - c0.x0, st = Math.max(m * 0.5, hh * 0.3), cand = [];
+      for (let k = 0; k <= 26; k++) for (let j = -14; j <= 14; j++) { const dy = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * st, dx = j * st; cand.push([dx, dy, Math.hypot(dx * 0.7, dy)]); }
+      cand.sort((a, b) => a[2] - b[2]);
+      const lim = i.pc ? hh * 2.5 : ehTitulo(i) ? hh * 4 : Math.max(hh * 4.5, ww), mv = (c, [dx, dy]) => ({ x0: c.x0 + dx, x1: c.x1 + dx, y0: c.y0 + dy, y1: c.y1 + dy });
+      // texto que está embaixo do desenho (títulos, legenda) continua embaixo: nunca entra no desenho
+      const xm = (c0.x0 + c0.x1) / 2, ym = (c0.y0 + c0.y1) / 2, mesmoLado = q => !ob.seg.some(g => corta([xm, ym, xm + q[0], ym + q[1]], g));
+      const emb = i.y < 0, pode = q => q[2] <= lim && (!emb || c0.y1 + q[1] <= 0) && (ehTitulo(i) || mesmoLado(q));
+      const todos = q => cs.every(c => livre(mv(c, q))), dentroG = q => cs.every(c => dentro(mv(c, q)));
+      const ok = cand.find(q => pode(q) && dentroG(q) && todos(q)) || cand.find(q => pode(q) && todos(q));
+      if (ok) { G.forEach((j, k) => { j.x += ok[0]; j.y += ok[1]; postos.push(mv(cs[k], ok)); }); return; }
+    }
+    G.forEach((j, k) => { j.sz = sz0[k][0]; if (sz0[k][1]) j.szp = sz0[k][1]; if (k) j.y = G[k - 1].y - M.fs(G[k - 1]) * 1.1; });
+    // sem lugar livre: código P e texto explicativo pequeno saem; título e o que é da casa (parede, rodapé) ficam
+    if (i.pc || (!ehTitulo(i) && !i.casa)) G.forEach(j => sai.add(j)); else G.forEach(j => postos.push(caixaTexto(j, M)));
+  });
+  if (sai.size) fig.items = fig.items.filter(i => !sai.has(i));
+  // o quadro cresce para caber os textos que foram para fora
+  postos.concat(fig.items.filter(i => i.k === 'd').map(i => partesCota(i, M).cx)).forEach(c => { const g = m * 0.3;
+    if (c.x0 - g < fig.x0) fig.x0 = c.x0 - g; if (c.x1 + g > fig.w) fig.w = c.x1 + g; if (c.y0 - g < fig.y0) fig.y0 = c.y0 - g; if (c.y1 + g > fig.h) fig.h = c.y1 + g; });
+  return fig;
+}
+
 function svg(fig, cls) {
+  arrumar(fig); const MT = metrica(fig);   // folga do texto das medidas: as linhas ficam grossas no celular
   const W = fig.w - fig.x0, H = fig.h - fig.y0, Y = y => fig.h - y;
   const out = [`<svg class="${cls || ''}" viewBox="${fig.x0} 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img">`];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -351,12 +466,12 @@ function svg(fig, cls) {
     if (i.k === 'r') out.push(`<rect x="${i.x}" y="${Y(i.y + i.h)}" width="${Math.max(i.w, 0.1)}" height="${Math.max(i.h, 0.1)}" fill="${i.f}" stroke="${i.s || C.linha}" stroke-width="${i.lw || 1.4}" vector-effect="non-scaling-stroke"/>`);
     else if (i.k === 'c') out.push(`<circle cx="${i.x}" cy="${Y(i.y)}" r="${i.r}" fill="${i.f}" stroke="${C.linha}" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
     else if (i.k === 'q') out.push(`<rect x="${i.x - i.a / 2}" y="${Y(i.y) - i.a / 2}" width="${i.a}" height="${i.a}" fill="${i.f}"/>`);
-    else if (i.k === 'l') out.push(`<line x1="${i.x1}" y1="${Y(i.y1)}" x2="${i.x2}" y2="${Y(i.y2)}" stroke="${i.col || C.linha}" stroke-width="1.2" ${i.dash ? 'stroke-dasharray="6 4"' : ''} vector-effect="non-scaling-stroke"/>`);
+    else if (i.k === 'l') out.push(`<line x1="${i.x1}" y1="${Y(i.y1)}" x2="${i.x2}" y2="${Y(i.y2)}" stroke="${i.col || C.linha}" stroke-width="${i.lw || 1.2}" ${i.dash ? 'stroke-dasharray="6 4"' : ''} vector-effect="non-scaling-stroke"/>`);
     else if (i.k === 't') out.push(`<text x="${i.x}" y="${Y(i.y)}" font-size="${i.sz * 3.2}" text-anchor="${i.a}" fill="${i.col || C.linha}" ${i.b ? 'font-weight="700"' : ''}>${esc(i.s)}</text>`);
     else if (i.k === 'd') {
       const hor = Math.abs(i.y1 - i.y2) < 0.01, o = i.off;
-      if (hor) { const y = Y(i.y1 + o); out.push(`<line x1="${i.x1}" y1="${y}" x2="${i.x2}" y2="${y}" stroke="${C.cota}" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="${i.x1}" y1="${y - 8}" x2="${i.x1}" y2="${y + 8}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><line x1="${i.x2}" y1="${y - 8}" x2="${i.x2}" y2="${y + 8}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><text x="${(i.x1 + i.x2) / 2}" y="${y - 7}" font-size="26" text-anchor="middle" fill="${C.cota}">${esc(i.txt)}</text>`); }
-      else { const x = i.x1 + o; out.push(`<line x1="${x}" y1="${Y(i.y1)}" x2="${x}" y2="${Y(i.y2)}" stroke="${C.cota}" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="${x - 8}" y1="${Y(i.y1)}" x2="${x + 8}" y2="${Y(i.y1)}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><line x1="${x - 8}" y1="${Y(i.y2)}" x2="${x + 8}" y2="${Y(i.y2)}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><text x="${x + (o < 0 ? -8 : 8)}" y="${Y((i.y1 + i.y2) / 2) + 9}" font-size="26" text-anchor="${o < 0 ? 'end' : 'start'}" fill="${C.cota}">${esc(i.txt)}</text>`); }
+      if (hor) { const y = Y(i.y1 + o); out.push(`<line x1="${i.x1}" y1="${y}" x2="${i.x2}" y2="${y}" stroke="${C.cota}" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="${i.x1}" y1="${y - 8}" x2="${i.x1}" y2="${y + 8}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><line x1="${i.x2}" y1="${y - 8}" x2="${i.x2}" y2="${y + 8}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><text x="${(i.x1 + i.x2) / 2}" y="${y - MT.cH}" font-size="${26 * (i.fsc || 1)}" text-anchor="middle" fill="${C.cota}">${esc(i.txt)}</text>`); }
+      else { const x = i.x1 + o; out.push(`<line x1="${x}" y1="${Y(i.y1)}" x2="${x}" y2="${Y(i.y2)}" stroke="${C.cota}" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="${x - 8}" y1="${Y(i.y1)}" x2="${x + 8}" y2="${Y(i.y1)}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><line x1="${x - 8}" y1="${Y(i.y2)}" x2="${x + 8}" y2="${Y(i.y2)}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><text x="${x + (o < 0 ? -MT.cV : MT.cV)}" y="${Y((i.y1 + i.y2) / 2) + 9}" font-size="${26 * (i.fsc || 1)}" text-anchor="${o < 0 ? 'end' : 'start'}" fill="${C.cota}">${esc(i.txt)}</text>`); }
     }
   });
   out.push('</svg>');
@@ -365,6 +480,7 @@ function svg(fig, cls) {
 
 // Desenha a figura no jsPDF dentro da caixa (x, y, largura máx., altura máx.) em mm de página.
 function pdf(doc, fig, X, Yt, maxW, maxH) {
+  arrumar(fig, Math.min(maxW / (fig.w - fig.x0), maxH / (fig.h - fig.y0)));   // textos sem encavalar, na escala da página
   const W = fig.w - fig.x0, H = fig.h - fig.y0, s = Math.min(maxW / W, maxH / H);
   const px = x => X + (x - fig.x0) * s, py = y => Yt + (fig.h - y) * s;
   const rgb = h => { if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; };
@@ -373,10 +489,10 @@ function pdf(doc, fig, X, Yt, maxW, maxH) {
     if (i.k === 'r') { doc.setFillColor(...rgb(i.f)); doc.setDrawColor(...rgb(i.s || C.linha)); doc.setLineWidth(0.25); doc.rect(px(i.x), py(i.y + i.h), Math.max(i.w * s, 0.05), Math.max(i.h * s, 0.05), 'FD'); }
     else if (i.k === 'c') { doc.setFillColor(...rgb(i.f)); doc.setDrawColor(...rgb(C.linha)); doc.setLineWidth(0.15); doc.circle(px(i.x), py(i.y), Math.max(i.r * s, 0.9), 'FD'); }
     else if (i.k === 'q') { doc.setFillColor(...rgb(i.f)); const a = Math.max(i.a * s, 1.6); doc.rect(px(i.x) - a / 2, py(i.y) - a / 2, a, a, 'F'); }
-    else if (i.k === 'l') { doc.setDrawColor(...rgb(i.col || C.linha)); doc.setLineWidth(0.25); if (i.dash) doc.setLineDashPattern([1.5, 1], 0); doc.line(px(i.x1), py(i.y1), px(i.x2), py(i.y2)); doc.setLineDashPattern([], 0); }
+    else if (i.k === 'l') { doc.setDrawColor(...rgb(i.col || C.linha)); doc.setLineWidth(i.lw ? i.lw * 0.22 : 0.25); if (i.dash) doc.setLineDashPattern([1.5, 1], 0); doc.line(px(i.x1), py(i.y1), px(i.x2), py(i.y2)); doc.setLineDashPattern([], 0); }
     else if (i.k === 't') { doc.setFont('helvetica', i.b ? 'bold' : 'normal'); doc.setFontSize((i.szp || i.sz) * 0.85); doc.setTextColor(...rgb(i.col || C.linha)); doc.text(String(i.s), px(i.x), py(i.y), { align: i.a === 'middle' ? 'center' : i.a === 'end' ? 'right' : 'left' }); }
     else if (i.k === 'd') {
-      doc.setDrawColor(...rgb(C.cota)); doc.setTextColor(...rgb(C.cota)); doc.setLineWidth(0.2); doc.setFont('helvetica', 'normal'); doc.setFontSize(7);
+      doc.setDrawColor(...rgb(C.cota)); doc.setTextColor(...rgb(C.cota)); doc.setLineWidth(0.2); doc.setFont('helvetica', 'normal'); doc.setFontSize(7 * (i.fsc || 1));
       const hor = Math.abs(i.y1 - i.y2) < 0.01;
       if (hor) { const y = py(i.y1 + i.off); doc.line(px(i.x1), y, px(i.x2), y); doc.line(px(i.x1), y - 1, px(i.x1), y + 1); doc.line(px(i.x2), y - 1, px(i.x2), y + 1); doc.text(i.txt, (px(i.x1) + px(i.x2)) / 2, y - 0.8, { align: 'center' }); }
       else { const x = px(i.x1 + i.off); doc.line(x, py(i.y1), x, py(i.y2)); doc.line(x - 1, py(i.y1), x + 1, py(i.y1)); doc.line(x - 1, py(i.y2), x + 1, py(i.y2)); doc.text(i.txt, x + (i.off < 0 ? -1 : 1), (py(i.y1) + py(i.y2)) / 2 + 1, { align: i.off < 0 ? 'right' : 'left' }); }
@@ -386,5 +502,5 @@ function pdf(doc, fig, X, Yt, maxW, maxH) {
   return H * s;
 }
 
-root.DESENHO = { vistas, FIGS, svg, pdf, C, DES };
+root.DESENHO = { vistas, FIGS, svg, pdf, C, DES, arrumar, encavalados };
 })(this);

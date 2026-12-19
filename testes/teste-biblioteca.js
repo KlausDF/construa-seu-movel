@@ -4,7 +4,7 @@
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..');
 const ctx = { console, process, Math }; vm.createContext(ctx);
-['calc.js', 'modelos.js', 'desenho3d.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(raiz, f), 'utf8'), ctx));
+['calc.js', 'modelos.js', 'desenho.js', 'desenho3d.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(raiz, f), 'utf8'), ctx));
 const appJs = fs.readFileSync(path.join(raiz, 'app.js'), 'utf8');
 const consertos = new Set([...appJs.matchAll(/^\s{4}(\w+): \(\) =>/gm)].map(m => m[1]));
 ctx.require_dump = p => fs.writeFileSync('/tmp/falha.json', JSON.stringify(p)); ctx.CONSERTOS = consertos; ctx.NVAR = +process.argv[2] || 150;
@@ -42,6 +42,12 @@ function regras(nome, R, padrao) {
       // R12: o 3D tem a mesma medida de alguma peça da lista com esse código (desenho e corte batem)
       if (pc && !/^(glat|gfr|gfun|porta|tampo)$/.test(b.cod)) { const m = [b.w, b.h, b.d].sort((x, y) => x - y), bate = rm.pecas.filter(x => x.cod === b.cod).some(x => { const q = [x.L, x.C, x.esp].sort((u, v) => u - v); return q.every((v, i) => Math.abs(v - m[i]) < 1.1); });
         ok(bate, nome + ': no 3D, ' + b.cod + ' mede ' + m.map(v => Math.round(v * 10) / 10).join(' × ') + ', diferente da lista de peças (' + rm.pecas.filter(x => x.cod === b.cod).map(x => x.L + ' × ' + x.C + ' × ' + x.esp).join(' / ') + ')'); } }))); }
+  // R13: nenhum texto encavalado no 2D (Klaus 19/12): texto em cima de texto, de linha ou de medida, nem medida em cima de medida.
+  // Confere a tela (portas fechadas e abertas) e as figuras do manual, com a folga das linhas grossas do celular.
+  { const figs = [], esc = (f, mh) => Math.min(182 / (f.w - f.x0), mh / (f.h - f.y0));
+    [false, true].forEach(ab => { DESENHO.DES.abertas = ab; figs.push(['tela' + (ab ? ', portas abertas' : ''), DESENHO.vistas(R), 0]); const fp = DESENHO.vistas(R); figs.push(['PDF' + (ab ? ', portas abertas' : ''), fp, esc(fp, 90)]); }); DESENHO.DES.abertas = false;
+    (R.mods || [R]).forEach(rm => Object.keys(DESENHO.FIGS).forEach(k => { let f = null; try { f = DESENHO.FIGS[k](rm, 0); } catch (e) { f = null; } if (f && f.items) figs.push(['manual, figura ' + k, f, esc(f, 62)]); }));
+    figs.forEach(([q, f, s]) => { DESENHO.arrumar(f, s); const e = DESENHO.encavalados(f, s); checks++; if (e.length) falhas.push(nome + ': ' + q + ': ' + e.slice(0, 3).join(' || ') + (e.length > 3 ? ' (+' + (e.length - 3) + ')' : '')); }); }
   // R9: puxador (Klaus 18/12): perfil em cima desconta a altura da porta; perfil na lateral desconta a largura, do lado oposto à dobradiça; comum ou nenhum não desconta nada
   { const o = R.p.opt; (R.portas || []).forEach((d, i) => { const w = d.wc || d.w, pf = o.puxador.tipo === 'perfil' ? o.puxador.h : 0, lado = pf && o.puxador.pos === 'lado';
       ok(lado ? (Math.abs(w + pf - d.w) < 0.6 && d.h === d.hTot) : (w === d.w && Math.abs(d.h + pf - d.hTot) < 0.6), nome + ': porta ' + (i + 1) + ' com o perfil (' + (o.puxador.tipo) + (lado ? ' na lateral' : '') + ') na medida errada: ' + w + ' × ' + d.h + ' de ' + d.w + ' × ' + d.hTot);
