@@ -460,7 +460,7 @@ function calcular(p) {
     if (p14) { p14.qtd += q14; p14.esp = p14.esp.replace(', se não', ', ' + s14 + ', se não'); } else F.push({ item: 'Parafuso 3,5 × 14 mm', qtd: q14, un: '', esp: s14[0].toUpperCase() + s14.slice(1) + ', se não vierem com parafusos' });
     if (!pega) F.push({ item: 'Puxador (botão ou alça) para a tampa', qtd: 1, un: '', esp: 'Na borda da frente da tampa, com parafuso de 25 mm' });
   }
-  const tapa = nLatBase + nLatPrat + (nDivP ? nDivP / 2 : 0) + (bau ? 2 * nPar(bauA.hh, esp) : 0) + nBsQ / 2;
+  const tapa = nLatBase + nLatPrat + (nDivP ? nDivP / 2 : 0) + (bau ? 2 * nPar(bauA.hh, esp) : 0) + nBsQ / 2 + nBsM;   // base solta: os parafusos de dentro do móvel levam tapa-furo
   if (bs) F.push({ item: 'Calço plástico para nivelar', qtd: 8, un: '', esp: 'Embaixo da base solta, se o chão não for plano' });
   F.push({ item: 'Tapa-furo adesivo ' + o.cor.toLowerCase(), qtd: compra(tapa), un: '', esp: '' });
   F.push({ item: 'Cola branca para madeira', qtd: 1, un: '', esp: '' });
