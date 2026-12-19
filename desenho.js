@@ -126,10 +126,16 @@ function vistas(r) {
   R(D0, by, r.Dcx, r.H, '#faf8f3');
   R(D0, by, r.Dcx, t);
   if (bz) {
-    if (!DES.abertas) R(sx + sob, by + r.H - t, r.Dcx + bz.pega + (r.emb ? 0 : r.tf), t, C.frente);
+    if (!DES.abertas) R(sx + sob, by + r.H - t, r.Dcx + bz.pega + (r.emb ? 0 : r.tf) - bz.recB, t, C.frente);
     R(D0, by + bz.a.y0, t, bz.hF, C.frente);
-    const xb = D0 + r.Dcx + (r.emb ? 0 : r.tf);   // dobradiça atrás, em cima
+    const xf = D0 + r.Dcx + (r.emb ? 0 : r.tf), xb = xf - bz.recB;   // xf: face de trás do móvel; xb: borda de trás da tampa (5 mm para dentro se encosta na parede)
     it.push({ k: 'c', x: xb - 8, y: by + r.H - t - 12, r: 8, f: C.perfil });
+    if (bz.recB) { it.push({ k: 'l', x1: xf + 30, y1: by, x2: xf + 30, y2: by + r.H + 60, col: C.cinza, dash: true }); T(xf + 36, by + r.H + 30, 'parede', 8, 'start', { col: C.cinza }); }
+    // pistão (ou compasso): da lateral, por dentro, até a tampa (aberta, ele estica)
+    const ps = bz.pis, th = DES.abertas ? 1.45 : 0, ax = xf - r.tf - ps.sA, ay = by + ps.yA;
+    const bx = xb - ps.sB * Math.cos(th) - t * Math.sin(th), byy = by + r.H + ps.sB * Math.sin(th) - t * Math.cos(th);
+    it.push({ k: 'l', x1: ax, y1: ay, x2: bx, y2: byy, col: C.orange }); it.push({ k: 'c', x: ax, y: ay, r: 7, f: C.orange }); it.push({ k: 'c', x: bx, y: byy, r: 7, f: C.orange });
+    T(ax - 10, ay - 22, bz.abre === 'pistao' ? 'pistão' : 'compasso', 8, 'end', { col: C.orange });
     if (DES.abertas) { R(xb - t, by + r.H, t, bz.Dt, '#ffffff', { s: C.cota }); T(xb - t - 14, by + r.H + bz.Dt / 2, 'tampa aberta', 8, 'end', { col: C.cota }); }
     else T(D0 + r.Dcx / 2, by + r.H - t - 45, 'tampa abre', 8, 'middle', { col: C.cota });
   } else R(D0, by + r.H - t, r.Dcx, t);

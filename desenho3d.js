@@ -23,7 +23,9 @@
     // tampo, base, fundo
     const bz = r.bau;
     if (bz) {   // baú: a tampa gira na dobradiça de trás (pivô no canto de cima, atrás) e a frente fixa fecha o andar de cima
-      const zt = emb ? 0 : -tf; out.push({ x: ox + sob, y: oy + by + r.H - t, z: zt, w: r.W, h: t, d: bz.Dt, c: cor, frente: true, tampa: { ang: abertas ? 1.45 : 0 } });
+      const zt = (emb ? 0 : -tf) + (bz.recB || 0); out.push({ x: ox + sob, y: oy + by + r.H - t, z: zt, w: r.W, h: t, d: bz.Dt, c: cor, frente: true, tampa: { ang: abertas ? 1.45 : 0 } });
+      // pistões (ou compassos): um em cada lateral, por dentro; a ponta de cima anda junto com a tampa
+      const ps = bz.pis; if (ps) [sob + t + 12, sob + r.W - t - 12].forEach(px => out.push({ pistao: { A: [ox + px, oy + by + ps.yA, tf + ps.sA], piv: [oy + by + r.H, zt], B: [ox + px, -t, ps.sB], ang: abertas ? 1.45 : 0, r: bz.abre === 'pistao' ? 9 : 6 }, x: ox + px, y: oy + by + ps.yA, z: tf + ps.sA, w: 0, h: 0, d: 0 }));
       B(X(0), by + bz.a.y0, Dcx - t, r.Wi, bz.hF, t);
     }
     else if (o.travessas) { B(sob, by + r.H - t, 0, r.W, t, 100); B(sob, by + r.H - t, Dcx - 100, r.W, t, 100); }
@@ -102,6 +104,11 @@
   let mov = [], estA = 0, alvoA = 0, estE = 0, alvoE = 0, tPrev = 0;
   function pose() {
     mov.forEach(q => {
+      if (q.pistao) {   // ponta de cima: gira com a tampa (mesmo ângulo), em volta da dobradiça
+        const P = q.pistao, a = -P.ang * estA, [bx, by0, bz0] = P.B, y = P.piv[0] + by0 * Math.cos(a) - bz0 * Math.sin(a), z = P.piv[1] + by0 * Math.sin(a) + bz0 * Math.cos(a);
+        const A = new THREE.Vector3(...P.A), Bv = new THREE.Vector3(bx, y, z), d = Bv.clone().sub(A), L = d.length();
+        q.o.position.copy(A).add(Bv).multiplyScalar(0.5); q.o.scale.set(1, Math.max(1, L), 1); q.o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); q.o.visible = estE < 0.05; return;
+      }
       const ex = (estE > 0 && alvo) ? q.c.clone().sub(alvo).multiplyScalar(0.55 * estE) : null;
       q.o.position.copy(q.base); if (ex) q.o.position.add(ex);
       if (q.gav) q.o.position.z -= q.gav * (1 - estA);
@@ -134,6 +141,10 @@
         m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), linha)); m.position.set(b.x, b.y, b.z); grupo.add(m); reg(m, b); return;
       }
       const m = caixa(b);
+      if (b.pistao) {   // cilindro entre a lateral e a tampa; a pose() estica e gira
+        const q = b.pistao, m2 = new THREE.Mesh(new THREE.CylinderGeometry(q.r, q.r, 1, 12), mat(0x6f7780)); grupo.add(m2);
+        mov.push({ o: m2, base: new THREE.Vector3(...q.A), c: new THREE.Vector3(...q.A), gav: 0, pistao: q }); return;
+      }
       if (b.tampa) {   // tampa do baú: pivô na borda de trás, em cima; abre girando para trás
         const piv = new THREE.Group(); piv.position.set(b.x, b.y + b.h, b.z);
         m.position.set(b.w / 2, -b.h / 2, b.d / 2); piv.add(m); grupo.add(piv); reg(piv, b, { angX: -(b.tampa.ang || 1.45) }); return;
