@@ -34,7 +34,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - Sem tamponamento, sem travessas, sem parede e sem colunas: cada caso é um alerta com conserto. Tampa pesada demais para pistão de 250 N: o conserto divide em baús lado a lado.
   - Avisos: 3 cm livres atrás para a tampa abrir; baú com mais de 70 cm de fundo por dentro sugere gaveta embaixo; segurança com criança.
   - O `verificar` confere a tampa, a frente fixa, o fundo de 15 mm, as dobradiças e os pistões, e a profundidade com a pega.
-- **A13. Encostado na parede do lado (Klaus, 19/12, app 18j).** Opção "Encostado na parede do lado" (`o.encParede`: '', esq, dir, ambos), em todo móvel com portas sobrepostas. A porta do lado da parede fica 5 mm para dentro da lateral (`RECUO_PAR`, cobre t − 5 mm) e a dobradiça desse lado vira curva (meia sobreposição, calço 0; fonte: ficha Salice, cobertura = 6 + K). Assim ela abre sem bater na parede. Espelhar troca esq/dir. O `verificar` confere o recuo e a dobradiça curva.
+- **A13. Encostado na parede do lado (Klaus, 19/12, app 18j; texto e desenhos na 18k).** Opção "Olhando o móvel de frente, tem parede encostada do lado?" (cada botão com desenho visto de cima; a parede aparece em cinza no 2D) (`o.encParede`: '', esq, dir, ambos), em todo móvel com portas sobrepostas. A porta do lado da parede fica 5 mm para dentro da lateral (`RECUO_PAR`, cobre t − 5 mm) e a dobradiça desse lado vira curva (meia sobreposição, calço 0; fonte: ficha Salice, cobertura = 6 + K). Assim ela abre sem bater na parede. Espelhar troca esq/dir. O `verificar` confere o recuo e a dobradiça curva.
 - **A6. Documentos com código.** Todo documento leva código, versão, data e hora de Brasília e a versão do app.
 
 ## B. Medidas e limites (com fonte)
