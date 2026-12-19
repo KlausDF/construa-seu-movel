@@ -85,6 +85,11 @@
       const x = X(d.x), y = by + d.y, h = d.h + (d.perf || 0);
       out.push({ cod: 'porta', x: ox + x, y: oy + y, z: zf, w: d.w, h: d.h, d: eP, c: corF, frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0, perf: d.perf, perfLado: d.perfPos === 'lado', wc: d.wc } });
     });
+    // rodapé da casa em vermelho (Klaus 19/12: o que é do imóvel é ponto de atenção), atrás e no lado da parede
+    const rc = o.rodCasa || {}; if (rc.h > 0 && rc.e > 0 && !o.costas && !o.parede && !o._abaixo) { const zw = (emb ? 0 : -tf) - (r.bs || (r.rp && r.recorte) || (o.rodizio && o.rodizio.usa && hR > rc.h) ? 0 : rc.e), zF = Dcx + 250, cR = 0xd0021b, eP0 = o.encParede || '';
+      out.push({ casa: true, x: ox - 250, y: oy, z: zw, w: p.L + 500, h: rc.h, d: rc.e, c: cR });
+      if (eP0 === 'esq' || eP0 === 'ambos') out.push({ casa: true, x: ox, y: oy, z: zw + rc.e, w: rc.e, h: rc.h, d: zF - zw - rc.e, c: cR });
+      if (eP0 === 'dir' || eP0 === 'ambos') out.push({ casa: true, x: ox + p.L - rc.e, y: oy, z: zw + rc.e, w: rc.e, h: rc.h, d: zF - zw - rc.e, c: cR }); }
     if (o.tamp && o.tamp.usa) B(0, by + r.H, emb ? 0 : -tf, p.L, r.tE, r.tampP && r.tampP < p.P ? r.tampP : Dcx + (emb ? 0 : tf) + (o.tamp.sobra || 0), CC.tamp ? corF : cor, { cod: 'tamp' });
     return out;
   }
@@ -132,7 +137,7 @@
   function montar(R, abertas) {
     if (grupo) { cena.remove(grupo); grupo.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
     grupo = new THREE.Group(); mov = [];
-    const lista = todas(R, true), mats = {};
+    const todasL = todas(R, true), lista = todasL.filter(b => !b.casa), casa = todasL.filter(b => b.casa), mats = {};
     const reg = (o, b, extra) => mov.push(Object.assign({ o, base: o.position.clone(), c: new THREE.Vector3(b.x + (b.w || 0) / 2, b.y + (b.h || 0) / 2, b.z + (b.d || 0) / 2), hy: (b.h || 0) / 2, gav: b.gav || 0, interno: !!b.interno }, extra || {}));
     const mat = c => mats[c] || (mats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: c === 0x9aa3ad ? 0.6 : 0 }));
     const linha = new THREE.LineBasicMaterial({ color: 0x3a3630, transparent: true, opacity: 0.55 });
@@ -176,6 +181,7 @@
     // explodido: a peça mais baixa desce 0,55 × a distância ao centro; sobe tudo o bastante para ela ficar 4 cm acima do piso
     subE = mov.filter(q => !q.pistao).reduce((m, q) => Math.max(m, -(q.c.y + 0.55 * (q.c.y - alvo.y) - (q.hy || 0))), 0); if (subE > 0) subE += 40;
     estE = eS; estA = aS; pose();
+    casa.forEach(b => { const m = caixa(b); m.position.set(b.x + b.w / 2, b.y + b.h / 2, b.z + b.d / 2); grupo.add(m); });   // rodapé da casa: fixo, não explode nem conta no enquadramento
     tamMov = tam; esf.r = distancia();
     const chao = new THREE.Mesh(new THREE.PlaneGeometry(tam.x * 4 + 2000, tam.z * 4 + 2000), new THREE.MeshStandardMaterial({ color: 0xe9ecf1, roughness: 1 }));
     chao.rotation.x = -Math.PI / 2; chao.position.set(alvo.x, -1, alvo.z); grupo.add(chao);

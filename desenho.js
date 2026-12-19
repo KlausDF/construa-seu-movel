@@ -2,7 +2,7 @@
 // Renderizados em SVG (tela) e em jsPDF (PDFs) pelo mesmo código.
 (function (root) {
 'use strict';
-const C = { mdf: '#f3efe6', mdf2: '#e6dfd0', linha: '#33302a', frente: '#ffffff', perfil: '#9aa3ad', forno: '#2f3440', vidro: '#59606d', rod: '#444', cota: '#1f6fd1', red: '#d0021b', blue: '#1565c0', orange: '#ef6c00', cinza: '#8a8a8a' };
+const C = { mdf: '#f3efe6', mdf2: '#e6dfd0', linha: '#33302a', frente: '#ffffff', perfil: '#9aa3ad', forno: '#2f3440', vidro: '#59606d', rod: '#444', cota: '#1f6fd1', red: '#d0021b', casa: '#d0021b', casaF: '#f8d4d4', blue: '#1565c0', orange: '#ef6c00', cinza: '#8a8a8a' };
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 
 // guarda-roupa encaixado na parede: as pilhas de módulos desenhadas como ficam no quarto
@@ -34,7 +34,7 @@ function parede(R) {
   } });
   if (R.pecas.some(x => x.cod === 'tira')) { it.push({ k: 'r', x: x0, y: yoff + 3, w: n * L, h: top - yoff - 3, f: C.frente }); it.push({ k: 't', x: Wp + 60, y: yoff + (top - yoff) / 2 - 20, s: 'tira', sz: 16, szp: 8, a: 'start' }); }
   it.push({ k: 'l', x1: -40, y1: 0, x2: Wp + 40, y2: 0, col: '#6b7280' });
-  if (pl && pl.pe) { it.push({ k: 'l', x1: -40, y1: top, x2: Wp + 40, y2: top, col: '#6b7280' }); it.push({ k: 't', x: Wp / 2, y: top + 25, s: 'teto', sz: 16, szp: 8, a: 'middle', col: '#6b7280' }); }
+  if (pl && pl.pe) { it.push({ k: 'l', x1: -40, y1: top, x2: Wp + 40, y2: top, col: C.casa }); it.push({ k: 't', x: Wp / 2, y: top + 25, s: 'teto', sz: 16, szp: 8, a: 'middle', col: C.casa, b: true }); }
   if (pw) { it.push({ k: 'l', x1: 0, y1: 0, x2: 0, y2: top, col: '#6b7280', dash: true }); it.push({ k: 'l', x1: Wp, y1: 0, x2: Wp, y2: top, col: '#6b7280', dash: true }); }
   it.push({ k: 'd', x1: 0, y1: 0, x2: Wp, y2: 0, txt: (pl && pl.pe ? 'parede ' : 'total ') + Wp, off: -90 });
   for (let c = 0; c < n; c++) it.push({ k: 'd', x1: x0 + c * L, y1: 0, x2: x0 + (c + 1) * L, y2: 0, txt: String(L), off: -40 });
@@ -111,8 +111,8 @@ function vistas(r) {
   });
   if (o.tamp.usa) R(fx, by + r.H, p.L, r.tE, C.mdf2);
   // parede encostada do lado (opção "Olhando o móvel de frente, tem parede encostada do lado?"): faixa cinza; as cotas desse lado vão para fora dela
-  const ep = (r.portas || []).length && o.frentes !== 'embutidas' ? o.encParede : '', pE = ep === 'esq' || ep === 'ambos' ? 70 : 0, pD = ep === 'dir' || ep === 'ambos' ? 70 : 0;
-  [[pE, fx - 62], [pD, fx + p.L + 2]].forEach(([on, x]) => { if (on) { it.push({ k: 'r', x, y: -10, w: 60, h: p.A + 20, f: '#cfcfcf', s: '#9a9a9a' }); T(x + 30, -28, 'parede', 9, 'middle', { col: C.cinza, b: true }); } });
+  const ep = ((r.portas || []).length && o.frentes !== 'embutidas') || (r.bs && (r.bs.parE || r.bs.parD)) ? o.encParede : '', pE = ep === 'esq' || ep === 'ambos' ? 70 : 0, pD = ep === 'dir' || ep === 'ambos' ? 70 : 0;
+  [[pE, fx - 62], [pD, fx + p.L + 2]].forEach(([on, x]) => { if (on) { it.push({ k: 'r', x, y: -10, w: 60, h: p.A + 20, f: C.casaF, s: C.casa }); T(x + 30, -28, 'parede', 9, 'middle', { col: C.casa, b: true }); } });
   D(fx, p.A, fx + p.L, p.A, n(p.L), 40);
   const nC = r.nCol || 1, ult = r.colunas ? r.colunas[nC - 1].andares : r.andares;
   D(fx, 0, fx, p.A, n(p.A), (nC > 1 ? -95 : -40) - pE);
@@ -126,7 +126,12 @@ function vistas(r) {
   if (r.rp) { const rec = r.recorte; it.push({ k: 'r', x: D0, y: 0, w: r.Dcx - (rec ? rec.e : 0), h: hR, f: '#faf8f3' }); if (rec) R(D0 + r.Dcx - rec.e, rec.h, rec.e, hR - rec.h, '#faf8f3'); R(D0 + r.p.opt.rodape.recuo, 0, t, hR, C.mdf2); R(D0 + r.Dcx - (rec ? rec.e : 0) - t, 0, t, hR, C.mdf2); }
   if (r.bs) { const b = r.bs, xf = D0 + r.Dcx + (r.emb ? 0 : r.tf), rc = o.rodCasa || {};   // base solta no corte: quadro recuado; atrás, a parede e o rodapé da casa
     it.push({ k: 'r', x: D0 + b.recF, y: 0, w: b.Db, h: b.h, f: '#faf8f3' }); R(D0 + b.recF, 0, t, b.h, C.mdf2); R(D0 + b.recF + b.Db - t, 0, t, b.h, C.mdf2);
-    if (!o.costas) { if (b.temRc) { R(xf - rc.e, 0, rc.e, rc.h, '#d9cbb5'); T(xf + 6, rc.h + 12, 'rodapé da casa', 7, 'start', { col: C.cinza }); } if (!(bz && bz.recB)) { it.push({ k: 'l', x1: xf, y1: 0, x2: xf, y2: by + r.H + 40, col: C.cinza, dash: true }); T(xf + 8, by + r.H + 20, 'parede', 8, 'start', { col: C.cinza }); } } }
+    // o que é da casa (parede, rodapé, teto) sai em vermelho, como ponto de atenção (Klaus 19/12); o texto fica do lado de fora da parede, sem cobrir o móvel
+    if (!o.costas) { if (b.temRc) { R(xf - rc.e, 0, rc.e, rc.h, C.casaF, { s: C.casa }); T(xf + 36, rc.h / 2 + 18, 'rodapé da casa', 7, 'start', { col: C.casa, b: true }); T(xf + 36, rc.h / 2 - 18, `${n(rc.h / 10)} × ${n(rc.e / 10)} cm`, 7, 'start', { col: C.casa, b: true }); } if (!(bz && bz.recB)) { it.push({ k: 'r', x: xf, y: 0, w: 30, h: by + r.H + 40, f: C.casaF, s: C.casa }); T(xf + 36, by + r.H + 20, 'parede', 8, 'start', { col: C.casa, b: true }); } } }
+  else if (!o.costas && !o.parede && o.rodCasa && o.rodCasa.h > 0 && o.rodCasa.e > 0) {   // rodapé do móvel, rodízio ou chão: a parede e o rodapé da casa atrás, em vermelho
+    const rc = o.rodCasa, xf = D0 + r.Dcx + (r.emb ? 0 : r.tf), xw = r.rp && r.recorte ? xf : xf + (o.rodizio.usa && hR > rc.h ? 0 : rc.e);
+    R(xw - rc.e, 0, rc.e, rc.h, C.casaF, { s: C.casa }); T(xw + 36, rc.h / 2 + 18, 'rodapé da casa', 7, 'start', { col: C.casa, b: true }); T(xw + 36, rc.h / 2 - 18, `${n(rc.h / 10)} × ${n(rc.e / 10)} cm`, 7, 'start', { col: C.casa, b: true });
+    if (!(bz && bz.recB)) { it.push({ k: 'r', x: xw, y: 0, w: 30, h: by + r.H + 40, f: C.casaF, s: C.casa }); T(xw + 36, by + r.H + 20, 'parede', 8, 'start', { col: C.casa, b: true }); } }
   R(D0, by, r.Dcx, r.H, '#faf8f3');
   R(D0, by, r.Dcx, t);
   if (bz) {
@@ -134,7 +139,7 @@ function vistas(r) {
     R(D0, by + bz.a.y0, t, bz.hF, C.frente);
     const xf = D0 + r.Dcx + (r.emb ? 0 : r.tf), xb = xf - bz.recB;   // xf: face de trás do móvel; xb: borda de trás da tampa (5 mm para dentro se encosta na parede)
     it.push({ k: 'c', x: xb - 8, y: by + r.H - t - 12, r: 8, f: C.perfil });
-    if (bz.recB) { it.push({ k: 'l', x1: xf + 30, y1: by, x2: xf + 30, y2: by + r.H + 60, col: C.cinza, dash: true }); T(xf + 36, by + r.H + 30, 'parede', 8, 'start', { col: C.cinza }); }
+    if (bz.recB) { it.push({ k: 'r', x: xf, y: 0, w: 30, h: by + r.H + 60, f: C.casaF, s: C.casa }); T(xf + 36, by + r.H + 30, 'parede', 8, 'start', { col: C.casa, b: true }); }
     // pistão (ou compasso): da lateral, por dentro, até a tampa (aberta, ele estica)
     const ps = bz.pis, th = DES.abertas ? 1.45 : 0, ax = xf - r.tf - ps.sA, ay = by + ps.yA;
     const bx = xb - ps.sB * Math.cos(th) - t * Math.sin(th), byy = by + r.H + ps.sB * Math.sin(th) - t * Math.cos(th);
