@@ -375,7 +375,7 @@ function calcular(p) {
   let nGavP = 0; gavs.forEach(d => { nGavP += 4 * nPar(d.bh, esp); if (d.g.cf.tipo === 'oculta') nGavP += 2 * nPar(d.cl, esp); });   // oculta: o fundo é parafusado pelas laterais
   let nGiCx = 0, nGiCad = 0, nGiBox = 0; gis.forEach(x => { nGiCx += (x.andar.gtira ? 16 : 4 * nPar(x.dg, esp)) + (x.prat ? 4 : 0); nGiCad += 4 * nCad(x.hg); nGiBox += 4 * nPar(x.hg, 300); });   // caixa; espelho preso na lateral do móvel com cadeirinhas; caixa parafusada nos espelhos
   const nRodP = rp ? 2 * 2 + 2 * nPar(Wi, esp) : 0;   // tiras do rodapé: 2 parafusos em cada ponta pela lateral + pela base, de cima
-  const nBsQ = bs ? (2 + bs.nTr) * 4 : 0, nBsM = bs ? 2 * nPar(bs.Wb, 300) : 0;   // base solta: 2 parafusos em cada ponta dos lados e travessas; o móvel preso nela por dentro, a cada 30 cm na frente e atrás
+  const nBsQ = bs ? (2 + bs.nTr) * 4 : 0, nBsM = bs ? 2 * nPar(bs.Wb, 150) : 0;   // base solta: 2 parafusos em cada ponta dos lados e travessas; o móvel preso nela por dentro, a cada 15 cm na frente e atrás (Klaus 19/12: mais robusto)
   const nFundoP = (o.parede || bau) && emb && tf >= 15 ? 2 * nPar(Hi, esp) + (o.travessas || bau ? 0 : nPar(Wi, esp)) + nPar(Wi, esp) : 0;   // baú: as dobradiças da tampa vão no fundo, então ele também é parafusado   // aéreo: fundo de 15 mm também parafusado pelas laterais, tampo e base
   const p40 = nLatBase + nLatPrat + nTampo + nDivP + nGavP + nDcolP + nRodP + nFundoP + nGiCx + nGiBox + nBauF + nBsQ + nBsM;
   const fix = { esp, nRodP, nBsQ, nBsM, nFundoP, nLatBase, nLatPrat, nTampo, nDivP, nGavP, nDcolP, nGiCx, nGiCad, nGiBox, nBauF, p40 };
