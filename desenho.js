@@ -65,6 +65,7 @@ function vistas(r) {
   if (o.rodizio.usa) [sob + 60, sob + r.W - 60].forEach(cx => { R(cx - 36, hR - 8, 72, 8, C.rod); it.push({ k: 'c', x: cx, y: o.rodizio.roda / 2, r: o.rodizio.roda / 2, f: C.rod }); });
   if (r.rp) { R(fx + sob, 0, t, r.H - t + hR); R(fx + sob + r.W - t, 0, t, r.H - t + hR); R(fx + sob + t, 0, r.Wi, hR, C.mdf2); D(fx + sob + r.W, 0, fx + sob + r.W, hR, n(hR), 30); }
   else { R(fx + sob, by, t, r.H - t); R(fx + sob + r.W - t, by, t, r.H - t); }
+  if (r.bs) { const b = r.bs; R(fx + sob + b.recL, 0, b.Wb, b.h, C.mdf2); T(fx + sob + b.recL + b.Wb / 2, b.h / 2 - 4, 'base solta', 8, 'middle'); D(fx + sob + r.W, 0, fx + sob + r.W, b.h, n(b.h), 30); }
   const bz = r.bau;   // baú: a tampa no lugar do tampo e a frente fixa no andar de cima
   R(fx + sob, by + r.H - t, r.W, t, bz ? C.frente : undefined);
   R(fx + sob + t, by, r.Wi, t);
@@ -123,6 +124,9 @@ function vistas(r) {
   const sx = p.L + gap, D0 = sx + sob + (bz ? bz.pega : 0); // frente à esquerda (baú: a caixa começa atrás da pega da tampa)
   if (o.rodizio.usa) [D0 + 50, D0 + r.Dcx - 50].forEach(cx => { R(cx - 25, hR - 8, 50, 8, C.rod); it.push({ k: 'c', x: cx, y: o.rodizio.roda / 2, r: o.rodizio.roda / 2, f: C.rod }); });
   if (r.rp) { const rec = r.recorte; it.push({ k: 'r', x: D0, y: 0, w: r.Dcx - (rec ? rec.e : 0), h: hR, f: '#faf8f3' }); if (rec) R(D0 + r.Dcx - rec.e, rec.h, rec.e, hR - rec.h, '#faf8f3'); R(D0 + r.p.opt.rodape.recuo, 0, t, hR, C.mdf2); R(D0 + r.Dcx - (rec ? rec.e : 0) - t, 0, t, hR, C.mdf2); }
+  if (r.bs) { const b = r.bs, xf = D0 + r.Dcx + (r.emb ? 0 : r.tf), rc = o.rodCasa || {};   // base solta no corte: quadro recuado; atrás, a parede e o rodapé da casa
+    it.push({ k: 'r', x: D0 + b.recF, y: 0, w: b.Db, h: b.h, f: '#faf8f3' }); R(D0 + b.recF, 0, t, b.h, C.mdf2); R(D0 + b.recF + b.Db - t, 0, t, b.h, C.mdf2);
+    if (!o.costas) { if (b.temRc) { R(xf - rc.e, 0, rc.e, rc.h, '#d9cbb5'); T(xf + 6, rc.h + 12, 'rodapé da casa', 7, 'start', { col: C.cinza }); } if (!(bz && bz.recB)) { it.push({ k: 'l', x1: xf, y1: 0, x2: xf, y2: by + r.H + 40, col: C.cinza, dash: true }); T(xf + 8, by + r.H + 20, 'parede', 8, 'start', { col: C.cinza }); } } }
   R(D0, by, r.Dcx, r.H, '#faf8f3');
   R(D0, by, r.Dcx, t);
   if (bz) {
@@ -165,6 +169,7 @@ function vistas(r) {
   // ---------- TRÁS ----------
   const tx = sx + p.P + gap;
   if (o.rodizio.usa) [tx + sob + 60, tx + sob + r.W - 60].forEach(cx => { R(cx - 36, hR - 8, 72, 8, C.rod); it.push({ k: 'c', x: cx, y: o.rodizio.roda / 2, r: o.rodizio.roda / 2, f: C.rod }); });
+  if (r.bs) R(tx + sob + r.bs.recR, 0, r.bs.Wb, r.bs.h, C.mdf2);   // vista de trás: o lado direito do móvel fica à esquerda
   R(tx + sob, by, r.W, r.H);
   if (r.emb) R(tx + sob + t, by + t, r.Wi, r.Hi, C.mdf2);
   if (r.forno) {

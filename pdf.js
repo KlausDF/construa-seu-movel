@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18o', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18p', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -50,7 +50,7 @@ function capa(doc, r, tipo, desc) {
   // ficha
   const o = p.opt, ficha = [
     ['Material', (C => C.duas ? `MDF ${o.t} mm, ${C.lista.length} cores` : `MDF ${(C.caixa.nome || C.caixa.tipo).slice(0, 18)} ${o.t} mm`)(CORS(o))], ['Fita', `${o.fitaLarg} × ${n(o.fita)} mm`],
-    ['Fundo', `${o.fundo.esp} mm ${o.fundo.tipo}`], ['Base', o.rodizio.usa ? `Rodízio ${n(o.rodizio.h / 10)} cm` : o.parede ? 'Na parede (aéreo)' : r.rp ? `Rodapé ${n(r.hRod / 10)} cm` : 'Direto no chão'],
+    ['Fundo', `${o.fundo.esp} mm ${o.fundo.tipo}`], ['Base', o.rodizio.usa ? `Rodízio ${n(o.rodizio.h / 10)} cm` : o.parede ? 'Na parede (aéreo)' : r.rp ? `Rodapé ${n(r.hRod / 10)} cm` : r.bs ? `Base solta ${n(r.bs.h / 10)} cm, toda fitada` : 'Direto no chão (base fitada)'],
     ['Gavetas', r.nGav ? `${r.nGav} ${(r.gav || []).every(g => g.andar && g.andar.interno) ? 'atrás das portas' : o.frentes}${o.corredica.amort ? ', amortecedor' : ''}` : 'Sem gavetas'], ['Tampo', r.bau ? `Tampa de baú, ${r.bau.abre === 'pistao' ? 'pistão' : 'compasso'}` : o.tamp.usa ? `Tamponamento ${o.tamp.esp} mm` : 'Tampo da caixa']];
   ficha.forEach((f, i) => {
     const cx = 14 + (i % 3) * 61, cy = y + Math.floor(i / 3) * 14;
@@ -166,7 +166,7 @@ function pedido(r) {
   doc.addPage(); const c = cursor(doc);
   c.h2('Pedido de orçamento completo: versão do construtor');
   c.box('Este documento é a sua referência.', `Ele tem as duas medidas (final e de corte), os avisos e o que fazer em caso de divergência. Para a loja, envie o "Pedido para a loja", que é curto e só tem o necessário para cortar e orçar. Os dois têm o mesmo código: ${codigo(p)}. Nunca misture documentos com códigos diferentes. Se a loja pedir as medidas de corte, envie a tabela de peças deste documento.`, [234, 241, 251], [21, 101, 192]);
-  c.p(`Móvel pronto: ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura${o.rodizio.usa ? ' (com rodízio de ' + n(o.rodizio.h / 10) + ' cm)' : r.rp ? ' (com rodapé de ' + n(r.hRod / 10) + ' cm)' : ''} × ${n(p.P / 10)} cm de profundidade. MDF ${corDesc(o)}.`);
+  c.p(`Móvel pronto: ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura${o.rodizio.usa ? ' (com rodízio de ' + n(o.rodizio.h / 10) + ' cm)' : r.rp ? ' (com rodapé de ' + n(r.hRod / 10) + ' cm)' : r.bs ? ' (sobre uma base solta de ' + n(r.bs.h / 10) + ' cm)' : ''} × ${n(p.P / 10)} cm de profundidade. MDF ${corDesc(o)}.`);
   if (lojasLinha(p)) c.p(lojasLinha(p) + (ferrOutra(p) ? ' Leve o pedido de ferragens para a loja ' + ferrOutra(p) + ' e confira se as marcas são as mesmas da ficha (corrediça, perfil, rodízio).' : ''), { fs: 9 });
   // ATENÇÃO
   c.h2('ATENÇÃO NA HORA DA COMPRA', RED);
@@ -210,7 +210,7 @@ function pedido(r) {
 function ONDE(r, x) {
   r = x._r || r; const o = r.p.opt;
   return ({ lat: 'Lados do móvel', tampo: 'Em cima, sobre as laterais', bauT: 'Em cima: a tampa que abre para cima (dobradiças atrás)', bauF: 'Na frente do baú, em pé entre as laterais', base: 'Embaixo, entre as laterais', fundo: r.emb ? 'Atrás, entre laterais, tampo e base' : 'Atrás, por fora da caixa',
-    prat: 'Entre os andares', gfi: 'Frente da gaveta interna, atrás da porta', tira: 'Na frente, entre o módulo de cima e o teto', rodape: 'Embaixo da base, entre as laterais, recuada', rodapeT: 'Embaixo da base, atrás, entre as laterais', gil: 'Lados da caixa do gaveteiro interno (montada fora do móvel)', git: 'Em cima e embaixo da caixa do gaveteiro interno, entre as laterais dela', gtf: 'Tiras de cima e de baixo do gaveteiro interno, na frente', gtt: 'Tiras de cima e de baixo do gaveteiro interno, atrás', gpr: 'Apoiada em cima do gaveteiro interno, de lateral a lateral', gef: 'Em pé, entre a lateral do móvel e o gaveteiro, 10 cm para dentro (fecha o espaço da dobradiça)', get: 'Em pé, entre a lateral do móvel e o gaveteiro, atrás', gab: 'Ferramenta: gabarito para pôr as corrediças (não vai no móvel)', gabt: 'Ferramenta: taco colado na ponta do gabarito (não vai no móvel)', gabp: 'Ferramenta: gabarito para furar os pinos das prateleiras (não vai no móvel)', porta: 'Na frente do vão, com dobradiças', pint: 'Dentro do vão (prateleira solta ou fixa)', dcol: 'Em pé, entre as colunas (da base ao tampo)', div: 'Entre as gavetas', frente: o.frentes === 'embutidas' ? 'No vão da gaveta' : 'Na frente da gaveta, por fora', glat: 'Lados das gavetas',
+    prat: 'Entre os andares', gfi: 'Frente da gaveta interna, atrás da porta', tira: 'Na frente, entre o módulo de cima e o teto', rodape: 'Embaixo da base, entre as laterais, recuada', rodapeT: 'Embaixo da base, atrás, entre as laterais', bsFT: 'Base solta (fica no chão, embaixo do móvel): frente e trás, por fora', bsL: 'Base solta: lados, entre a frente e a trás', bsTr: 'Base solta: travessas do meio, entre a frente e a trás', gil: 'Lados da caixa do gaveteiro interno (montada fora do móvel)', git: 'Em cima e embaixo da caixa do gaveteiro interno, entre as laterais dela', gtf: 'Tiras de cima e de baixo do gaveteiro interno, na frente', gtt: 'Tiras de cima e de baixo do gaveteiro interno, atrás', gpr: 'Apoiada em cima do gaveteiro interno, de lateral a lateral', gef: 'Em pé, entre a lateral do móvel e o gaveteiro, 10 cm para dentro (fecha o espaço da dobradiça)', get: 'Em pé, entre a lateral do móvel e o gaveteiro, atrás', gab: 'Ferramenta: gabarito para pôr as corrediças (não vai no móvel)', gabt: 'Ferramenta: taco colado na ponta do gabarito (não vai no móvel)', gabp: 'Ferramenta: gabarito para furar os pinos das prateleiras (não vai no móvel)', porta: 'Na frente do vão, com dobradiças', pint: 'Dentro do vão (prateleira solta ou fixa)', dcol: 'Em pé, entre as colunas (da base ao tampo)', div: 'Entre as gavetas', frente: o.frentes === 'embutidas' ? 'No vão da gaveta' : 'Na frente da gaveta, por fora', glat: 'Lados das gavetas',
     gfr: 'Frente e fundo da caixa da gaveta', gfun: 'Embaixo de cada gaveta', tamp: o.tamp.sobra ? `Por cima de tudo, sobra ${o.tamp.sobra} mm` : 'Por cima de tudo, justo' })[x.cod] || '';
 }
 function BORDAS(r, x) {

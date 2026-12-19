@@ -18,6 +18,7 @@ function padrao() {
       rodizio: { usa: true, h: 70, roda: 50, cap: 50 },
       rodape: { usa: false, h: 100, recuo: 30 },   // rodapé do próprio móvel: laterais até o chão, base levantada
       rodCasa: { h: 0, e: 0 },                    // rodapé que já existe na parede da casa
+      baseSolta: { usa: false, h: 100, recuo: 30 }, // base solta (Klaus 19/12): quadro à parte, toda fitada, recuada do rodapé da casa; o móvel vai por cima
       tamp: { usa: true, esp: 18, sobra: 10 },
       frentes: 'embutidas', folgaFrente: 2,
       puxador: { tipo: 'perfil', h: 25 },
@@ -77,7 +78,11 @@ function peca(nome, A, B, esp, qtd, fA, fB, extra) {
 
 function calcular(p) {
   const o = p.opt, t = o.t, al = [], av = [];
-  const rp = o.rodape && o.rodape.usa && !o.rodizio.usa && !o.parede ? o.rodape : null, rc = o.rodCasa || { h: 0, e: 0 };
+  // base solta (Klaus 19/12): quadro montado à parte (frente, trás, lados e travessas), todo fitado porque fica no chão.
+  // Ela fica recuada do rodapé da casa (atrás e no lado da parede) e o móvel vai por cima, encostado na parede. A altura dela sai da altura do móvel (A7).
+  const bs0 = o.baseSolta && o.baseSolta.usa && !o.rodizio.usa && !o.parede && !o._abaixo ? o.baseSolta : null;
+  const rp = o.rodape && o.rodape.usa && !o.rodizio.usa && !o.parede && !bs0 ? o.rodape : null, rc = o.rodCasa || { h: 0, e: 0 };
+  const noChao = !o.rodizio.usa && !o.parede && !o._abaixo && !bs0 && !rp;   // a borda de baixo encosta no chão: leva fita (umidade, Klaus 19/12)
   // puxador passante (Klaus 18/12): a própria frente passa da caixa e vira o puxador. Aéreo: passa para baixo; no chão: para cima.
   // A altura do móvel não muda (A7): a caixa encolhe o que a frente passa. Com tamponamento, a frente sobe na altura dele e ele fica recuado.
   // Frente embutida, ou módulo com outro encostado do lado de puxar: não passa; fica uma fresta de pas mm para os dedos.
@@ -86,7 +91,7 @@ function calcular(p) {
   const pasLivre = !!pas && o.frentes !== 'embutidas' && !(pasBaixo ? o._abaixo : o._acima) && pasBorda0.some(a => a && (a.tipo === 'gavetas' && !a.interno || a.tipo === 'portas' && !o.semPorta));
   const pasE = !pasLivre ? 0 : !pasBaixo && o.tamp.usa ? Math.min(pas, o.tamp.esp) : pas;
   const hPasB = pasBaixo ? pasE : 0, hPasC = !pasBaixo && !o.tamp.usa ? pasE : 0, tampRec = pasE && !pasBaixo && o.tamp.usa ? PAS_DEDO : 0;
-  const hRod = (o.rodizio.usa ? o.rodizio.h : rp ? rp.h : 0) + hPasB;
+  const hRod = (o.rodizio.usa ? o.rodizio.h : rp ? rp.h : bs0 ? Math.max(30, +bs0.h || 0) : 0) + hPasB;
   // baú (Klaus 19/12): o tampo vira uma tampa que abre para cima, presa atrás por dobradiças, com pistão a gás (ou compasso) segurando aberta.
   // A tampa passa "pega" mm na frente (padrão 2 cm) para os dedos levantarem: a caixa fica pega mm mais rasa, a profundidade do móvel não muda.
   const bau = o.bau && o.bau.usa ? o.bau : null, pega = bau ? Math.max(0, Math.min(40, bau.pega != null ? +bau.pega : 20)) : 0;
@@ -153,13 +158,26 @@ function calcular(p) {
 
   // ---------- peças ----------
   const pcs = [];
-  const fitaLat = [1 + (o.costas ? 1 : 0), o.rodizio.usa || o.parede ? 1 : 0];
+  const fitaLat = [1 + (o.costas ? 1 : 0), o.rodizio.usa || o.parede || bs0 || rp || noChao ? 1 : 0];   // borda de baixo: aparece (rodízio, aéreo, base solta) ou encosta no chão
   pcs.push(peca('Lateral', H - t + (rp ? hRod : 0), Dcx, t, 2, fitaLat[0], fitaLat[1], { cod: 'lat' }));
   // rodapé do móvel: laterais descem até o chão; uma tira na frente (recuada) e uma travessa atrás, entre as laterais
   const recorte = rc.h > 0 && rc.e > 0 && !o.parede && !o.costas ? { h: rc.h + 5, e: rc.e + 5 } : null;
   if (rp) {
-    pcs.push(peca('Rodapé do móvel (frente)', Wi, hRod, t, 1, 0, 0, { cod: 'rodape' }));
-    pcs.push(peca('Travessa de trás do rodapé', Wi, hRod - (recorte && recorte.h < hRod ? 0 : 0), t, 1, 0, 0, { cod: 'rodapeT' }));
+    pcs.push(peca('Rodapé do móvel (frente)', Wi, hRod, t, 1, 1, 0, { cod: 'rodape' }));   // borda de baixo no chão: fita
+    pcs.push(peca('Travessa de trás do rodapé', Wi, hRod, t, 1, 1, 0, { cod: 'rodapeT' }));
+  }
+  // base solta: recuo atrás e no lado da parede = espessura do rodapé da casa + 5 mm; na frente e nos lados livres, o recuo escolhido
+  let bs = null;
+  if (bs0) {
+    const temRc = rc.h > 0 && rc.e > 0, recPar = temRc ? rc.e + 5 : 0, recF = Math.max(0, +bs0.recuo || 0);
+    const parE = ['esq', 'ambos'].includes(o.encParede), parD = ['dir', 'ambos'].includes(o.encParede);
+    const recT = o.costas ? recF : recPar, recL = parE ? recPar : recF, recR = parD ? recPar : recF;
+    const Wb = r1(W - recL - recR), Db = r1(Dcx + (emb ? 0 : tf) - recT - recF), Ls = r1(Db - 2 * t), hb = hRod - hPasB;
+    const nTr = Math.max(0, Math.ceil(Wb / 600 - 1e-9) - 1);   // travessa no meio a cada 60 cm, no máximo
+    bs = { h: hb, Wb, Db, Ls, recT, recF, recL, recR, parE, parD, nTr, temRc, xTr: Array.from({ length: nTr }, (_, i) => r1((i + 1) * Wb / (nTr + 1))) };
+    pcs.push(peca('Base solta: frente e trás', Wb, hb, t, 2, 2, 2, { cod: 'bsFT' }));
+    pcs.push(peca('Base solta: lados', Ls, hb, t, 2, 2, 2, { cod: 'bsL' }));
+    if (nTr) pcs.push(peca('Base solta: travessa do meio', Ls, hb, t, nTr, 2, 2, { cod: 'bsTr' }));
   }
   // baú: o andar de cima (único, 1 coluna) é o espaço do baú, fechado na frente por uma frente fixa, embutida entre as laterais
   const bauA = bau ? colunas[0].andares[colunas[0].andares.length - 1] : null;
@@ -169,9 +187,9 @@ function calcular(p) {
   }
   else if (o.travessas) pcs.push(peca('Travessa do tampo (frente e trás)', W, 100, t, 2, 1, 0, { cod: 'tampo' }));
   else pcs.push(peca(o.tamp.usa ? 'Tampo da caixa (sobre as laterais)' : 'Tampo (sobre as laterais)', W, Dcx, t, 1, 1 + (o.costas ? 1 : 0), 2, { cod: 'tampo' }));
-  pcs.push(peca('Base', Wi, Dcx, t, 1, 1 + (o.costas ? 1 : 0), 0, { cod: 'base' }));
+  pcs.push(peca('Base', Wi, Dcx, t, 1, noChao ? 2 : 1 + (o.costas ? 1 : 0), noChao ? 2 : 0, { cod: 'base' }));   // direto no chão: a base toda fitada, mesmo sem aparecer (umidade, Klaus 19/12)
   if (emb) pcs.push(peca('Fundo (embutido)', Wi, Hi, tf, 1, 0, 0, { cod: 'fundo' }));
-  else pcs.push(peca('Fundo (sobreposto, atrás)', W, H, tf, 1, o.costas ? 1 : 0, o.costas ? 1 : 0, { cod: 'fundo' }));
+  else pcs.push(peca('Fundo (sobreposto, atrás)', W, H, tf, 1, o.costas ? 1 : noChao ? 1 : 0, o.costas ? 1 : 0, { cod: 'fundo' }));
   if (nCol > 1) pcs.push(peca('Divisória entre colunas', Hi, Din, t, nCol - 1, 1, 0, { cod: 'dcol' }));
   colunas.forEach(k => k.andares.forEach((a, i) => { if (a.pratY !== undefined) pcs.push(peca(k.andares[i + 1].tipo === 'forno' ? 'Prateleira do forno' : 'Prateleira divisória', k.w, Din, t, 1, 1, 0, { cod: 'prat' })); }));
 
@@ -255,7 +273,8 @@ function calcular(p) {
         const naLateral = lado === 'esq' ? a.col === 0 : a.col === nCol - 1;
         const naParede = lado === 'esq' ? parL : parR;
         const dob = embP ? 'supercurva' : naLateral && !naParede ? 'reta' : 'curva';
-        const x = embP ? a.x0 + f + i * (pw + 3) : a.x0 - cL + i * (pw + 3), y = (embP ? a.y0 + f : a.y0 - cB) - (pasBaixo ? pv : 0);
+        // porta do lado da parede à direita: presa na borda direita, para ficar exatamente RECUO_PAR mm para dentro (o arredondamento da largura fica na fresta do meio)
+        const x = embP ? a.x0 + f + i * (pw + 3) : naParede && lado === 'dir' ? a.x0 + a.w + cR - pw : a.x0 - cL + i * (pw + 3), y = (embP ? a.y0 + f : a.y0 - cB) - (pasBaixo ? pv : 0);
         const nd = nDob(phTot), dy = Array.from({ length: nd }, (_, j) => r1(100 + j * (phTot - 200) / (nd - 1)));
         portas.push({ andar: a, ai, x: r1(x), y: r1(y), w: pw, wc, h: ph, hTot: phTot, lado, nd, dy, dob, eF: eP, perf: perfP, perfPos: perfLado ? 'lado' : 'topo', pas: pv, parede: naParede });
         pcs.push(peca('Porta', wc, ph, eP, 1, 2, 2, { cod: 'porta' }));
@@ -356,9 +375,10 @@ function calcular(p) {
   let nGavP = 0; gavs.forEach(d => { nGavP += 4 * nPar(d.bh, esp); if (d.g.cf.tipo === 'oculta') nGavP += 2 * nPar(d.cl, esp); });   // oculta: o fundo é parafusado pelas laterais
   let nGiCx = 0, nGiCad = 0, nGiBox = 0; gis.forEach(x => { nGiCx += (x.andar.gtira ? 16 : 4 * nPar(x.dg, esp)) + (x.prat ? 4 : 0); nGiCad += 4 * nCad(x.hg); nGiBox += 4 * nPar(x.hg, 300); });   // caixa; espelho preso na lateral do móvel com cadeirinhas; caixa parafusada nos espelhos
   const nRodP = rp ? 2 * 2 + 2 * nPar(Wi, esp) : 0;   // tiras do rodapé: 2 parafusos em cada ponta pela lateral + pela base, de cima
+  const nBsQ = bs ? (2 + bs.nTr) * 4 : 0, nBsM = bs ? 2 * nPar(bs.Wb, 150) : 0;   // base solta: 2 parafusos em cada ponta dos lados e travessas; o móvel preso nela por dentro, a cada 15 cm na frente e atrás (Klaus 19/12: mais robusto)
   const nFundoP = (o.parede || bau) && emb && tf >= 15 ? 2 * nPar(Hi, esp) + (o.travessas || bau ? 0 : nPar(Wi, esp)) + nPar(Wi, esp) : 0;   // baú: as dobradiças da tampa vão no fundo, então ele também é parafusado   // aéreo: fundo de 15 mm também parafusado pelas laterais, tampo e base
-  const p40 = nLatBase + nLatPrat + nTampo + nDivP + nGavP + nDcolP + nRodP + nFundoP + nGiCx + nGiBox + nBauF;
-  const fix = { esp, nRodP, nFundoP, nLatBase, nLatPrat, nTampo, nDivP, nGavP, nDcolP, nGiCx, nGiCad, nGiBox, nBauF, p40 };
+  const p40 = nLatBase + nLatPrat + nTampo + nDivP + nGavP + nDcolP + nRodP + nFundoP + nGiCx + nGiBox + nBauF + nBsQ + nBsM;
+  const fix = { esp, nRodP, nBsQ, nBsM, nFundoP, nLatBase, nLatPrat, nTampo, nDivP, nGavP, nDcolP, nGiCx, nGiCad, nGiBox, nBauF, p40 };
   if (o.rodizio.usa) F.push({ item: 'Rodízio giratório com placa', qtd: 4, un: '', esp: `Roda de ${o.rodizio.roda} mm, ${o.rodizio.h} mm do chão até a placa, ${o.rodizio.cap} kg cada; 2 com freio` });
   const porCor = {}; gavs.forEach(d => { if (d.cor) porCor[d.cor] = (porCor[d.cor] || 0) + 1; });
   const CFo = corrDe(o), vf1 = v => String(v).replace('.', ',');
@@ -440,7 +460,8 @@ function calcular(p) {
     if (p14) { p14.qtd += q14; p14.esp = p14.esp.replace(', se não', ', ' + s14 + ', se não'); } else F.push({ item: 'Parafuso 3,5 × 14 mm', qtd: q14, un: '', esp: s14[0].toUpperCase() + s14.slice(1) + ', se não vierem com parafusos' });
     if (!pega) F.push({ item: 'Puxador (botão ou alça) para a tampa', qtd: 1, un: '', esp: 'Na borda da frente da tampa, com parafuso de 25 mm' });
   }
-  const tapa = nLatBase + nLatPrat + (nDivP ? nDivP / 2 : 0) + (bau ? 2 * nPar(bauA.hh, esp) : 0);
+  const tapa = nLatBase + nLatPrat + (nDivP ? nDivP / 2 : 0) + (bau ? 2 * nPar(bauA.hh, esp) : 0) + nBsQ / 2 + nBsM;   // base solta: os parafusos de dentro do móvel levam tapa-furo
+  if (bs) F.push({ item: 'Calço plástico para nivelar', qtd: 8, un: '', esp: 'Embaixo da base solta, se o chão não for plano' });
   F.push({ item: 'Tapa-furo adesivo ' + o.cor.toLowerCase(), qtd: compra(tapa), un: '', esp: '' });
   F.push({ item: 'Cola branca para madeira', qtd: 1, un: '', esp: '' });
 
@@ -451,9 +472,13 @@ function calcular(p) {
   const total = r1(kg + carga);
   if (o.parede && (emb ? tf : tf) < 15) al.push({ tipo: 'erro', id: 'fundoAereo', txt: `Armário na parede é parafusado pelo fundo: o fundo precisa ter 15 mm ou mais (está com ${tf} mm).`, fix: 'Usar fundo de 15 mm embutido' });
   if (o.parede && !emb && tf >= 15) av.push('Aéreo com fundo sobreposto de 15 mm: os parafusos da parede atravessam o fundo. Funciona, mas o embutido dá mais esquadro.');
+  if (bs && bs.temRc && bs.h < rc.h + 5) al.push({ tipo: 'erro', id: 'baseBaixa', txt: `A base solta (${r1(bs.h / 10)} cm) é mais baixa que o rodapé da casa (${r1(rc.h / 10)} cm): o móvel bateria nele e não encostaria na parede.`, fix: `Subir a base solta para ${r1((rc.h + 10) / 10)} cm` });
+  if (bs && (bs.Ls < 100 || bs.Wb < 150)) al.push({ tipo: 'erro', id: 'baseMini', txt: `A base solta ficou pequena demais (${r1(bs.Wb / 10)} × ${r1(bs.Db / 10)} cm) com esses recuos.`, fix: 'Deixar a base rente na frente' });
+  if (bs) av.push(`Base solta de ${r1(bs.h / 10)} cm: um quadro montado à parte, todo fitado (fica no chão, protege da umidade). ${bs.temRc ? `Ela fica ${r1(bs.recT / 10)} cm para a frente${bs.parE || bs.parD ? ' e ' + r1((bs.parE ? bs.recL : bs.recR) / 10) + ' cm longe da parede do lado' : ''}, para não bater no rodapé da casa (${r1(rc.h / 10)} × ${r1(rc.e / 10)} cm); o móvel vai por cima e encosta na parede. ` : ''}Ela é recalculada sozinha quando muda o móvel; a altura do móvel continua ${r1(p.A / 10)} cm.`);
+  if (!bs && !rp && noChao && rc.h > 0 && rc.e > 0 && !o.costas) al.push({ tipo: 'erro', id: 'baseSug', txt: `A parede tem rodapé de ${r1(rc.h / 10)} × ${r1(rc.e / 10)} cm: direto no chão, o móvel fica ${r1(rc.e / 10)} cm afastado da parede.`, fix: `Usar base solta de ${r1(Math.max(100, rc.h + 10) / 10)} cm` });
   if (rp && rc.h > 0 && rp.h < rc.h + 5) al.push({ tipo: 'erro', id: 'rodapeBaixo', txt: `O rodapé do móvel (${r1(rp.h / 10)} cm) é mais baixo que o rodapé da casa (${r1(rc.h / 10)} cm): a base bateria nele.`, fix: `Subir o rodapé do móvel para ${r1((rc.h + 10) / 10)} cm` });
   if (recorte && rp) av.push(`Rodapé da casa de ${r1(rc.h / 10)} × ${r1(rc.e / 10)} cm: as laterais levam um recorte de ${r1(recorte.h / 10)} × ${r1(recorte.e / 10)} cm no canto de baixo, atrás, e a travessa de trás do rodapé fica ${r1(recorte.e / 10)} cm para a frente. Assim o móvel encosta na parede.`);
-  else if (recorte && !o.parede) av.push(`Rodapé da casa de ${r1(rc.h / 10)} × ${r1(rc.e / 10)} cm: ${o.rodizio.usa && hRod > rc.h ? 'o rodízio deixa o móvel acima dele e o móvel encosta na parede.' : `sem o rodapé do móvel, o móvel fica ${r1(rc.e / 10)} cm afastado da parede. Para encostar, escolha "Rodapé do móvel" na Base.`}`);
+  else if (recorte && !o.parede && !bs && !noChao) av.push(`Rodapé da casa de ${r1(rc.h / 10)} × ${r1(rc.e / 10)} cm: ${o.rodizio.usa && hRod > rc.h ? 'o rodízio deixa o móvel acima dele e o móvel encosta na parede.' : `sem o rodapé do móvel, o móvel fica ${r1(rc.e / 10)} cm afastado da parede. Para encostar, escolha "Rodapé do móvel" na Base.`}`);
   if (o.rodizio.usa) {
     const porRoda = r1(total / 3);
     if (porRoda > o.rodizio.cap) al.push({ tipo: 'erro', id: 'rod', need: porRoda, txt: `Cada rodízio precisa aguentar ${porRoda} kg, mas o escolhido aguenta ${o.rodizio.cap} kg.`, fix: `Usar rodízio de ${CAPS_ROD.find(v => v >= porRoda) || 150} kg` });
@@ -514,7 +539,7 @@ function calcular(p) {
   const vistos = new Set(), alertas = al.filter(x => { x.txt = x.txt.replace(/(\d)\.(\d)/g, '$1,$2'); if (vistos.has(x.txt)) return false; vistos.add(x.txt); return true; });
   av.forEach((x, i) => av[i] = x.replace(/(\d)\.(\d)/g, '$1,$2'));
   const avisos = av.filter((x, i) => av.indexOf(x) === i);
-  return { p, W, D, H, bau: bauR, pas, pasE, hPasB, hPasC, tampP, Wi, Hi, Din, Dcx, t, tf, emb, portasExt, hRod, rp, recorte: rp ? recorte : null, paredeFix, tE, sob, andares, prats, colunas, nCol, divCol, cadDiv, cadFundo, cadPint, nGavInt, gis, pratsDiv, usin, portas, pints, suportes, cabs, nPor, eP, pecas: lista, gav, gavs, ferragens: F, fita, fitaC, fix, cad, nTp, tGrid, kg: r1(kg), total, alertas, avisos, chapas, idDe, nGav, nDiv, forno };
+  return { p, W, D, H, bau: bauR, pas, pasE, hPasB, hPasC, tampP, Wi, Hi, Din, Dcx, t, tf, emb, portasExt, hRod, rp, bs, recorte: rp ? recorte : null, paredeFix, tE, sob, andares, prats, colunas, nCol, divCol, cadDiv, cadFundo, cadPint, nGavInt, gis, pratsDiv, usin, portas, pints, suportes, cabs, nPor, eP, pecas: lista, gav, gavs, ferragens: F, fita, fitaC, fix, cad, nTp, tGrid, kg: r1(kg), total, alertas, avisos, chapas, idDe, nGav, nDiv, forno };
 }
 
 function nomeAndar(a, g) { const nc = g ? g.nc : a.n, nl = g ? g.nl : (a.lin || 1); return a.tipo === 'gavetas' ? (nc * nl === 1 ? '1 gaveta' : nc > 1 && nl > 1 ? `${nc * nl} gavetas (${nc} lado a lado × ${nl} empilhadas)` : nl > 1 ? `${nl} gavetas empilhadas` : nc ? `${nc} gavetas lado a lado` : 'gavetas') : a.tipo === 'forno' ? 'nicho do forno' : (a.tipo === 'portas' ? ((a._np || a.np || 0) === 1 ? '1 porta' : (a._np || a.np) ? (a._np || a.np) + ' portas' : 'portas') : 'vão aberto') + (a.pint ? `, ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : '') + (a.cab ? ', cabideiro' : ''); }
@@ -567,10 +592,10 @@ function corResumo(o, frase) { const C = MOVEL.coresDe(o); if (!C.duas) return C
   const ps = [['caixa', 'caixa', 'por fora'], ['dentro', 'por dentro', 'por dentro'], ['frente', 'portas', 'nas portas'], ['gaveta', 'frentes de gaveta', 'nas frentes de gaveta']].filter(([k], i) => i === 0 || C[k].txt !== C.caixa.txt || (k === 'gaveta' && C.gaveta.txt !== C.frente.txt));
   return frase ? ps.map(([k, , f]) => `${C[k].txt} ${f}`).join(', ') : ps.map(([k, l]) => `${l[0].toUpperCase() + l.slice(1)}: ${C[k].txt}`).join(' · '); }
 // em que parte (cor) sai cada peça
-const COD_DENTRO = /^(div|dcol|prat|pint|fundo|glat|gfr|gfun|gfi|gil|git|gef|get|gpr|gtf|gtt|gab|gabp|gabt|rodapeT)$/;
+const COD_DENTRO = /^(div|dcol|prat|pint|fundo|glat|gfr|gfun|gfi|gil|git|gef|get|gpr|gtf|gtt|gab|gabp|gabt|rodapeT|bsTr)$/;
 function corK(o, x, C) { C = C || coresDe(o); const k = x.cod || '';
   if (k === 'porta') return 'frente'; if (k === 'frente') return 'gaveta';
-  if (k === 'tamp') return C.tamp ? 'frente' : 'caixa'; if (k === 'rodape') return C.rod ? 'frente' : 'caixa';
+  if (k === 'tamp') return C.tamp ? 'frente' : 'caixa'; if (k === 'rodape' || k === 'bsFT' || k === 'bsL') return C.rod ? 'frente' : 'caixa';
   if (k === 'rodapeT') return 'dentro';
   return COD_DENTRO.test(k) ? 'dentro' : 'caixa'; }
 const veioCor = (o, tipo) => o.veio != null ? !!o.veio : tipo === 'Amadeirado';
@@ -700,13 +725,13 @@ function sincTorres(p) {
   p.modulos.forEach((m, j) => { if (j !== mi && m.nivel === ab.nivel) { m.A = p.A; m.P = p.P; } });
     // harmonia: as opções do móvel aberto valem para todos (cor, espessura, fita, frentes, puxador, fundo...).
   // A base (rodapé, rodízio, rodapé da casa) só existe no andar de baixo; os de cima apoiam no módulo de baixo.
-  const LOCAL = ['rodape', 'rodizio', 'rodCasa', 'semPorta', 'tamp'];
+  const LOCAL = ['rodape', 'rodizio', 'rodCasa', 'baseSolta', 'semPorta', 'tamp'];
   const base0 = ab.nivel === 0 ? p.opt : (p.modulos.find(m => m.nivel === 0) || {}).opt;
   p.modulos.forEach((m, j) => {
     const o = j === mi ? p.opt : m.opt; if (!o) return;
     if (j !== mi) Object.keys(p.opt).forEach(k => { if (!LOCAL.includes(k)) o[k] = JSON.parse(JSON.stringify(p.opt[k])); });
-    if (m.nivel > 0) { o.rodizio = Object.assign({}, o.rodizio, { usa: false }); o.rodape = Object.assign({}, o.rodape || { h: 100, recuo: 30 }, { usa: false }); o.rodCasa = { h: 0, e: 0 }; }
-    else if (base0 && o !== base0) ['rodape', 'rodizio', 'rodCasa'].forEach(k => { if (base0[k]) o[k] = JSON.parse(JSON.stringify(base0[k])); });
+    if (m.nivel > 0) { o.rodizio = Object.assign({}, o.rodizio, { usa: false }); o.rodape = Object.assign({}, o.rodape || { h: 100, recuo: 30 }, { usa: false }); o.baseSolta = Object.assign({}, o.baseSolta || { h: 100, recuo: 30 }, { usa: false }); o.rodCasa = { h: 0, e: 0 }; }
+    else if (base0 && o !== base0) ['rodape', 'rodizio', 'rodCasa', 'baseSolta'].forEach(k => { if (base0[k]) o[k] = JSON.parse(JSON.stringify(base0[k])); });
   });
 }
 function ajustarParede(p) {
@@ -884,6 +909,14 @@ function verificar(R) {
     ok(lat && perto(latL + t + (r.rp ? 0 : r.hRod) + r.tE + (r.hPasC || 0), p.A), `${nm}altura: lateral ${latL} + tampo ${t} + base/rodízio ${r.rp ? 0 : r.hRod} + tamponamento ${r.tE}${r.hPasC ? ' + porta passante ' + r.hPasC : ''} = ${r1(latL + t + (r.rp ? 0 : r.hRod) + r.tE + (r.hPasC || 0))} (móvel ${p.A})`);
     ok(perto(r.Wi + 2 * t, r.W) && perto(r.W + 2 * r.sob, p.L), `${nm}largura: ${r.Wi} por dentro + 2 laterais de ${t} = ${r.W}${r.sob ? ' + sobras do tamponamento' : ''} (móvel ${p.L})`);
     const pg = r.bau ? r.bau.pega : 0;
+    if (r.bs) {   // base solta (Klaus 19/12): cabe embaixo da caixa, recuada do rodapé da casa, toda fitada, e o móvel continua com a altura pedida
+      const b = r.bs, rc = o.rodCasa || { h: 0, e: 0 };
+      ok(perto(b.recL + b.Wb + b.recR, r.W) && perto(b.recT + b.Db + b.recF, r.Dcx + (r.emb ? 0 : r.tf)), `${nm}base solta: ${b.Wb} × ${b.Db} cabe embaixo da caixa (${r.W} × ${r1(r.Dcx + (r.emb ? 0 : r.tf))}) com os recuos`);
+      ok(perto(b.h, r.hRod - (r.hPasB || 0)), `${nm}base solta: altura ${b.h} = espaço embaixo da caixa`);
+      if (b.temRc) ok(b.h >= rc.h + 5 && (o.costas || b.recT >= rc.e + 5) && (!b.parE || b.recL >= rc.e + 5) && (!b.parD || b.recR >= rc.e + 5), `${nm}base solta: passa por cima do rodapé da casa (${rc.h} × ${rc.e}) e fica longe dele atrás e no lado da parede`);
+      ['bsFT', 'bsL'].forEach(k => ok(r.pecas.some(x => x.cod === k), `${nm}base solta: peça ${k} na lista`));
+    }
+    if (!r.bs && !r.rp && !o.rodizio.usa && !o.parede && !o._abaixo) { const bs = r.pecas.find(x => x.cod === 'base'); ok(bs && bs.mais === 2 && bs.menos === 2, `${nm}direto no chão: base com fita nos 4 lados (umidade)`); }
     ok(perto(r.Dcx + (r.emb ? 0 : r.tf) + r.sob + pg, p.P), `${nm}profundidade: caixa ${r.Dcx}${r.emb ? '' : ' + fundo ' + r.tf}${r.sob ? ' + sobra ' + r.sob : ''}${pg ? ' + pega da tampa ' + pg : ''} = ${p.P}`);
     if (r.bau) {   // baú (Klaus 19/12): tampa cobre a caixa toda e passa a pega na frente; frente fixa fecha o andar de cima; dobradiças e pistões na lista
       const tp0 = r.pecas.find(x => x.cod === 'bauT'), tp = tp0 && (perto(tp0.L, r.W) ? tp0 : Object.assign({}, tp0, { L: tp0.C, C: tp0.L })), fr = r.pecas.find(x => x.cod === 'bauF'), b = r.bau;
@@ -952,7 +985,7 @@ function verificar(R) {
       if (+nv === 0) ok(rs.every(x => !!x.rp === !!rs[0].rp && x.hRod === rs[0].hRod), `andar 1: todos os módulos de baixo com a mesma base (${rs[0].rp ? 'rodapé de ' + rs[0].hRod : rs[0].hRod ? 'rodízio' : 'direto no chão'})`); });
   }
   const CHV = (R.chapas && R.chapas.ch) || CHAPA;
-  const S1 = ['lat', 'tampo', 'base', 'bauF', 'prat', 'pint', 'dcol', 'porta', 'frente', 'gfi', 'gil', 'gtf', 'git', 'gpr'], S4 = ['porta', 'frente', 'gfi'];
+  const S1 = ['lat', 'tampo', 'base', 'bauF', 'prat', 'pint', 'dcol', 'porta', 'frente', 'gfi', 'gil', 'gtf', 'git', 'gpr'], S4 = ['porta', 'frente', 'gfi', 'bsFT', 'bsL', 'bsTr'];
   R.pecas.forEach(x => {
     const ruim = !(x.L > 0 && x.C > 0 && x.cL > 0 && x.cC > 0 && isFinite(x.L + x.C + x.cL + x.cC + x.qtd));
     ok(!ruim && Math.max(x.cL, x.cC) <= CHV.L && Math.min(x.cL, x.cC) <= CHV.C, `${x.id} ${x.nome}: ${x.L} × ${x.C} cabe na chapa de ${mmChapa(CHV)}`);
