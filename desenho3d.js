@@ -107,7 +107,7 @@
 
   // ---------- cena ----------
   // movimento (Klaus 17/12, ideia do MarcenaPro): portas giram e gavetas correm aos poucos; vista explodida afasta as peças do centro
-  let mov = [], estA = 0, alvoA = 0, estE = 0, alvoE = 0, tPrev = 0;
+  let mov = [], estA = 0, alvoA = 0, estE = 0, alvoE = 0, tPrev = 0, subE = 0;   // subE: quanto o móvel explodido sobe, para a parte de baixo não entrar no piso (Klaus 19/12)
   function pose() {
     mov.forEach(q => {
       if (q.pistao) {   // ponta de cima: gira com a tampa (mesmo ângulo), em volta da dobradiça
@@ -115,7 +115,7 @@
         const A = new THREE.Vector3(...P.A), Bv = new THREE.Vector3(bx, y, z), d = Bv.clone().sub(A), L = d.length();
         q.o.position.copy(A).add(Bv).multiplyScalar(0.5); q.o.scale.set(1, Math.max(1, L), 1); q.o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); q.o.visible = estE < 0.05; return;
       }
-      const ex = (estE > 0 && alvo) ? q.c.clone().sub(alvo).multiplyScalar(0.55 * estE) : null;
+      const ex = (estE > 0 && alvo) ? q.c.clone().sub(alvo).multiplyScalar(0.55 * estE).add(new THREE.Vector3(0, subE * estE, 0)) : null;
       q.o.position.copy(q.base); if (ex) q.o.position.add(ex);
       if (q.gav) q.o.position.z -= q.gav * (1 - estA);
       if (q.interno) q.o.visible = estA > 0.03;
@@ -133,7 +133,7 @@
     if (grupo) { cena.remove(grupo); grupo.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
     grupo = new THREE.Group(); mov = [];
     const lista = todas(R, true), mats = {};
-    const reg = (o, b, extra) => mov.push(Object.assign({ o, base: o.position.clone(), c: new THREE.Vector3(b.x + (b.w || 0) / 2, b.y + (b.h || 0) / 2, b.z + (b.d || 0) / 2), gav: b.gav || 0, interno: !!b.interno }, extra || {}));
+    const reg = (o, b, extra) => mov.push(Object.assign({ o, base: o.position.clone(), c: new THREE.Vector3(b.x + (b.w || 0) / 2, b.y + (b.h || 0) / 2, b.z + (b.d || 0) / 2), hy: (b.h || 0) / 2, gav: b.gav || 0, interno: !!b.interno }, extra || {}));
     const mat = c => mats[c] || (mats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: c === 0x9aa3ad ? 0.6 : 0 }));
     const linha = new THREE.LineBasicMaterial({ color: 0x3a3630, transparent: true, opacity: 0.55 });
     const caixa = b => { const g = new THREE.BoxGeometry(b.w, b.h, b.d), m = new THREE.Mesh(g, mat(b.c)); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), linha)); return m; };
@@ -172,7 +172,10 @@
     });
     const eS = estE, aS = estA; estE = 0; pose();
     const caixaT = new THREE.Box3().setFromObject(grupo), tam = caixaT.getSize(new THREE.Vector3());
-    alvo = caixaT.getCenter(new THREE.Vector3()); estE = eS; estA = aS; pose();
+    alvo = caixaT.getCenter(new THREE.Vector3());
+    // explodido: a peça mais baixa desce 0,55 × a distância ao centro; sobe tudo o bastante para ela ficar 4 cm acima do piso
+    subE = mov.filter(q => !q.pistao).reduce((m, q) => Math.max(m, -(q.c.y + 0.55 * (q.c.y - alvo.y) - (q.hy || 0))), 0); if (subE > 0) subE += 40;
+    estE = eS; estA = aS; pose();
     tamMov = tam; esf.r = distancia();
     const chao = new THREE.Mesh(new THREE.PlaneGeometry(tam.x * 4 + 2000, tam.z * 4 + 2000), new THREE.MeshStandardMaterial({ color: 0xe9ecf1, roughness: 1 }));
     chao.rotation.x = -Math.PI / 2; chao.position.set(alvo.x, -1, alvo.z); grupo.add(chao);
