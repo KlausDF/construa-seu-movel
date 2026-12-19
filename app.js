@@ -332,7 +332,7 @@ function render() {
   if (CLIENTE) htmlCliente();
   if (typeof docsListaUI === 'function' && !CLIENTE && !JANELA) try { docsListaUI(); } catch (e) { }
   $('#bDesfazer').disabled = $('#bDesfazer2').disabled = !pilha.length;
-  renderTab();
+  renderTab(); cliBox();
   document.body.classList.toggle('travado', TRAVA.includes(p.status));
   $('#lockTxt').textContent = `Este projeto está "${p.status}" na versão v${p.versao}. Para mudar alguma medida, crie a versão v${p.versao + 1}: os PDFs saem com a versão nova.`;
 }
@@ -365,6 +365,7 @@ function renderTab() {
     const FC = r.fitaC || { [MOVEL.coresDe(p.opt).caixa.txt]: r.fita };
     Object.keys(FC).forEach(cn => { const fit = FC[cn]; Object.keys(fit).forEach(l => { let ml = 0; const es = Object.keys(fit[l]); es.forEach((e, k) => { ml += fit[l][e]; tot += fit[l][e]; h += `<tr><td>${esc(cn)} ${l} × ${nf(p.opt.fita)} mm</td><td>${e} mm</td><td>${nf(fit[l][e] / 1000)} m</td><td>${k === es.length - 1 ? MOVEL.rolosFita(ml).txt : ''}</td></tr>`; }); }); });
     h += `<tr><td colspan="2"><b>Total (com 5 cm de sobra por borda)</b></td><td><b>${nf(tot / 1000)} m</b></td><td></td></tr></tbody></table><p class="hint">Rolos de 20 m e de 50 m, os mais vendidos. Muitas lojas vendem a fita por metro: aí compre só os metros.</p><h3 style="font-size:16px">Plano de corte (estimativa, chapa ${MOVEL.mmChapa(r.chapas.ch || MOVEL.CHAPA)})</h3><p class="hint">Para mudar o tamanho da chapa, use "Tamanho da chapa" nas opções do projeto.</p>`;
+    { const cn = nomeCli(p), n = cn ? doCliente(cn).filter(x => x.id !== p.id).length : 0; if (n) h += `<div class="al ok">${esc(cn)} tem mais ${n} móve${n > 1 ? 'is' : 'l'} salvo${n > 1 ? 's' : ''}. <button class="lnk" data-junta="${esc(cn)}">♻ Juntar as sobras num plano de corte só</button></div>`; }
     if (r.chapas.veio) h += '<p class="hint">Veio respeitado: nenhuma peça foi girada. A seta mostra o sentido do veio da chapa.</p>';
     letrasSobras(r);
     r.chapas.forEach(e => e.chapas.forEach((c, i) => { h += `<p style="margin:10px 0 4px"><b>MDF ${e.esp} mm${e.cor ? ' ' + esc(e.cor) : ''}, ${c.meia ? 'meia chapa' : 'chapa ' + (i + 1)}</b> · aproveitamento de ${c.aprov}%</p>` + svgChapa(c, r.chapas.veio, r.chapas.ch) + sobrasHtml(c); }));
@@ -416,7 +417,7 @@ function travaMedidas() {
 $('#form').addEventListener('input', e => {
   const i = e.target;
   if (i.id === 'nome') { p.nome = i.value; salvar(); docsListaUI(); return; }
-  if (i.dataset.c) { const [a, b] = i.dataset.c.split('.'); p[a][b] = i.value; salvar(); setTimeout(linkCliente, 0); if (a === 'prof') try { localStorage.setItem('csm_prof_v1', JSON.stringify(p.prof)); } catch (e) { } return; }
+  if (i.dataset.c) { const [a, b] = i.dataset.c.split('.'); p[a][b] = i.value; salvar(); if (a === 'cli') cliBox(); setTimeout(linkCliente, 0); if (a === 'prof') try { localStorage.setItem('csm_prof_v1', JSON.stringify(p.prof)); } catch (e) { } return; }
 });
 $('#form').addEventListener('change', e => {
   const i = e.target, v = parseFloat(String(i.value).replace(',', '.'));
@@ -653,9 +654,14 @@ $('#bRef').onclick = () => {
 };
 function dialogo(html) { $('#dlgBody').innerHTML = html; $('#dlg').showModal(); }
 $('#dlgFechar').onclick = () => $('#dlg').close();
+function htmlClientes(t) {   // clientes com 2 ou mais móveis: juntar as sobras das chapas
+  const g = {}; t.forEach(x => { const k = normCli(nomeCli(x)); if (k) (g[k] = g[k] || []).push(x); });
+  const cs = Object.values(g).filter(l => l.length > 1); if (!cs.length) return '';
+  return '<h4 class="cat">♻ Juntar sobras por cliente</h4><p class="hint">Os móveis do mesmo cliente entram num plano de corte só: a sobra de um vira peça do outro.</p><div class="acts">' + cs.map(l => `<button data-junta="${esc(nomeCli(l[0]))}">${esc(nomeCli(l[0]))}: ${l.length} móveis</button>`).join('') + '</div>';
+}
 $('#bProjetos').onclick = () => {
   const t = Object.values(todos()).sort((a, b) => (b.atualizado || 0) - (a.atualizado || 0));
-  dialogo('<h3 style="margin-top:0">Meus projetos</h3><p class="hint">Ficam salvos neste navegador, neste aparelho. Para levar a outro aparelho ou mandar a alguém, use o link ou o arquivo.</p>' + htmlSinc() + '<h4 class="cat">Um projeto</h4><div class="acts"><button data-act="link">Copiar link do projeto aberto</button><button data-act="exp">Salvar arquivo do projeto aberto</button><button data-act="imp">Abrir arquivo de projeto</button></div>' + (t.length ? t.map(x => `<div class="proj"><span><b>${esc(x.nome)}</b><br><small>v${x.versao} · ${esc(x.status)}</small></span><button data-abrir="${x.id}">Abrir</button><button data-arq="${x.id}">Arquivo</button><button data-dup="${x.id}">Copiar</button><button data-del="${x.id}">Apagar</button></div>`).join('') : '<p>Nenhum projeto salvo ainda.</p>'));
+  dialogo('<h3 style="margin-top:0">Meus projetos</h3><p class="hint">Ficam salvos neste navegador, neste aparelho. Para levar a outro aparelho ou mandar a alguém, use o link ou o arquivo.</p>' + htmlSinc() + htmlClientes(t) + '<h4 class="cat">Um projeto</h4><div class="acts"><button data-act="link">Copiar link do projeto aberto</button><button data-act="exp">Salvar arquivo do projeto aberto</button><button data-act="imp">Abrir arquivo de projeto</button></div>' + (t.length ? t.map(x => `<div class="proj"><span><b>${esc(x.nome)}</b><br><small>v${x.versao} · ${esc(x.status)}${nomeCli(x) ? ' · cliente: ' + esc(nomeCli(x)) : ''}</small></span><button data-abrir="${x.id}">Abrir</button><button data-arq="${x.id}">Arquivo</button><button data-dup="${x.id}">Copiar</button><button data-espx="${x.id}" title="Cópia com as colunas e a porta do outro lado">Espelhar</button><button data-del="${x.id}">Apagar</button></div>`).join('') : '<p>Nenhum projeto salvo ainda.</p>'));
 };
 $('#dlgBody').addEventListener('click', e => {
   const mb = e.target.closest('[data-mod]'); if (mb && mb.dataset.mod === 'livre') { montarZero(); return; }
@@ -669,12 +675,87 @@ $('#dlgBody').addEventListener('click', e => {
   if (d.act === 'imp') return importar();
   if (d.abrir) { p = t[d.abrir]; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
   if (d.arq) { exportar(t[d.arq]); toast('Arquivo salvo em Downloads: ' + t[d.arq].nome); return; }
+  if (d.espx) return espelharProjeto(t[d.espx]);
   if (d.dup) { const x = JSON.parse(JSON.stringify(t[d.dup])); x.id = novoId(); x.nome += ' (cópia)'; x.status = 'rascunho'; x.versao = 1; x.historico = []; p = x; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
   if (d.del) { if (e.target.textContent !== 'Confirmar') { e.target.textContent = 'Confirmar'; return; } delete t[d.del]; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { } { const sx = sinc(); sx.apagados = sx.apagados || {}; sx.apagados[d.del] = Date.now(); sincSalvar(sx); } $('#bProjetos').click(); }
 });
 function profSalvo() { try { return JSON.parse(localStorage.getItem('csm_prof_v1')) || null; } catch (e) { return null; } }
 function iniciar(x) { x.id = novoId(); x.historico = []; const pr = profSalvo(); if (pr) x.prof = pr; p = x; pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); window.scrollTo(0, 0); }
 function miniatura(x) { const rr = x.modulos ? MOVEL.calcProjeto(x) : MOVEL.calcular(x), v = DESENHO.vistas(rr); if (rr.mods) return DESENHO.svg(Object.assign({}, v, { items: v.items.filter(i => i.k !== 'd' && i.k !== 't') })); return DESENHO.svg({ w: x.L + 60, h: v.h, x0: -60, y0: -20, items: v.items.filter(i => i.k !== 'd' && i.k !== 't' && (i.x === undefined || i.x < x.L + 30) && (i.x1 === undefined || i.x1 < x.L + 30)) }); }
+// ---------- Duplicar espelhado e Juntar sobras do cliente (Klaus 19/12) ----------
+// Espelhado: o mesmo móvel do outro lado do quarto (colunas e porta trocam de lado). Juntar sobras: os móveis do mesmo
+// cliente entram num plano de corte só, e a sobra da chapa de um vira peça do outro.
+const normCli = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+const nomeCli = x => ((x && x.cli && x.cli.nome) || '').trim();
+function doCliente(nome) { const k = normCli(nome); if (!k) return []; return Object.values(todos()).filter(x => normCli(nomeCli(x)) === k).sort((a, b) => String(a.id).localeCompare(String(b.id))); }
+function nomeEspelhado(n) {
+  const troca = { esquerdo: 'direito', direito: 'esquerdo', esquerda: 'direita', direita: 'esquerda', Esquerdo: 'Direito', Direito: 'Esquerdo', Esquerda: 'Direita', Direita: 'Esquerda', ESQ: 'DIR', DIR: 'ESQ', esq: 'dir', dir: 'esq' };
+  const m = /\b(esquerd[oa]|direit[oa]|Esquerd[oa]|Direit[oa]|ESQ|DIR|esq|dir)\b/;
+  return m.test(n) ? n.replace(m, w => troca[w]) : n + ' (espelhado)';
+}
+function espelharProjeto(x) {
+  salvar();
+  const e = MOVEL.espelhar(x); e.id = novoId(); e.nome = nomeEspelhado(x.nome || 'Móvel'); e.status = 'rascunho'; e.versao = 1; e.historico = [];
+  p = e; pilha = []; anterior = null; mudou = []; if ($('#dlg').open) $('#dlg').close(); preencher(); atualizar(false); salvar(); window.scrollTo(0, 0);
+  toast('Pronto: "' + e.nome + '" criado, com as colunas e a porta do outro lado.');
+}
+function cliBox() {
+  const el = $('#cliJunto'); if (!el || CLIENTE || JANELA) return;
+  const cn = nomeCli(p), outros = cn ? doCliente(cn).filter(x => x.id !== p.id) : [];
+  el.innerHTML = `<button id="bEspelhar" title="Cria uma cópia deste móvel com as colunas e a porta do outro lado">⇆ Duplicar espelhado</button>` +
+    (outros.length ? `<button class="pri" data-junta="${esc(cn)}">♻ Juntar sobras: ${outros.length + 1} móveis de ${esc(cn.split(' ')[0])}</button>`
+      : `<span class="hint">${cn ? `Os outros móveis de ${esc(cn.split(' ')[0])} aparecem aqui quando tiverem o mesmo nome de cliente. Aí dá para juntar as sobras das chapas.` : 'Preencha o nome do cliente (acima) em todos os móveis dele para juntar as sobras das chapas.'}</span>`);
+}
+let JSEL = null, JC = null;
+function juntarSobras(nome) {
+  salvar();
+  const ls = doCliente(nome);
+  if (ls.length < 2) { dialogo(`<h3 style="margin-top:0">Juntar sobras</h3><p>Só achei ${ls.length} móvel com o cliente <b>${esc(nome)}</b>. Abra os outros móveis dele e preencha o mesmo nome de cliente em "Profissional e cliente".</p>`); return; }
+  if (!JSEL || JSEL.cli !== normCli(nome)) JSEL = { cli: normCli(nome), nome, ids: ls.map(x => x.id) };
+  const sel = ls.filter(x => JSEL.ids.includes(x.id));
+  let h = `<h3 style="margin-top:0">♻ Juntar sobras: ${esc(nome)}</h3><p class="hint">Os móveis marcados entram num plano de corte só: a sobra da chapa de um vira peça do outro. Cada móvel ganha uma letra, e as peças ficam A01, B01...</p><div class="jlista">`;
+  h += ls.map(x => { const k = sel.indexOf(x); return `<label class="jchk"><input type="checkbox" data-jsel="${x.id}" ${k >= 0 ? 'checked' : ''}> ${k >= 0 ? `<span class="jl">${String.fromCharCode(65 + k)}</span>` : ''}<b>${esc(x.nome)}</b> <small>${nf(x.L / 10)} × ${nf(x.A / 10)} × ${nf(x.P / 10)} cm · v${x.versao}</small></label>`; }).join('') + '</div>';
+  JC = null;
+  if (sel.length < 2) h += '<div class="al aviso">Marque pelo menos 2 móveis.</div>';
+  else {
+    let C; try { C = MOVEL.calcCliente(sel); } catch (er) { console.error(er); dialogo(h + '<div class="al erro">Não consegui juntar estes móveis: ' + esc(er.message) + '</div>'); return; }
+    JC = { C, nome, sel };
+    const comAl = C.projs.filter(x => x.R.alertas.length);
+    if (comAl.length) h += `<div class="al erro">${comAl.map(x => `${x.letra} (${esc(x.p.nome)})`).join(', ')}: tem ponto em vermelho para corrigir. Abra o móvel e corrija antes de mandar cortar.</div>`;
+    const ks = [...new Set(Object.keys(C.sep).concat(Object.keys(C.jun)))], fch = v => v === 0.5 ? 'meia' : nf(v);
+    h += `<div class="al ${C.economia > 0 ? 'ok' : 'aviso'}" style="font-size:16px">${C.economia > 0 ? `<b>Juntando, você compra ${fch(C.economia)} chapa${C.economia > 1 ? 's' : ''} a menos</b>: ${fch(C.nJun)} em vez de ${fch(C.nSep)}.` : C.economia < 0 ? `<b>Aqui juntar não ajuda</b>: separados dá ${fch(C.nSep)} e juntos ${fch(C.nJun)}. Mande cortar cada móvel com o seu pedido.` : `<b>Juntando, a quantidade de chapas é a mesma (${fch(C.nJun)}).</b> Mesmo assim, as sobras ficam maiores e numa chapa só.`}</div>`;
+    h += `<table><thead><tr><th>MDF</th><th>Cada móvel sozinho</th><th>Todos juntos</th></tr></thead><tbody>${ks.map(k => `<tr><td>${esc(k)}</td><td>${fch(C.sep[k] || 0)}</td><td><b>${fch(C.jun[k] || 0)}</b></td></tr>`).join('')}</tbody></table>`;
+    if (C.chapaDiferente) h += `<div class="al aviso">Os móveis estão com tamanhos de chapa diferentes. Usei a chapa do móvel A (${MOVEL.mmChapa(C.chapas.ch)}).</div>`;
+    h += `<div class="acts" style="margin:10px 0"><button class="pri" data-jpdf="env">Enviar o PDF para a loja</button><button data-jpdf="bx">Baixar o PDF</button></div>`;
+    h += `<p class="hint"><b>Móveis:</b> ${C.projs.map(x => `<b>${x.letra}</b> = ${esc(x.p.nome)}`).join(' · ')}</p>`;
+    let s = 0; C.chapas.forEach(e => e.chapas.forEach(c => { (c.sobras || []).forEach(q => delete q.letra); sobrasUteis(c).forEach(q => q.letra = 'S' + (++s)); }));
+    C.chapas.forEach(e => e.chapas.forEach((c, i) => { const ms = [...new Set(c.pecas.map(q => q.id[0]))].sort().join(' + ');
+      h += `<p style="margin:10px 0 4px"><b>MDF ${e.esp} mm ${esc(e.cor || '')}, ${c.meia ? 'meia chapa' : 'chapa ' + (i + 1)}</b> · aproveitamento de ${c.aprov}% · peças ${ms.length > 1 ? 'dos móveis ' : 'do móvel '}${ms}</p>` + svgChapa(c, e.veio, C.chapas.ch) + sobrasHtml(c); }));
+    h += '<p class="hint">A letra na frente do número diz de qual móvel é a peça. As sobras (S1, S2...) ainda dá para aproveitar. A loja faz o plano final no programa dela; este serve para saber quantas chapas comprar.</p>';
+  }
+  $('#dlg').classList.add('largo'); dialogo(h);
+  $('#dlg').addEventListener('close', () => $('#dlg').classList.remove('largo'), { once: true });
+}
+function pdfJunto() { const doc = PDFS.cliente(JC.C, { cli: JC.nome, prof: JC.sel[0].prof || {} }); return { doc, nome: `plano-de-corte-junto-${arq(JC.nome)}.pdf` }; }
+async function enviarJunto(env) {
+  if (!JC) return; let g; try { g = pdfJunto(); } catch (e) { seguro(() => { throw e; }); return; }
+  const f = new File([g.doc.output('blob')], g.nome, { type: 'application/pdf' });
+  const txt = `Olá! Segue o pedido de orçamento de ${JC.C.projs.length} móveis do mesmo cliente, com o plano de corte junto (${JC.C.nJun === 0.5 ? 'meia chapa' : nf(JC.C.nJun) + ' chapas'}). Peço o orçamento do corte, da fita e das ferragens. Obrigado!`;
+  if (env && !EH_PC && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Plano de corte junto', text: txt }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+  if (env) { try { await navigator.clipboard.writeText(txt); } catch (e) { } toast('PDF baixado e mensagem copiada. Anexe o PDF no WhatsApp ou no e-mail da loja.'); }
+  else toast('PDF baixado: ' + g.nome);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#bEspelhar')) return espelharProjeto(p);
+  const j = e.target.closest('[data-junta]'); if (j) { JSEL = null; return juntarSobras(j.dataset.junta); }
+  const pf = e.target.closest('[data-jpdf]'); if (pf) return enviarJunto(pf.dataset.jpdf === 'env');
+});
+document.addEventListener('change', e => {
+  const c = e.target.closest('[data-jsel]'); if (!c || !JSEL) return;
+  const id = c.dataset.jsel; JSEL.ids = c.checked ? JSEL.ids.concat(id) : JSEL.ids.filter(x => x !== id);
+  juntarSobras(JSEL.nome);
+});
 // ---------- Montar do zero (Klaus 18/12): escolhe tudo em botões e vê o desenho na hora ----------
 let WZ = null;
 const ZB = [['rodizio', 'Rodízios'], ['rodape', 'Rodapé'], ['chao', 'Direto no chão'], ['parede', 'Suspenso na parede']];

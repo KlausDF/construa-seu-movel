@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18f', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18g', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -88,21 +88,22 @@ function faixas(doc, tipo, nome, cod) {
 
 // plano de corte desenhado: uma chapa por bloco, peças coloridas com o Nº
 function corPdf(id) { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 360; h = (h * 47) % 360; const f = k => { const a = 0.6 * Math.min(0.82, 1 - 0.82); const kk = (k + h / 30) % 12; return Math.round(255 * (0.82 - a * Math.max(-1, Math.min(kk - 3, 9 - kk, 1)))); }; return [f(0), f(8), f(4)]; }
-function planoPdf(c, r) {
+function planoPdf(c, r, op) {
+  op = op || {};
   const doc = c.doc, CH = r.chapas.ch || MOVEL.CHAPA;
   c.h3('Plano de corte (estimativa, chapa de ' + MOVEL.mmChapa(CH) + ')');
-  c.p('Cada cor é uma peça (Nº da tabela). Cinza com tracejado verde = sobra; as sobras com letra (A, B, C...) estão na lista abaixo de cada chapa. Medidas de corte em mm. A loja pode fazer outro plano no programa dela; este serve para saber quantas chapas comprar.', { fs: 8.5 });
+  c.p('Cada cor é uma peça (Nº da tabela). Cinza com tracejado verde = sobra; ' + (op.sobraS ? 'as sobras numeradas (S1, S2...) estão na lista abaixo de cada chapa.' : 'as sobras com letra (A, B, C...) estão na lista abaixo de cada chapa.') + ' Medidas de corte em mm. A loja pode fazer outro plano no programa dela; este serve para saber quantas chapas comprar.', { fs: 8.5 });
   let kS = 0; const uteis = ch => (ch.sobras || []).filter(q => Math.min(q.w, q.h) >= 60);
   r.chapas.forEach(e => e.chapas.forEach((ch, i) => {
     const Wm = ch.meia ? CH.L / 2 : CH.L, s = 182 / CH.L, w = Wm * s, hh = CH.C * s;
     c.need(hh + 10);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.text(san(`MDF ${e.esp} mm${e.cor ? ' ' + e.cor : ''}, ${ch.meia ? 'meia chapa' : 'chapa ' + (i + 1)} - aproveitamento de ${ch.aprov}%`), 14, c.y + 4); c.y += 6;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.text(san(`MDF ${e.esp} mm${e.cor ? ' ' + e.cor : ''}, ${ch.meia ? 'meia chapa' : 'chapa ' + (i + 1)} - aproveitamento de ${ch.aprov}%${op.titChapa ? op.titChapa(ch) : ''}`), 14, c.y + 4); c.y += 6;
     doc.setFillColor(227, 229, 232); doc.setDrawColor(80, 80, 80); doc.setLineWidth(0.3); doc.rect(14, c.y, w, hh, 'FD');
     ch.pecas.forEach(q => { const x = 14 + q.x * s, y = c.y + q.y * s, qw = q.w * s, qh = q.h * s;
       doc.setFillColor(...corPdf(q.id)); doc.setDrawColor(50, 50, 50); doc.setLineWidth(0.2); doc.rect(x, y, qw, qh, 'FD');
       const m = Math.min(qw, qh); if (m > 4) { doc.setFont('helvetica', 'bold'); doc.setFontSize(Math.max(5, Math.min(9, m * 0.9))); doc.setTextColor(20, 20, 20); doc.text(q.id, x + qw / 2, y + qh / 2 + (m > 12 ? -0.5 : 1), { align: 'center' });
         if (m > 12) { doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.text(`${n(q.w)} x ${n(q.h)}`, x + qw / 2, y + qh / 2 + 3.2, { align: 'center' }); } } });
-    const let1 = uteis(ch).map(q => ({ q, l: kS < 26 ? String.fromCharCode(65 + kS++) : 'S' + (++kS) }));
+    const let1 = uteis(ch).map(q => ({ q, l: op.sobraS ? 'S' + (++kS) : kS < 26 ? String.fromCharCode(65 + kS++) : 'S' + (++kS) }));
     doc.setDrawColor(30, 123, 60); doc.setLineWidth(0.35); doc.setLineDash([1.2, 0.8]); (ch.sobras || []).forEach(q => doc.rect(14 + q.x * s + 0.4, c.y + q.y * s + 0.4, q.w * s - 0.8, q.h * s - 0.8)); doc.setLineDash([]);
     let1.forEach(({ q, l }) => { const rr = Math.max(1.8, Math.min(4, Math.min(q.w, q.h) * s / 2 - 0.5)), cx = 14 + (q.x + q.w / 2) * s, cy = c.y + (q.y + q.h / 2) * s; doc.setFillColor(30, 123, 60); doc.circle(cx, cy, rr, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(rr * 3.2); doc.text(l, cx, cy + rr * 0.42, { align: 'center' }); doc.setTextColor(0, 0, 0); });
     ch._let = let1;
@@ -110,7 +111,7 @@ function planoPdf(c, r) {
     c.y += hh + 4;
     if (ch._let.length) c.p('Sobras desta chapa (letra no desenho): ' + ch._let.map(({ q, l }) => `${l}) ${n(Math.round(Math.max(q.w, q.h)))} x ${n(Math.round(Math.min(q.w, q.h)))} mm, ${MOVEL.usoSobra(q.w, q.h)}`).join('; ') + '.', { fs: 8 }); delete ch._let;
   }));
-  (C => C.lista.forEach(cc => c.p(cc.tipo === 'Branco' ? `MDF ${cc.txt}: pergunte se a loja vende meia chapa ou só o pedaço usado. Se comprar inteira, peça as sobras cortadas nas medidas acima.` : `MDF ${cc.txt}: a loja costuma vender só a chapa inteira. A sobra é sua: peça para cortar nas medidas acima e levar junto.`, { fs: 8 })))(CORS(r.p.opt));
+  (C => C.lista.forEach(cc => c.p(cc.tipo === 'Branco' ? `MDF ${cc.txt}: pergunte se a loja vende meia chapa ou só o pedaço usado. Se comprar inteira, peça as sobras cortadas nas medidas acima.` : `MDF ${cc.txt}: a loja costuma vender só a chapa inteira. A sobra é sua: peça para cortar nas medidas acima e levar junto.`, { fs: 8 })))(op.cores ? { lista: op.cores } : CORS(r.p.opt));
 }
 
 // cursor de texto simples com quebra de página
@@ -501,5 +502,42 @@ function roteiro(r) {
   return doc;
 }
 
-root.PDFS = { pedido, loja, manual, contrato, roteiro, APP, codigo, descricao };
+// plano de corte junto: vários móveis do mesmo cliente numa compra só (Klaus 19/12)
+function cliente(C, info) {
+  const nome = info.cli || 'Cliente', pr = info.prof || {}, doc = novo('Plano de corte junto: ' + nome), W = 210;
+  const cod = 'CLI-' + String(nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, '').slice(0, 6).toUpperCase() + '-' + C.projs.map(x => String(x.p.id || '').slice(-3).toUpperCase()).join('');
+  const fch = v => v === 0.5 ? 'meia chapa' : n(v) + (v === 1 ? ' chapa' : ' chapas');
+  doc.setFillColor(...NAVY); doc.rect(0, 0, W, 40, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(APP.nome.toUpperCase(), 14, 13);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(19); doc.text(san('Plano de corte junto'), 14, 24);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text(san(`${C.projs.length} móveis de ${nome} numa compra só · gerado em ${GERADO} · app ${APP.ver}`), 14, 31);
+  doc.setFont('helvetica', 'bold'); doc.setTextColor(240, 200, 120); doc.text('Código ' + cod, 14, 36.5);
+  doc.setTextColor(0, 0, 0);
+  const c = cursor(doc); c.y = 46;
+  c.tab(['Cliente', 'Contato para dúvidas', 'Data'], [[nome + (C.projs[0].p.cli && C.projs[0].p.cli.tel ? ' · ' + C.projs[0].p.cli.tel : ''), (pr.nome || nome) + (pr.tel ? ' · ' + pr.tel : ''), hoje()]], [70, 76, 36]);
+  c.box('', `Orçar e cortar as peças dos ${C.projs.length} móveis abaixo numa compra só. A sobra da chapa de um móvel é usada nas peças do outro. A letra na frente do número diz de qual móvel é a peça (A01 = peça P01 do móvel A). Cada móvel tem o seu manual e o seu pedido; este documento junta só o corte, a fita e as ferragens.`, [234, 241, 251], [21, 101, 192]);
+  c.h2('1. Móveis');
+  c.tab(['Letra', 'Móvel', 'Medidas por fora (L × A × P)', 'Código do móvel', 'Chapas sozinho'], C.projs.map(({ p, R, letra }) => {
+    const t = {}; (R.chapas || []).forEach(e => t[e.esp] = (t[e.esp] || 0) + e.chapas.reduce((s, x) => s + (x.meia ? 0.5 : 1), 0));
+    return [letra, p.nome, `${n(p.L / 10)} × ${n(p.A / 10)} × ${n(p.P / 10)} cm`, codigo(p), Object.keys(t).sort((a, b) => b - a).map(e => `${e} mm: ${fch(t[e])}`).join('\n')]; }), [14, 54, 42, 38, 34]);
+  c.h2('2. Quantas chapas');
+  const ks = [...new Set(Object.keys(C.sep).concat(Object.keys(C.jun)))];
+  c.tab(['MDF', 'Cada móvel sozinho', 'Todos juntos'], ks.map(k => [k, fch(C.sep[k] || 0), fch(C.jun[k] || 0)]), [80, 51, 51]);
+  if (C.economia > 0) c.box('ECONOMIA:', `juntando os móveis, a compra cai de ${fch(C.nSep)} para ${fch(C.nJun)} (${fch(C.economia)} a menos).`, [230, 245, 234], [30, 123, 60]);
+  else c.box('', `Juntando, a quantidade de chapas é a mesma (${fch(C.nJun)}), mas as sobras ficam maiores e numa chapa só.`, [255, 243, 205], [224, 168, 0]);
+  if (C.chapas.veio) c.box('VEIO DA MADEIRA:', 'MDF amadeirado. Não girar as peças no plano de corte: o veio deve ficar no sentido do lado maior de cada peça (a primeira medida da tabela). Gabaritos (ferramenta) podem girar.', [255, 243, 205], [224, 168, 0]);
+  planoPdf(c, { chapas: C.chapas, p: C.projs[0].p }, { sobraS: true, cores: C.cores, titChapa: ch => { const ms = [...new Set(ch.pecas.map(q => q.id[0]))].sort().join(' + '); return ' - móve' + (ms.length > 1 ? 'is ' : 'l ') + ms; } });
+  c.h2('3. Peças dos ' + C.projs.length + ' móveis');
+  c.p('Medida de corte = medida pronta menos a fita. Lado maior × lado menor, em mm. Fita: + = um lado maior fitado, - = um lado menor fitado.', { fs: 8.5 });
+  c.tab(['Nº', 'Peça', 'Medida pronta (com fita)', 'Medida de corte', 'Esp.', 'Qtd', 'Cor', 'Fita'], C.pecas.map(x => [x.id, x.nome + (x.modulo ? ' [' + x.modulo + ']' : ''), mmcm(x.L, x.C), mmcm(x.cL, x.cC), x.esp, x.qtd, x.corTxt || '', x.fitaTxt]), [12, 50, 28, 28, 11, 10, 20, 23]);
+  c.h2('4. Fita de borda (com 5 cm de sobra por borda)');
+  const fk = Object.keys(C.fita); let tot = 0;
+  c.tab(['Fita', 'Peças de', 'Metros', 'Rolos'], fk.map(k => { const [cn, l, e] = k.split('|'); tot += C.fita[k]; return [`${cn} ${l} mm`, e + ' mm', n(C.fita[k] / 1000) + ' m', MOVEL.rolosFita(C.fita[k]).txt]; }).concat([['Total', '', n(tot / 1000) + ' m', '']]), [70, 30, 36, 46]);
+  c.h2('5. Ferragens (já com cerca de 10% de reserva)');
+  c.tab(['Item', 'Qtd', 'Detalhe'], C.ferragens.map(f => [f.item, f.qtd + (f.un ? ' ' + f.un : ''), f.esp || '']), [70, 20, 92]);
+  faixas(doc, 'plano de corte junto', nome, cod);
+  return doc;
+}
+
+root.PDFS = { cliente, pedido, loja, manual, contrato, roteiro, APP, codigo, descricao };
 })(this);
