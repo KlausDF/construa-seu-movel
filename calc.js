@@ -36,6 +36,7 @@ function padrao() {
 const PAS_DEDO = 30;   // passante com tamponamento: o tamponamento fica 3 cm atrás da frente da caixa, para os dedos pegarem a borda da porta
 const CAPS_ROD = [50, 60, 80, 100, 150];   // capacidades de rodízio comuns na loja (kg por roda)
 const PRAT_LONGA = 800, PASSO_FURO = 32;   // prateleira acima de 80 cm leva suporte no meio, no fundo; furos dos pinos a cada 32 mm (sistema 32)
+const RECUO_PAR = 5;   // porta no lado da parede: fica 5 mm para dentro da lateral (dobradiça curva, Klaus 19/12)
 const BASE_DOB = 35, ZONA_BASE = 75, FOLGA_BRACO = 25;   // ZONA_BASE: a base da dobradiça ocupa a lateral até uns 65–75 mm da frente; FOLGA_BRACO: quanto a dobradiça entra no vão
 // fichas de corrediça: cada marca pede medidas diferentes. A do projeto fica em o.corredica e pode ser editada.
 const CORR_FICHAS = {
@@ -239,7 +240,9 @@ function calcular(p) {
       let np = a.np > 0 ? Math.min(2, a.np) : (a.w + t > 603 ? 2 : 1);
       a._np = np;
       const ca = colunas[a.col].andares, ia = ca.indexOf(a), cheia = !!o.portaCheia, meia = t / 2 - 1.5, toda = cheia ? t - 1.5 : meia;
-      const cL = a.col === 0 ? toda : meia, cR = a.col === nCol - 1 ? toda : meia, cB = ia === 0 ? toda : meia, cT = ia === ca.length - 1 ? toda : meia;
+      // lado encostado na parede (Klaus 19/12): a porta fica RECUO_PAR mm para dentro da lateral e leva dobradiça curva (meia sobreposição), senão ela bate na parede ao abrir
+      const parL = !embP && a.col === 0 && ['esq', 'ambos'].includes(o.encParede), parR = !embP && a.col === nCol - 1 && ['dir', 'ambos'].includes(o.encParede);
+      const cL = parL ? t - RECUO_PAR : a.col === 0 ? toda : meia, cR = parR ? t - RECUO_PAR : a.col === nCol - 1 ? toda : meia, cB = ia === 0 ? toda : meia, cT = ia === ca.length - 1 ? toda : meia;
       const totW = embP ? a.w - 2 * f - (np - 1) * 3 : a.w + cL + cR - (np - 1) * 3;
       const pv = pas && !o.semPorta ? pasBorda(a, embP) : 0;   // passante
       const pw = Math.floor(totW / np), phTot = r1(Math.floor(embP ? a.hh - 2 * f : a.hh + cB + cT) + pv), ph = perfLado ? phTot : r1(phTot - perfP), wc = perfLado ? r1(pw - perfP) : pw;
@@ -248,10 +251,11 @@ function calcular(p) {
       for (let i = 0; i < np; i++) {
         const lado = np === 1 ? (a.lado || (nCol > 1 && a.col === nCol - 1 ? 'dir' : 'esq')) : (i === 0 ? 'esq' : 'dir');
         const naLateral = lado === 'esq' ? a.col === 0 : a.col === nCol - 1;
-        const dob = embP ? 'supercurva' : naLateral ? 'reta' : 'curva';
+        const naParede = lado === 'esq' ? parL : parR;
+        const dob = embP ? 'supercurva' : naLateral && !naParede ? 'reta' : 'curva';
         const x = embP ? a.x0 + f + i * (pw + 3) : a.x0 - cL + i * (pw + 3), y = (embP ? a.y0 + f : a.y0 - cB) - (pasBaixo ? pv : 0);
         const nd = nDob(phTot), dy = Array.from({ length: nd }, (_, j) => r1(100 + j * (phTot - 200) / (nd - 1)));
-        portas.push({ andar: a, ai, x: r1(x), y: r1(y), w: pw, wc, h: ph, hTot: phTot, lado, nd, dy, dob, eF: eP, perf: perfP, perfPos: perfLado ? 'lado' : 'topo', pas: pv });
+        portas.push({ andar: a, ai, x: r1(x), y: r1(y), w: pw, wc, h: ph, hTot: phTot, lado, nd, dy, dob, eF: eP, perf: perfP, perfPos: perfLado ? 'lado' : 'topo', pas: pv, parede: naParede });
         pcs.push(peca('Porta', wc, ph, eP, 1, 2, 2, { cod: 'porta' }));
       }
     }
@@ -363,7 +367,7 @@ function calcular(p) {
   const gavsExt = gavs.filter(d => !d.g.andar.interno), nGavInt = gavs.length - gavsExt.length;
   const nPor = portas.length, nFr = gavsExt.length + nPor, dobs = {};
   portas.forEach(d => dobs[d.dob] = (dobs[d.dob] || 0) + d.nd);
-  Object.keys(dobs).forEach(k => F.push({ item: `Dobradiça de caneco 35 mm ${k} com amortecedor`, qtd: dobs[k], un: '', esp: { reta: 'Porta por fora, presa na lateral', curva: 'Porta por fora, presa numa divisória (meio-esquadro)', supercurva: 'Porta embutida, por dentro do vão' }[k] + `; ${o.t === 15 && eP === 15 ? 'para porta de 15 mm' : 'para porta de ' + eP + ' mm'}` }));
+  Object.keys(dobs).forEach(k => F.push({ item: `Dobradiça de caneco 35 mm ${k} com amortecedor`, qtd: dobs[k], un: '', esp: { reta: 'Porta por fora, presa na lateral', curva: portas.some(d => d.parede) ? `Porta por fora, cobre só parte da chapa: na divisória do meio e no lado da parede (porta ${RECUO_PAR} mm para dentro; peça na loja "curva, calço 0")` : 'Porta por fora, presa numa divisória (meio-esquadro)', supercurva: 'Porta embutida, por dentro do vão' }[k] + `; ${o.t === 15 && eP === 15 ? 'para porta de 15 mm' : 'para porta de ' + eP + ' mm'}` }));
   if (nFr && o.puxador.tipo === 'perfil') {
     const pl = d => d.perfPos === 'lado' ? d.hTot : d.w, tot = gavsExt.reduce((s, d) => s + d.fw, 0) + portas.reduce((s, d) => s + pl(d), 0), pedacos = {}; gavsExt.forEach(d => pedacos[d.fw] = (pedacos[d.fw] || 0) + 1); portas.forEach(d => pedacos[pl(d)] = (pedacos[pl(d)] || 0) + 1);
     F.push({ item: 'Perfil puxador de alumínio para MDF 18 mm, encaixe na borda (tipo SP0046)', qtd: Math.ceil(tot / 2900), un: 'barra de 3 m', esp: 'Cortar ' + Object.keys(pedacos).map(w => `${pedacos[w]} pedaço${pedacos[w] > 1 ? 's' : ''} de ${w} mm`).join(' e ') });
@@ -470,6 +474,8 @@ function calcular(p) {
   }
   if (o.travessas && o.tamp.usa) av.push('Tampo em travessas com tamponamento por cima: o tamponamento fica apoiado só nas travessas. Para pia, desligue o tamponamento.');
   if (o.parede) av.push('Armário de parede: prenda em parede de tijolo ou concreto, com os suportes e buchas da lista. Em drywall, use bucha própria e reforço.');
+  if (portas.some(d => d.parede)) { const ld = { esq: 'da esquerda', dir: 'da direita', ambos: 'dos dois lados' }[o.encParede]; av.push(`Encostado na parede ${ld}: a porta desse lado fica ${RECUO_PAR} mm para dentro da lateral e leva dobradiça curva, para abrir sem bater na parede.${portas.some(d => d.parede && d.andar._np === 1) ? ' Porta de 1 folha: se der, ponha a dobradiça do lado longe da parede (opção do andar), que ela abre para o lado livre.' : ''} Puxador grande ou alça também pode pegar na parede: prefira perfil ou botão pequeno.`); }
+  else if (o.encParede && nPor && embP) av.push('Encostado na parede: com portas embutidas a porta já fica por dentro da caixa e abre sem bater na parede.');
   if (nPor && perfP) av.push(perfLado ? 'Portas com perfil puxador na lateral: o perfil vai em pé, na borda do lado oposto à dobradiça, e a porta fica mais estreita no tamanho dele.' : 'Portas com perfil puxador: o perfil vai na borda de cima de cada porta.' + (o.parede ? ' Aéreo rente ao teto? Use "Perfil na lateral" (opção Puxador), senão não dá para puxar a porta.' : ''));
   if (nFr && pas) {
     const lado = pasBaixo ? 'para baixo' : 'para cima', cm = v => String(r1(v / 10)).replace('.', ',');
@@ -895,6 +901,7 @@ function verificar(R) {
     (r.portas || []).forEach((d, i) => {
       ok(d.x >= -t - tol && d.x + d.w <= r.Wi + t + tol && d.y >= -tol - (r.hPasB || 0) && d.y + d.hTot <= r.H + tol + (r.hPasB ? 0 : r.pasE || 0), `${nm}porta ${i + 1} (${d.w} × ${d.hTot}) fica dentro da frente do móvel`);
       ok(d.nd === nDobR(d.hTot), `${nm}porta ${i + 1}: ${d.nd} dobradiças para ${d.hTot} mm de altura`);
+      if (d.parede) ok(d.dob === 'curva' && Math.abs((d.lado === 'esq' ? d.x + t : r.Wi + t - (d.x + d.w)) - RECUO_PAR) < 1.6, `${nm}porta ${i + 1} no lado da parede: ${RECUO_PAR} mm para dentro da lateral, dobradiça curva`);
     });
     if (r.pas) fr.forEach((d, i) => ok(d.y + r.hRod >= -tol && d.y + d.h + r.hRod <= p.A + tol && d.h >= 60, `${nm}${d.nome} ${i + 1} com puxador passante: de ${r1(d.y + r.hRod)} a ${r1(d.y + d.h + r.hRod)} mm do chão, dentro da altura do móvel (${p.A})`));
     let sob = false; fr.forEach((a, i) => fr.forEach((b, j) => { if (j > i && a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) sob = true; }));
@@ -970,6 +977,7 @@ function espelharMod(m, base) {
     if (Array.isArray(a.larg)) a.larg = a.larg.slice().reverse();   // gavetas lado a lado com larguras escolhidas
   });
   if (m.colL) m.colL = m.colL.slice().reverse();
+  if (m.opt && (m.opt.encParede === 'esq' || m.opt.encParede === 'dir')) m.opt.encParede = m.opt.encParede === 'esq' ? 'dir' : 'esq';   // a parede também troca de lado
 }
 function espelhar(p0) {
   const p = JSON.parse(JSON.stringify(p0));
