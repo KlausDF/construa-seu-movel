@@ -103,6 +103,25 @@ function htmlParede() {
     <p class="hint">Ex.: pé-direito 254. Folga de 4 cm com tira, ou suba o maleiro e deixe só 1 cm. ${mods.length && pl.pe ? `Hoje: ${mods.map(x => esc(x.mod.nome) + ' ' + nf(x.p.A / 10)).join(' + ')} = ${nf(alto / 10)} cm de altura.` : ''}</p>
     <button class="lnk" data-pwoff="1">Não encaixar (medidas livres)</button></div>`;
 }
+// arranjo pronto de gavetas e nicho (Klaus 22/12): quantas gavetas, tamanho delas e onde fica o nicho. Vale para toda coluna só de gavetas (com ou sem 1 nicho)
+function icArr(w, pos, fN) {   // desenho pequeno da coluna, de cima para baixo; nicho em laranja
+  const sw = w.reduce((s, x) => s + x, 0), l = w.map(x => [x, 0]); if (pos >= 0) l.splice(pos, 0, [sw * fN / (1 - fN), 1]);
+  const tot = l.reduce((s, x) => s + x[0], 0); let y = 2;
+  return `<svg width="40" height="54" viewBox="0 0 40 54" aria-hidden="true">${l.map(([x, k]) => { const h = 50 * x / tot, q = `<rect x="3" y="${y.toFixed(1)}" width="34" height="${h.toFixed(1)}" fill="${k ? '#fcd9a5' : '#fff'}" stroke="#1f2a44" stroke-width="1.6"/>${k ? '' : `<circle cx="20" cy="${(y + h / 2).toFixed(1)}" r="1.7" fill="#1f2a44"/>`}`; y += h; return q; }).join('')}</svg>`;
+}
+function htmlArranjo(c) {
+  const q = MOVEL.arranjo(p, c); if (!q) return '';
+  const ts = MOVEL.gavTam(q.n), NT = MOVEL.NICHO_TAM, fN = (NT.find(x => x[0] === q.nicho) || NT[2])[2], w = q.w;
+  const bt = (k, v, on, ic, l) => `<button class="comic${on ? ' on' : ''}" data-arr="${c}|${k}|${v}">${ic}<span>${l}</span></button>`, b0 = (k, v, on, l) => `<button class="${on ? 'on' : ''}" data-arr="${c}|${k}|${v}">${l}</button>`;
+  const lpos = i => i === 0 ? 'Em cima' : i === q.n ? 'Embaixo' : `No meio, abaixo da ${i}ª`;
+  return `<div class="arranjo"><b>Gavetas e nicho: arranjos prontos</b><p class="hint">A 1ª gaveta é a de cima. O tamanho do móvel não muda: o app reparte a altura e refaz frentes, corrediças e gabaritos.</p>
+    <label>Quantas gavetas, uma em cima da outra</label><div class="seg">${[0, 1, 2, 3, 4, 5, 6].map(v => b0('n', v, v === q.n, v || 'Nenhuma (só nicho)')).join('')}</div>
+    ${q.n ? '' : `<label>Quantos nichos, um em cima do outro</label><div class="seg">${[1, 2, 3].map(v => b0('nn', v, v === q.nn, v)).join('')}</div>`}
+    ${q.n > 1 ? `<label>Tamanho das gavetas</label><div class="seg">${ts.map(t => bt('tam', t.id, t.id === q.tam, icArr(t.w, -1, 0), t.nome)).join('')}</div>` : ''}
+    ${q.n ? `<label>Nicho aberto</label><div class="seg">${b0('pos', -1, q.pos < 0, 'Sem nicho (só gavetas)')}${Array.from({ length: q.n + 1 }, (_, i) => bt('pos', i, i === q.pos, icArr(w, i, fN), lpos(i))).join('')}</div>` : ''}
+    ${q.n && q.pos >= 0 ? `<label>Tamanho do nicho</label><div class="seg">${NT.map(([id, l, f]) => bt('nicho', id, id === q.nicho, icArr(w, q.pos, f), l)).join('')}</div>` : ''}
+    <p class="hint">Quer outra medida? Nos andares, logo abaixo, digite a altura em cm.</p></div>`;
+}
 function htmlAndares() {
   htmlModulos();
   const nCol = (p.colL && p.colL.length) || 1;
@@ -122,7 +141,7 @@ function htmlAndares() {
       const nc = g ? g.nc : (a.n || 1);
       const un = a.unica && !a.interno;
       corpo += `<div class="row2">${un ? '' : `<div><label>Larguras</label><select data-a="${i}" data-k="largOn">${opt('', [[0, 'Iguais (automático)'], [1, 'Escolher cada uma']], a.largOn ? 1 : 0)}</select></div>`}
-        <div><label>${un ? 'Altura de cada cesto' : 'Alturas'}</label><select data-a="${i}" data-k="altOn" ${lin < 2 ? 'disabled' : ''}>${opt('', [[0, 'Iguais (automático)'], [1, 'Escolher cada uma']], a.altOn ? 1 : 0)}</select></div></div>`;
+        <div><label>${un ? 'Altura de cada cesto' : 'Alturas'}</label><select data-a="${i}" data-k="altOn" ${lin < 2 ? 'disabled' : ''}>${opt('', [[0, 'Iguais (automático)'], ...(un || lin < 2 ? [] : MOVEL.gavTam(lin).slice(1).map(t => [t.id, t.nome])), [1, 'Escolher cada uma']], a.altOn ? 1 : a.prop && a.prop.length === lin ? (MOVEL.gavTam(lin).find(t => t.w.every((x, k) => Math.abs(x - a.prop[lin - 1 - k]) < 0.011)) || { id: 0 }).id.toString().replace('iguais', '0') : 0)}</select></div></div>`;
       if (!a.interno) {   // porta-temperos (Klaus 19/12): frente única por fora com os cestos atrás, que saem juntos
         corpo += `<div class="row2"><div><label>Frente</label><select data-a="${i}" data-k="unica">${opt('', [[0, 'Uma frente para cada gaveta'], [1, 'Frente única: porta-temperos (puxa todos os cestos)']], a.unica ? 1 : 0)}</select></div>`
           + (a.unica ? `<div><label>Altura das laterais dos cestos (cm)</label><input data-a="${i}" data-k="hccm" type="number" step="0.1" placeholder="automático" value="${a.hc ? a.hc / 10 : ''}"></div>` : '') + '</div>';
@@ -177,8 +196,9 @@ function htmlAndares() {
   for (let c = 0; c < nCol; c++) {
     let k = 0;
     const rows = p.andares.map((a, i) => ((a.col || 0) === c || (c === nCol - 1 && (a.col || 0) >= nCol)) ? linha(a, i).replace(/<b>\d+º<\/b>/, `<b>${++k}º</b>`) : '').join('');
-    if (nCol > 1) h += `<div class="coluna"><div class="colh">Coluna ${c + 1} (${nomeCol(c)})${r && r.colunas && r.colunas[c] ? ' · ' + nf(r.colunas[c].w / 10) + ' cm por dentro' : ''}</div>${rows}<button class="addc" data-addc="${c}">+ Adicionar andar na coluna ${c + 1}</button></div>`;
-    else h += rows;
+    const arr = htmlArranjo(c);
+    if (nCol > 1) h += `<div class="coluna"><div class="colh">Coluna ${c + 1} (${nomeCol(c)})${r && r.colunas && r.colunas[c] ? ' · ' + nf(r.colunas[c].w / 10) + ' cm por dentro' : ''}</div>${arr}${rows}<button class="addc" data-addc="${c}">+ Adicionar andar na coluna ${c + 1}</button></div>`;
+    else h += arr + rows;
   }
   $('#andares').innerHTML = h;
   $('#addAndar').style.display = nCol > 1 ? 'none' : '';
@@ -522,9 +542,9 @@ $('#form').addEventListener('change', e => {
     mudar(() => {
       if (k === 'tipo') { const t = i.value, col = a.col; p.andares[+i.dataset.a] = t === 'forno' ? { tipo: 'forno', fL: 580, fA: 370, fP: 480, folga: 100, peso: 10 } : t === 'gavetas' ? { tipo: 'gavetas', n: 0, lin: 1, h: 0 } : t === 'portas' ? { tipo: 'portas', np: 0, pint: 1, h: 0 } : { tipo: 'vao', h: 0 }; if (col) p.andares[+i.dataset.a].col = col; }
       else if (k === 'n') { a.n = +i.value; a.larg = []; }
-      else if (k === 'lin') { a.lin = +i.value; a.alt = []; }
+      else if (k === 'lin') { a.lin = +i.value; a.alt = []; delete a.prop; if (a.f) a.f = a.lin; }
       else if (k === 'largOn') { a.largOn = i.value === '1'; a.larg = []; }
-      else if (k === 'altOn') { a.altOn = i.value === '1'; a.alt = []; }
+      else if (k === 'altOn') { a.altOn = i.value === '1'; a.alt = []; delete a.prop; const t = MOVEL.gavTam(a.lin || 1).find(x => x.id === i.value); if (t) a.prop = t.w.slice().reverse(); if (a.f) a.f = t ? t.w.reduce((s, x) => s + x, 0) : a.lin; }
       else if (k === 'unica') { a.unica = i.value === '1'; if (a.unica) { a.n = 1; a.larg = []; a.largOn = false; if (!a.hc) a.hc = 120; if ((a.lin || 1) < 2) a.lin = 2; } }
       else if (k === 'corr') a.corr = i.value === 'par' ? 'par' : 'diag';
       else if (k === 'hccm') a.hc = v > 0 ? Math.round(v * 10) : 0;
@@ -560,6 +580,7 @@ $('#form').addEventListener('click', e => {
   if (d.lojadel) { const L = lojas(), l = L.find(x => x.id === d.lojadel); if (!l || !confirm(`Apagar a loja ${l.nome}? Os projetos que já usam ficam como estão.`)) return; lojasSalvar(L.filter(x => x.id !== l.id)); abertos.add('lojas'); htmlOpcoes(); return; }
   const colDe = i => p.andares[i].col || 0;
   if (d.rm !== undefined) { const c = colDe(+d.rm); if (p.andares.filter(a => (a.col || 0) === c).length > 1) mudar(() => p.andares.splice(+d.rm, 1)); else toast('Cada coluna precisa de pelo menos um andar.'); return; }
+  if (d.arr) { const [c, k, v] = d.arr.split('|'); mudar(() => MOVEL.arranjar(p, +c, { [k]: /^(n|nn|pos)$/.test(k) ? +v : v })); return; }
   if (d.mv !== undefined) { const i = +d.mv, c = colDe(i), idx = p.andares.map((a, k) => k).filter(k => colDe(k) === c), pos = idx.indexOf(i), j = idx[pos + (+d.d)]; if (j !== undefined) mudar(() => { const t = p.andares[i]; p.andares[i] = p.andares[j]; p.andares[j] = t; }); return; }
   if (d.addc !== undefined) { mudar(() => p.andares.push({ tipo: 'vao', h: 0, col: +d.addc })); return; }
 });
@@ -583,9 +604,10 @@ $('#alertas').addEventListener('click', e => {
   const o = p.opt, f = r.forno;
   mudar(() => ({
     cols: () => { ga.n = maxN('cols'); ga.larg = []; },
-    lins: () => { ga.lin = maxN('lins'); ga.alt = []; },
+    lins: () => { ga.lin = maxN('lins'); ga.alt = []; if (ga.prop) ga.prop = ga.prop.slice(-ga.lin); },
+    arrAlt: () => { const d = Math.max(...r.alertas.filter(x => x.id === 'arrAlt').map(x => x.falta)); p.A += d; toast(`Altura do móvel aumentada em ${d / 10} cm para caber tudo.`); },
     estreita: () => { ga.larg = []; ga.largOn = false; },
-    baixa: () => { ga.alt = []; ga.altOn = false; },
+    baixa: () => { ga.alt = []; ga.altOn = false; delete ga.prop; },
     colEstreita: () => { p.colL = p.colL.map(() => 0); },
     portaLarga: () => { const c = ga.col || 0; if (!p.colL) { p.colL = [0, 0]; p.andares = p.andares.concat(p.andares.map(a => Object.assign(JSON.parse(JSON.stringify(a)), { col: 1 }))); } else { p.colL.splice(c + 1, 0, 0); p.colL[c] = 0; p.andares.forEach(a => { if ((a.col || 0) > c) a.col = (a.col || 0) + 1; }); p.andares = p.andares.concat(p.andares.filter(a => (a.col || 0) === c).map(a => Object.assign(JSON.parse(JSON.stringify(a)), { col: c + 1 }))); } },
     portaEstreita: () => { ga.np = 1; },

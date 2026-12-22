@@ -5,6 +5,69 @@
 const CORREDICAS = [250, 300, 350, 400, 450, 500, 550, 600];
 const CESTO_MIN_L = 140;   // porta-temperos (frente única): cesto de pelo menos 14 cm por dentro (Blum SPACE TWIN: armário de 18,5 a 25 cm)
 const GAV_MIN_L = 200, GAV_IDEAL_L = 600, GAV_MAX_L = 900, GAV_MIN_H = 100;
+// ---------- arranjo de gavetas e nicho (Klaus 22/12) ----------
+// Os tamanhos são pesos, não centímetros: mudou a altura do móvel, as gavetas se refazem na mesma proporção. a.prop = peso de cada gaveta (de baixo para cima);
+// a.f = peso do andar na coluna. Nenhuma gaveta fica abaixo do mínimo: o que falta sai das maiores.
+const ANDAR_MIN = 120, minAndar = a => a.tipo === 'gavetas' ? (a.lin || 1) * GAV_MIN_H : ANDAR_MIN, PESO = { menor: 1, media: 1.5, maior: 2 };
+function porPeso(total, pesos, mins, dest) {   // reparte em mm inteiros. O resto vai para dest (o nicho) ou, igual, para todas as maiores: gavetas do mesmo tamanho saem com a mesma medida
+  const n = pesos.length, v = Array(n).fill(0), preso = Array(n).fill(false), somaMin = mins.reduce((s, x) => s + x, 0);
+  if (somaMin >= total) return mins.map(x => r1(total * x / somaMin));
+  for (let volta = 0; volta <= n; volta++) {
+    const sobra = total - v.reduce((s, x, i) => s + (preso[i] ? x : 0), 0), sp = pesos.reduce((s, x, i) => s + (preso[i] ? 0 : x), 0); let mudou = false;
+    pesos.forEach((x, i) => { if (!preso[i]) v[i] = sobra * x / sp; });
+    pesos.forEach((x, i) => { if (!preso[i] && v[i] < mins[i]) { v[i] = mins[i]; preso[i] = mudou = true; } });
+    if (!mudou) break;
+  }
+  const q = v.map(x => Math.floor(x + 1e-6)), resto = total - q.reduce((s, x) => s + x, 0), m = Math.max(...q), ks = dest >= 0 ? [dest] : q.map((x, i) => i).filter(i => q[i] === m);
+  ks.forEach(i => q[i] = r1(q[i] + resto / ks.length)); return q;
+}
+const ord = (de, ate) => de === ate ? de + 'ª' : ate === de + 1 ? `${de}ª e ${ate}ª` : `${de}ª a ${ate}ª`;
+// tamanhos prontos para n gavetas, de cima para baixo
+function gavTam(n) {
+  const { menor: a, media: b, maior: c } = PESO, rep = (x, k) => Array(k).fill(x), l = [{ id: 'iguais', nome: 'Todas iguais', w: rep(1, n) }];
+  for (let k = 1; k < n; k++) {
+    l.push({ id: 'm' + k, nome: `${ord(1, k)} menor${k > 1 ? 'es' : ''}, ${ord(k + 1, n)} maior${n - k > 1 ? 'es' : ''}`, w: rep(a, k).concat(rep(c, n - k)) });
+    if (k === n - 2) l.push({ id: 'med', nome: `${ord(1, k)} menor${k > 1 ? 'es' : ''}, ${n - 1}ª um pouco maior, ${n}ª maior`, w: rep(a, k).concat([b, c]) });
+  }
+  if (n >= 4) l.push({ id: 'cresc', nome: 'Cada uma maior que a de cima', w: Array.from({ length: n }, (_, i) => r1((a + (c - a) * i / (n - 1)) * 100) / 100) });
+  return l;
+}
+// 4º valor = altura fixa em mm: 15 cm servem para uma pilha de livros deitados
+const NICHO_TAM = [['l', 'Para livros deitados (15 cm)', 0.2, 150], ['p', 'Pequeno', 0.25], ['m', 'Médio', 0.4], ['g', 'Grande', 0.55], ['x', 'Muito grande', 0.7]];
+const colDe = (p, a) => Math.min(Math.max(1, (p.colL && p.colL.length) || 1) - 1, Math.max(0, a.col || 0));
+// lê a coluna como "n gavetas + nicho". null = a coluna tem outra coisa (portas, forno, porta-temperos, 2 nichos) e o arranjo pronto não se aplica
+function arranjo(p, c) {
+  const l = p.andares.filter(a => colDe(p, a) === c), gs = l.filter(a => a.tipo === 'gavetas'), vs = l.filter(a => a.tipo === 'vao');
+  if (!l.length || gs.length + vs.length !== l.length || gs.some(a => a.unica || a.interno) || p.opt.bau && p.opt.bau.usa) return null;
+  if (!gs.length) {   // só nicho: 1 a 3 vãos abertos, sem prateleira interna nem cabideiro
+    if (vs.length > 3 || vs.some(a => a.pint || a.cab) || p.opt.forro && p.opt.forro.usa || p.opt.travessas) return null;
+    return { n: 0, nn: vs.length, w: [], pos: 0, tam: 'iguais', nicho: '' };
+  }
+  if (vs.length > 1 || gs.length > 2 || gs.length === 2 && !(vs.length && l[1] === vs[0])) return null;
+  const w = [], cima = l.slice().reverse(); let pos = -1, fixo = false;
+  cima.forEach(a => { if (a.tipo === 'vao') { pos = w.length; return; }
+    const nl = Math.max(1, a.lin || 1), alt = (a.alt || []).filter(x => x > 0); if (alt.length || a.h > 0 && l.length > 1) fixo = true;
+    const q = alt.length === nl ? a.alt : a.prop && a.prop.length === nl ? a.prop : Array(nl).fill(1); q.slice().reverse().forEach(x => w.push(x)); });
+  const n = w.length, soma = w.reduce((s, x) => s + x, 0), igual = (x, y) => x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) < 0.011);
+  const t = fixo ? null : gavTam(n).find(x => igual(x.w, w)), v = vs[0], liv = v && NICHO_TAM.find(x => x[3] && x[3] === v.h), fr = v && v.f > 0 && !(v.h > 0) && !fixo ? v.f / (v.f + soma) : 0, nt = liv || NICHO_TAM.find(x => !x[3] && Math.abs(x[2] - fr) < 0.01);
+  return { n, nn: vs.length, w, pos, tam: t ? t.id : '', nicho: nt ? nt[0] : '' };
+}
+// monta a coluna: q = {n, pos (gavetas acima do nicho; -1 = sem nicho), tam, nicho}. O que não vier fica como estava
+function arranjar(p, c, q) {
+  const at = arranjo(p, c); if (!at) return false;
+  const n = Math.max(0, Math.min(6, q.n != null ? q.n : at.n)), l = p.andares.filter(a => colDe(p, a) === c), g0 = l.find(a => a.tipo === 'gavetas') || { n: 0 }, v0 = l.find(a => a.tipo === 'vao');
+  let pos = q.pos != null ? +q.pos : at.pos < 0 ? -1 : at.pos === at.n ? n : at.pos; pos = Math.min(n, pos);
+  const ts = gavTam(n), tid = q.tam || at.tam, w = q.tam || n !== at.n || at.tam ? (ts.find(x => x.id === tid) || ts[0]).w : at.w;
+  const sum = x => x.reduce((s, v) => s + v, 0), nicho = q.nicho || at.nicho || 'm', NT = NICHO_TAM.find(x => x[0] === nicho), fN = NT[2];
+  const gav = ws => { const g = { tipo: 'gavetas', n: g0.n, lin: ws.length, h: 0, prop: ws.slice().reverse(), f: r1(sum(ws) * 100) / 100 }; if (g0.largOn) { g.largOn = true; g.larg = (g0.larg || []).slice(); } return g; };
+  const novo = [], vao = x => { const v = Object.assign({ tipo: 'vao' }, v0, x); if (!v.f) delete v.f; return v; };
+  if (!n) for (let i = 0; i < Math.max(1, Math.min(3, q.nn || at.nn || 1)); i++) novo.push(i ? { tipo: 'vao', h: 0 } : vao({ h: 0, f: 0 }));
+  else if (pos < 0) novo.push(gav(w));
+  else { if (pos < n) novo.push(gav(w.slice(pos))); novo.push(NT[3] ? vao({ h: NT[3], f: 0 }) : vao({ h: 0, f: Math.round(sum(w) * fN / (1 - fN) * 1000) / 1000 })); if (pos > 0) novo.push(gav(w.slice(0, pos))); }
+  if (c > 0) novo.forEach(a => a.col = c); else novo.forEach(a => delete a.col);
+  p.andares = p.andares.filter(a => colDe(p, a) !== c).concat(novo); return true;
+}
+
 
 function padrao() {
   return {
@@ -161,9 +224,19 @@ function calcular(p) {
     });
     prats += Math.max(0, lst.length - 1);
     const livre = HiF - fixo - Math.max(0, lst.length - 1) * t;
-    if (autos.length) autos.forEach(a => a.hh = r1(livre / autos.length));
+    const comF = autos.filter(a => a.f > 0);
+    if (comF.length) {   // arranjo por tamanhos: cada andar automático pelo peso dele
+      const medio = comF.reduce((s, a) => s + a.f, 0) / comF.length, mins = autos.map(minAndar), falta = Math.ceil((mins.reduce((s, x) => s + x, 0) - livre) / 10) * 10;
+      if (falta > 0) { k.falta = true; const ng = autos.reduce((s, a) => s + (a.tipo === 'gavetas' ? a.lin || 1 : 0), 0);
+        al.push({ tipo: 'erro', id: 'arrAlt', col: k.c, falta, txt: `${ng} gaveta${ng > 1 ? 's' : ''}${lst.some(a => a.tipo === 'vao') ? ' e o nicho' : ''} não cabem nesta altura: cada gaveta precisa de pelo menos ${GAV_MIN_H / 10} cm e o nicho, de ${ANDAR_MIN / 10} cm. Você também pode usar menos gavetas.`, fix: `Aumentar a altura do móvel para ${r1((p.A + falta) / 10)} cm` }); }
+      if (autos.every(a => a.tipo === 'gavetas' ? a.prop && a.prop.length === (a.lin || 1) : a.tipo === 'vao' && a.f > 0)) {   // conta única da coluna: gavetas do mesmo tamanho ficam iguais também acima e abaixo do nicho
+        const it = []; autos.forEach(a => a.tipo === 'gavetas' ? a.prop.forEach(x => it.push([a, x, GAV_MIN_H])) : it.push([a, a.f, ANDAR_MIN]));
+        const hs = porPeso(livre, it.map(x => x[1]), it.map(x => x[2]), it.findIndex(x => x[0].tipo === 'vao')); autos.forEach(a => { const q = hs.filter((h, i) => it[i][0] === a); a.hh = r1(q.reduce((s, h) => s + h, 0)); if (a.tipo === 'gavetas') a._rows = q; });
+      } else { const hs = porPeso(livre, autos.map(a => a.f > 0 ? a.f : medio), mins); autos.forEach((a, i) => a.hh = hs[i]); }
+    }
+    else if (autos.length) autos.forEach(a => a.hh = r1(livre / autos.length));
     else if (Math.abs(livre) > 0.5) al.push({ tipo: 'erro', id: 'soma', col: k.c, txt: `A soma das alturas dos andares${nCol > 1 ? ' da coluna ' + (k.c + 1) : ''} não fecha com a altura do móvel: ${livre > 0 ? 'sobram' : 'faltam'} ${Math.abs(r1(livre))} mm.`, fix: 'Deixar o andar de baixo automático' });
-    lst.forEach(a => { if (a.hh < 120) al.push({ tipo: 'erro', id: 'baixo', txt: `Um andar (${nomeAndar(a)}) ficou com ${r1(a.hh)} mm de altura. O mínimo é 120 mm.`, fix: 'Aumentar a altura do móvel' }); });
+    lst.forEach(a => { if (k.falta) a._falta = true; else if (a.hh < (a.f > 0 ? minAndar(a) : ANDAR_MIN)) al.push({ tipo: 'erro', id: 'baixo', txt: `Um andar (${nomeAndar(a)}) ficou com ${r1(a.hh)} mm de altura. O mínimo é 120 mm.`, fix: 'Aumentar a altura do móvel' }); });
     // posição (de baixo, dentro da caixa) de cada andar
     let y = t + fe;
     lst.forEach((a, i) => { a.y0 = r1(y); a.y1 = r1(y + a.hh); y += a.hh; if (i < lst.length - 1) { a.pratY = r1(y); a.pratW = k.w; y += t; } });
@@ -257,11 +330,11 @@ function calcular(p) {
     let nc = un ? 1 : a.n > 0 ? a.n : Math.max(1, Math.ceil((a.w + t) / (GAV_IDEAL_L + t)));
     if (nc > maxC) { al.push({ tipo: 'erro', id: 'cols', andar: ai, txt: `Cabem no máximo ${maxC} gavetas lado a lado nesta largura (cada uma precisa de pelo menos ${GAV_MIN_L / 10} cm).`, fix: `Usar ${maxC} lado a lado` }); nc = maxC; }
     const nl = Math.max(1, a.lin || 1), maxL = Math.max(1, Math.floor(a.hh / GAV_MIN_H));
-    if (nl > maxL) al.push({ tipo: 'erro', id: 'lins', andar: ai, txt: `Cabem no máximo ${maxL} gavetas empilhadas nesta altura de ${r1(a.hh / 10)} cm (cada uma precisa de pelo menos ${GAV_MIN_H / 10} cm).`, fix: `Usar ${maxL} empilhadas` });
+    if (nl > maxL && !a._falta) al.push({ tipo: 'erro', id: 'lins', andar: ai, txt: `Cabem no máximo ${maxL} gavetas empilhadas nesta altura de ${r1(a.hh / 10)} cm (cada uma precisa de pelo menos ${GAV_MIN_H / 10} cm).`, fix: `Usar ${maxL} empilhadas` });
     const cols = repartir(a.w - (nc - 1) * t, a.larg, nc, 'larguras');
-    const rows = repartir(a.hh, a.alt, nl, 'alturas');
+    const porP = a.prop && a.prop.length === nl && nl > 1 && !(a.alt || []).some(x => x > 0), rows = a._rows ? a._rows.slice() : porP ? porPeso(a.hh, a.prop, a.prop.map(() => GAV_MIN_H)) : repartir(a.hh, a.alt, nl, 'alturas');
     cols.forEach(c => { if (c < minL - 0.5) al.push({ tipo: 'erro', id: 'estreita', andar: ai, txt: `${un ? 'O porta-temperos' : 'Uma gaveta'} ficou com ${r1(c / 10)} cm de largura por dentro. O mínimo é ${minL / 10} cm.`, fix: 'Dividir as larguras igualmente' }); if (c > GAV_MAX_L) av.push(`Uma gaveta ficou com ${r1(c / 10)} cm de largura. Gavetas com mais de ${GAV_MAX_L / 10} cm podem envergar e pesar: pense em mais gavetas lado a lado.`); });
-    rows.forEach(h => { if (h < GAV_MIN_H - 0.5) al.push({ tipo: 'erro', id: 'baixa', andar: ai, txt: `Uma gaveta ficou com ${r1(h / 10)} cm de altura. O mínimo é ${GAV_MIN_H / 10} cm.`, fix: 'Dividir as alturas igualmente' }); });
+    rows.forEach(h => { if (h < GAV_MIN_H - 0.5 && !a._falta && nl <= maxL) al.push({ tipo: 'erro', id: 'baixa', andar: ai, txt: `Uma gaveta ficou com ${r1(h / 10)} cm de altura. O mínimo é ${GAV_MIN_H / 10} cm.`, fix: 'Dividir as alturas igualmente' }); });
     if (nc > 1) { pcs.push(peca('Divisória vertical', Din, a.hh, t, nc - 1, 0, 1, { cod: 'div' })); nDiv += nc - 1; }
     const perf = !a.interno && o.puxador.tipo === 'perfil' ? o.puxador.h : 0;
     const eF = a.interno ? t : perf ? 18 : t, f = o.folgaFrente, emb = a.interno || o.frentes === 'embutidas';
@@ -1051,6 +1124,8 @@ function verificar(R) {
     (r.nichos || []).forEach((q, i) => { const hp = r1(q.andar.hh - (r.forro ? r.forro.fg : 0));
       ok(perto(q.cols.reduce((s2, c) => s2 + c, 0) + (q.nv - 1) * t, q.andar.w), `${nm}nichos ${i + 1}: ${q.cols.join(' + ')} + ${q.nv - 1} divisória(s) de ${t} = ${q.andar.w}`);
       ok(r.pecas.some(x => x.cod === 'div' && (perto(x.L, r.Din) && perto(x.C, hp) && x.menos + x.mais === 1 || perto(x.C, r.Din) && perto(x.L, hp) && x.menos + x.mais === 1)), `${nm}nichos ${i + 1}: divisória de ${r.Din} × ${hp} na lista, com fita na frente`); });
+    (r.gav || []).forEach((g, i) => { const w = g.andar.prop; if (g.andar.interno || !w || w.length !== g.nl || (g.andar.alt || []).some(x => x > 0)) return;   // tamanhos prontos (Klaus 22/12)
+      ok(perto(g.rows.reduce((s2, h) => s2 + h, 0), g.andar.hh) && g.rows.every(h => h >= GAV_MIN_H - tol) && g.rows.every((h, k) => g.rows.every((h2, k2) => (w[k] > w[k2] + 1e-9 || h <= h2 + tol) && (Math.abs(w[k] - w[k2]) > 1e-9 || Math.abs(h - h2) < 0.01))), `${nm}gavetas ${i + 1}: alturas ${g.rows.join(' + ')} = ${g.andar.hh}, na ordem dos tamanhos escolhidos`); });
     (r.gavs || []).forEach((d, i) => {
       if (d.unica && !d.sem) { const gg = d.g, fr0 = d; ok(gg.gavs.slice(1).every(x => x.sem && !x.fh) && fr0.fhTot - Math.min(0, fr0.pas) >= gg.andar.hh - 10, `${nm}porta-temperos: uma frente única de ${fr0.fhTot} mm cobre os ${gg.nl} cestos`);
         const nc2 = gg.gavs.filter(x => x.corr).length; ok(gg.diag ? gg.gavs[0].corr === 'dir' && gg.gavs[gg.nl - 1].corr === 'esq' && nc2 === 2 : gg.gavs.every(x => x.corr === 'par'), `${nm}porta-temperos: corrediças ${gg.diag ? 'em diagonal (direita embaixo, esquerda em cima)' : 'em par em cada cesto'}`);
@@ -1184,6 +1259,6 @@ function calcCliente(lista) {
   const quase = []; cores.forEach((c, i) => cores.slice(i + 1).forEach(d => { if (c.tipo === 'Branco' && d.tipo === 'Branco' && c.txt !== d.txt) quase.push([c.txt, d.txt]); }));
   return { separa, quase, projs, pecas, ferragens: F, fita, chapas, sep, jun, nSep: soma(sep), nJun: soma(jun), economia: soma(sep) - soma(jun), chapaDiferente: difCh, cores: cores.map(c => ({ txt: c.txt, tipo: c.tipo })) };
 }
-const API = { fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
+const API = { porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);
