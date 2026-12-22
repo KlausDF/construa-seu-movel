@@ -89,6 +89,14 @@ const DIVERGENCIA = [
   'Mande à loja só a versão nova e peça para descartar a antiga.',
   'Se o projeto já estava aprovado ou cortado, a peça já cortada pode não servir: confira no quadro "O que mudou" antes de comprar de novo.'];
 
+// puxador cava reto (Klaus 22/12): onde vai cada tira atrás da porta, medida pela própria porta (deitada, face de dentro para cima)
+function cavaPorta(d, id) {
+  const S = d.cavS || [], bordaDe = d.cavPos === 'topo' ? 'de cima' : d.cavPos === 'baixo' ? 'de baixo' : 'do lado que abre (oposto à dobradiça)', xD = q => d.lado === 'esq' ? q.x - d.x : d.x + d.w - q.x - q.w;
+  return S.filter(q => q.cod === 'cavC').map((q, i) => { const fu = S.filter(x => x.cod === 'cavF')[i], ref = x => d.cavPos === 'lado' ? `${n(x.y - d.y)} mm da borda de baixo da porta` : `${n(xD(x))} mm da borda da dobradiça`;
+    return `calço ${id('cavC', q)} (${n(Math.max(q.w, q.h))} × ${n(Math.min(q.w, q.h))} mm) a ${MOVEL.CAVA_CANAL} mm da borda ${bordaDe} e a ${ref(q)}; por cima dele, o fundo ${id('cavF', fu)} (${n(Math.max(fu.w, fu.h))} × ${n(Math.min(fu.w, fu.h))} mm) a ${ref(fu)}, alinhado com o calço na borda de dentro e passando da porta na borda da cava`; });
+}
+const idTira = pecas => (cod, q) => (pecas.find(x => x.cod === cod && Math.abs(x.L - Math.max(q.w, q.h)) < 0.6 && Math.abs(x.C - Math.min(q.w, q.h)) < 0.6) || pecas.find(x => x.cod === cod) || {}).id || '';
+
 function atencao(r) {
   const o = r.p.opt, rows = [];
   if (r.nGav && o.puxador.tipo === 'perfil') rows.push(['Perfil puxador', `Para MDF 18 mm, encaixe na borda (tipo SP0046); ${n(o.puxador.h)} mm acima da chapa`, 'Quanto o perfil sobe acima da chapa e se o encaixe é para 18 mm.', '1. Meça no perfil da loja quanto ele sobe acima da chapa. 2. No app, Perfil > Editar > digite a medida. 3. A frente das gavetas muda de altura. 4. Gere o pedido novo.']);
@@ -470,6 +478,25 @@ function passos(r) {
       se: 'Se a caixa raspar, confira a largura e se as corrediças do móvel estão paralelas. Se a caixa ficou torta, solte a traseira e ajuste o esquadro.',
       conf: 'Encaixe cada caixa nos trilhos: ela entra e sai lisa, sem raspar' + (r.p.opt.corredica.amort ? ', e fecha sozinha no fim.' : '.'), fig: gi === 0 ? 'gaveta' : null });
   };
+  // frente da gaveta (ou frente única) com puxador cava reto: os calços vão na caixa e a frente, neles
+  const passoFrenteCava = (gs, unica) => {
+    const ds = gs.flatMap(g => g.gavs), itc = idTira(r.pecas), cx = unica ? 'cesto' : 'gaveta', art = unica ? 'o' : 'a', fr = [...new Set(ds.filter(d => !d.sem).map(d => (r.pecas.find(x => x.cod === 'frente' && Math.abs(x.L - Math.max(d.fw, d.fh)) < 0.11 && Math.abs(x.C - Math.min(d.fw, d.fh)) < 0.11) || {}).id || id('frente')))];
+    // cada gaveta pelo lugar dela (de baixo, 2ª, de cima): caixas do mesmo tamanho podem ter calços diferentes
+    const lugar = d => { const nl = d.g.nl; return (nl < 2 ? (unica ? 'cesto' : 'gaveta única do vão') : `${cx} ${d.lin === 0 ? 'de baixo' : d.lin === nl - 1 ? 'de cima' : (d.lin + 1) + (unica ? 'º' : 'ª') + ' de baixo para cima'}`) + (gs.length > 1 ? ` do andar ${d.g.ai + 1}` : ''); };
+    const porTxt = new Map();
+    ds.filter(d => d.cavS).forEach(d => { const k = `${d.cavS.map(q => `calço ${itc('cavG', q)} (${n(q.w)} × ${n(q.h)} mm) com a borda de baixo a ${n(q.y - d.yb)} mm da borda de baixo da caixa`).join('; ')}`; if (!porTxt.has(k)) porTxt.set(k, new Set()); porTxt.get(k).add(lugar(d)); });
+    const pos = [...porTxt].map(([k, l]) => { const q = [...l].join(' e '); return `${q[0].toUpperCase() + q.slice(1)}: ${k}.`; });
+    if (pos.length) pos.push('Deixe 1 cm livre em cada ponta do calço.');
+    return { t: unica ? `Frente única do porta-temperos (${fr.join(', ')}), com puxador cava` : 'Frentes das gavetas, com puxador cava', tp: `${15 + 15 * ds.length} min · 2 pessoas`, usa: `Frente${fr.length > 1 ? 's' : ''} ${fr.join(', ')}, calços ${id('cavG')}, parafusos 4,0 × ${r.fix.compCav}, fita dupla face, calços de 2 mm, broca de 3 mm, escareadora, fita crepe, trena, lápis.`,
+      sub: [`Prenda os calços na frente de cada caixa com fita dupla face, com a borda fitada ${o.parede ? 'para baixo' : 'para cima'}. ${pos.join(' ')}`,
+        `Coloque ${art} ${cx} no trilho e feche. A frente vai ${o.frentes === 'embutidas' ? 'por dentro do vão, rente às laterais' : 'por fora, cobrindo a caixa'}: a borda da cava fica ${o.parede ? 'embaixo' : 'em cima'}.`,
+        `Cole fita dupla face nos calços e encoste a frente na altura certa: ${o.parede ? 'a borda de cima dela' : 'a borda de baixo dela'} fica com ${o.frentes === 'embutidas' ? '2 mm de folga da caixa ou 3 mm da frente vizinha' : 'a fresta normal da frente vizinha'}, e do lado da cava sobra a abertura de ${n(r.cava.h)} mm.`,
+        `Abra com cuidado. Por dentro, no meio da largura de cada calço, faça furos de 3 mm atravessando a caixa e o calço, a 5 cm das pontas e a cada 20 cm no máximo. Enrole fita crepe na broca a ${2 * t + 8} mm, para não furar a frente. Escareie.`,
+        `Parafuse os 4,0 × ${r.fix.compCav} de dentro para fora. Feche e confira a folga; se estiver torta, solte, ajuste e aperte de novo.`],
+      at: 'Nunca fure por fora: o parafuso apareceria na frente. Use calços e frente juntos: sem os calços, os dedos não entram.',
+      se: 'Se a frente ficar torta, solte os parafusos, use os calços de 2 mm de novo e aperte.',
+      conf: `Os dedos entram pela abertura de ${n(r.cava.h)} mm e seguram a frente por trás, com ${t} mm de espaço. ${unica ? 'O conjunto sai e entra' : 'As gavetas saem e entram'} sem raspar.`, fig: 'cava:gav' };
+  };
   // porta-temperos (Klaus 19/12): cestos no lugar de gavetas, corrediças em diagonal e uma frente única
   const cestos = x => typeof x === 'string' ? x.replace(/cada gaveta/g, 'cada cesto').replace(/ela encaixa/g, 'ele encaixa').replace(/das gavetas/g, 'dos cestos').replace(/Das gavetas/g, 'Dos cestos').replace(/da gaveta/g, 'do cesto').replace(/na gaveta/g, 'no cesto').replace(/cada gaveta/g, 'cada cesto').replace(/\bA gaveta/g, 'O cesto').replace(/\ba gaveta/g, 'o cesto').replace(/gavetas/g, 'cestos').replace(/gaveta/g, 'cesto') : Array.isArray(x) ? x.map(cestos) : x;
   r.gav.forEach((g, gi) => {
@@ -492,6 +519,7 @@ function passos(r) {
         conf: `O trilho da direita fica com o centro a ${n(yB)} mm do piso do vão e o da esquerda a ${n(yT)} mm, os dois ${gb.rel ? 'a ' + n(gb.rel) + ' mm da frente' : 'rentes à frente'}. Meça só para conferir.` };
     }
     const d0 = g.gavs[0], np = 4 * g.nl;
+    if (o.puxador.tipo === 'cava') { P.push(passoFrenteCava([g], true)); return; }
     P.push({ t: `Frente única do porta-temperos (${id('frente')})`, tp: '30 min · 2 pessoas', usa: `Frente ${id('frente')}, ${np} parafusos 3,5 × 25, fita dupla face, calços de 2 mm, broca de 3 mm, fita crepe.`,
       sub: [`Encaixe ${g.nl > 1 ? 'os ' + g.nl + ' cestos' : 'o cesto'} nos trilhos${g.diag && g.nl > 2 ? ' (os do meio você segura no lugar, apoiados num calço, até prender a frente)' : ''} e feche. As frentes dos cestos têm que ficar alinhadas, uma em cima da outra.`,
         'Cole 2 pedaços de fita dupla face na frente de cada cesto.',
@@ -510,7 +538,10 @@ function passos(r) {
     at: 'A borda do alumínio cortado corta a mão. Lixe antes de pegar.',
     se: 'Se o perfil não encaixar justo, não force com martelo. Confira se ele é para MDF de 18 mm. Se for de outro tipo, pare e corrija no app pelo Editar.',
     conf: 'O perfil está firme, rente às duas pontas da frente.' });
-  if (r.nGav && r.gavs.some(d => !d.unica)) P.push({ t: 'Frentes das gavetas', tp: '30 min · 2 pessoas', usa: `Frentes ${id('frente')}, ${4 * r.nGav} parafusos 3,5 × 25, fita dupla face, calços de 2 mm, broca de 3 mm, fita crepe.`,
+  const gCava = o.puxador.tipo === 'cava' ? r.gav.filter(g => !g.unica && !g.andar.interno) : [];
+  if (gCava.length) P.push(passoFrenteCava(gCava, false));
+  const nGavF = r.gavs.filter(d => !d.unica && !(gCava.length && !d.g.andar.interno)).length;
+  if (nGavF) P.push({ t: gCava.length ? 'Frentes das gavetas de dentro' : 'Frentes das gavetas', tp: '30 min · 2 pessoas', usa: `Frentes ${id(gCava.length ? 'gfi' : 'frente')}, ${4 * nGavF} parafusos 3,5 × 25, fita dupla face, calços de 2 mm, broca de 3 mm, fita crepe.`,
     sub: [o.frentes === 'embutidas' ? 'Coloque a caixa da gaveta no trilho e feche. A frente vai entrar por dentro do vão, rente às laterais.' : 'Coloque a caixa da gaveta no trilho e feche. A frente vai ficar por fora, cobrindo a caixa.',
       'Cole 2 pedaços de fita dupla face na frente da caixa da gaveta.',
       'Coloque calços de 2 mm em volta e encoste a frente: a fita segura a frente no lugar certo.',
@@ -564,6 +595,16 @@ function passos(r) {
   if (r.nPor) {
     const dobs = [...new Set(r.portas.map(d => d.dob))], nd = r.portas.reduce((s, d) => s + d.nd, 0);
     const grupos = {}; r.portas.forEach(d => { const k = (d.wc || d.w) + 'x' + d.h; grupos[k] = grupos[k] || d; });
+    const cvs = r.portas.filter(d => d.cavS);
+    if (cvs.length) { const tx = [...new Set(cvs.flatMap(d => cavaPorta(d, idTira(r.pecas)).map(s => `Porta de ${n(d.wc)} × ${n(d.h)} mm com a dobradiça à ${d.lado === 'esq' ? 'esquerda' : 'direita'} (olhando de frente): ${s}.`)))];
+      P.push({ t: 'Puxador cava das portas', tp: `${15 * cvs.length} min · 1 pessoa`, usa: `Portas ${id('porta')}, calços ${id('cavC')}, fundos da cava ${id('cavF')}, parafusos 4,0 × ${r.fix.compCav}, fita dupla face, broca de 3 mm, escareadora, fita crepe, trena, lápis.`,
+        sub: ['Deite a porta num pano, com a face de dentro para cima. Faça isso antes de pendurar a porta.', ...tx,
+          'Prenda cada tira no lugar com fita dupla face (a cola branca não segura na chapa revestida).',
+          `Fure com a broca de 3 mm atravessando o fundo e o calço, no meio da largura do calço, a 5 cm das pontas e a cada 15 cm no máximo. Enrole fita crepe na broca a ${2 * r.t + 8} mm, para não furar a frente da porta. Escareie.`,
+          `Parafuse os 4,0 × ${r.fix.compCav} de dentro para fora.`],
+        at: 'Confira qual é a borda da cava antes de furar: ' + [...new Set(cvs.map(d => d.cavPos === 'topo' ? 'nas portas daqui, é a de cima' : d.cavPos === 'baixo' ? 'nas portas daqui, é a de baixo' : 'nas portas daqui, é a do lado oposto à dobradiça'))].join('; ') + '.',
+        se: 'Se a porta bater ao fechar, veja se alguma tira ficou fora da medida: solte, acerte e parafuse de novo.',
+        conf: `Os dedos entram atrás da borda da porta: ${r.t} mm de espaço e ${MOVEL.CAVA_CANAL} mm para descer. As tiras não aparecem nem ficam para fora nas pontas.`, fig: 'cava:porta' }); }
     P.push({ t: `Portas (${id('porta')}) e dobradiças`, tp: `${15 * r.nPor} min · 2 pessoas + 1 adulto para furar`, usa: `${r.nPor} porta${r.nPor > 1 ? 's' : ''} ${id('porta')}, ${nd} dobradiças de caneco 35 mm (${dobs.join(' e ')}), parafusos 3,5 × 14, broca de 35 mm (se a loja não furou), fita crepe, calços de ${r.p.opt.frentes === 'embutidas' ? 2 : 3} mm, chave Phillips.`,
       sub: ['Se a loja já fez os furos de 35 mm nas portas, pule para o item 4.',
         `Deite a porta com a face de dentro para cima. Do lado da dobradiça, marque o centro de cada furo a 22 mm da borda, nestas alturas (de baixo da porta): ${Object.values(grupos).map(d => `porta de ${n(d.h)} mm: ${lst(d.dy)} mm`).join('; ')}.`,
@@ -633,9 +674,9 @@ function textoIA(r) {
   const desc = a => {
     const pct = Math.round(a.hh / r.Hi * 100);
     if (r.bau && r.bau.a === a) return `baú (${n(a.hh / 10)} cm, ${pct}%): frente lisa e fechada, sem porta nem puxador; em cima, uma tampa inteira que abre para cima, presa atrás${r.bau.pega ? ' e passando ' + n(r.bau.pega / 10) + ' cm na frente' : ''}`;
-    if (a.tipo === 'gavetas') return `${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : o.puxador.tipo === 'passante' ? ', sem puxador aparente (puxador passante: fresta de 2 cm entre as frentes)' : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`;
+    if (a.tipo === 'gavetas') return `${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : o.puxador.tipo === 'passante' ? ', sem puxador aparente (puxador passante: fresta de 2 cm entre as frentes)' : o.puxador.tipo === 'cava' ? `, sem puxador aparente: puxador cava reto, um vão horizontal de ${n(MOVEL.cavaDe(o).h / 10)} cm, reto e sem inclinação, na borda de ${o.parede ? 'baixo' : 'cima'} de cada frente` : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`;
     if (a.tipo === 'forno') return `nicho aberto com um forno elétrico de bancada (${n(a.hh / 10)} cm, ${pct}%), com um palmo livre em volta do forno`;
-    if (a.tipo === 'portas') return `${a._np === 1 ? '1 porta fechada' : (a._np || 2) + ' portas fechadas lado a lado'} (${n(a.hh / 10)} cm, ${pct}%)${o.puxador.tipo === 'perfil' ? (o.puxador.pos === 'lado' ? ', com perfil puxador de alumínio fino em pé, na borda do lado oposto às dobradiças' : ', com perfil puxador de alumínio fino no topo') : o.puxador.tipo === 'botao' ? ', com puxador pequeno' : o.puxador.tipo === 'passante' ? `, sem puxador aparente: a porta passa 2 cm da caixa ${o.parede ? 'para baixo' : 'para cima'} (puxador passante)` : ''}`;
+    if (a.tipo === 'portas') return `${a._np === 1 ? '1 porta fechada' : (a._np || 2) + ' portas fechadas lado a lado'} (${n(a.hh / 10)} cm, ${pct}%)${o.puxador.tipo === 'perfil' ? (o.puxador.pos === 'lado' ? ', com perfil puxador de alumínio fino em pé, na borda do lado oposto às dobradiças' : ', com perfil puxador de alumínio fino no topo') : o.puxador.tipo === 'botao' ? ', com puxador pequeno' : o.puxador.tipo === 'passante' ? `, sem puxador aparente: a porta passa 2 cm da caixa ${o.parede ? 'para baixo' : 'para cima'} (puxador passante)` : o.puxador.tipo === 'cava' ? (q => `, sem puxador aparente: puxador cava reto, um vão de ${n(MOVEL.cavaDe(o).h / 10)} cm sem inclinação ${q === 'lado' ? 'em pé, na lateral oposta às dobradiças' : q === 'baixo' ? 'na borda de baixo' : 'na borda de cima'}`)(((r.portas || []).find(d => d.andar === a) || (r.portasExt || []).find(d => d.andar === a) || {}).cavPos) : ''}`;
     const q = (r.nichos || []).find(x => x.andar === a);
     return `vão aberto sem porta (${n(a.hh / 10)} cm, ${pct}%)${q ? `, dividido em ${q.nv} nichos por ${q.nv - 1} divisória${q.nv > 2 ? 's' : ''} em pé (vãos de ${q.cols.map(c => n(c / 10)).join(' e ')} cm)${q.fora ? ', com a borda da frente da divisória na cor de fora' : ''}` : ''}${a.pint ? `, com ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : ''}${a.cab ? ', com cabideiro' : ''}`;
   };
@@ -655,7 +696,7 @@ function textoIA(r) {
   }
   r.andares.slice().reverse().forEach(a => {
     const pct = Math.round(a.hh / r.Hi * 100);
-    if (a.tipo === 'gavetas') faixas.push(`${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura da caixa)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : o.puxador.tipo === 'passante' ? ', sem puxador aparente (puxador passante: fresta de 2 cm entre as frentes)' : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`);
+    if (a.tipo === 'gavetas') faixas.push(`${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura da caixa)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : o.puxador.tipo === 'passante' ? ', sem puxador aparente (puxador passante: fresta de 2 cm entre as frentes)' : o.puxador.tipo === 'cava' ? `, sem puxador aparente: puxador cava reto, um vão horizontal de ${n(MOVEL.cavaDe(o).h / 10)} cm, reto e sem inclinação, na borda de ${o.parede ? 'baixo' : 'cima'} de cada frente` : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`);
     else faixas.push(desc(a));
   });
   const claro = /branco|off|cinza claro|bege/i.test(o.cor);
@@ -697,5 +738,5 @@ function esforco(r) {
     frase: `Nível ${nivel.toLowerCase()}. Quem já monta móveis leva cerca de ${n(hp)} h. Quem monta pela primeira vez leva ${tempo}, com ${alto ? '2 pessoas (uma segura enquanto a outra parafusa)' : '1 pessoa (e ajuda de outra para virar o móvel)'}.` };
 }
 
-root.TEXTOS = { SEGURANCA, TEMPO, GLOSSARIO, TECNICAS, ORGANIZAR, LER, DUVIDA_GERAL, PROBLEMAS, DUVIDA_LOJA, DIVERGENCIA, atencao, passos, conferenciaFinal, textoIA, esforco, n };
+root.TEXTOS = { cavaPorta, idTira, SEGURANCA, TEMPO, GLOSSARIO, TECNICAS, ORGANIZAR, LER, DUVIDA_GERAL, PROBLEMAS, DUVIDA_LOJA, DIVERGENCIA, atencao, passos, conferenciaFinal, textoIA, esforco, n };
 })(this);

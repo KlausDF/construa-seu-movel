@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 24 · 22/12/2026 07h18 (Brasília) · app 2026-12-19b**
+**Código REG-BIB · versão 25 · 22/12/2026 11h40 (Brasília) · app 2026-12-19c**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -75,6 +75,15 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - Menor : um pouco maior : maior = 1 : 1,5 : 2 (`PESO`, proposta nossa). São proporções (`a.prop`, `a.f`): a altura do móvel não muda (A7) e as gavetas se refazem quando ela muda.
   - Gaveta de no mínimo 10 cm; andar de no mínimo 12 cm. Se não couber, alerta `arrAlt` com conserto.
   - Coluna com portas ou forno: os mesmos tamanhos ficam em "Alturas", dentro do andar de gavetas.
+
+- **A29. Puxador cava reto (Klaus, 22/12, app 19c).** Todo móvel com porta ou gaveta à vista, da biblioteca e os novos, aceita a opção Puxador > "Cava reta (sem inclinação)" (`o.puxador` {tipo: 'cava', cav, tira, pos}). Móvel sem porta nem gaveta não tem o que puxar.
+  - Feita por camadas de MDF reto, cortado e fitado na loja: sem fresa, sem chanfro de 45° e sem comprar puxador. Motivo: cava fresada em chapa de 15 mm fica frágil (JK Madeiras) e deixa o miolo do MDF à vista, sem fita.
+  - A frente fica 3 cm menor (abertura, 2,5 a 4 cm). Atrás dela, 1 chapa de espaço (15 ou 18 mm) e 25 mm para os dedos descerem. As medidas 30, 25 e 15 são proposta nossa: testar com uma sobra.
+  - Gaveta: `cavG`, calço entre a caixa e a frente (2 tiras, ou 1 na gaveta baixa); a frente da caixa é o fundo da cava. A caixa começa 1 chapa para dentro, e a corrediça pode cair um tamanho. Em gaveta baixa, a descida dos dedos pode ir a 15 mm.
+  - Porta: `cavC`, calço, e `cavF`, fundo da cava (fita nos 4 lados), por dentro do vão, com folga para girar. Prateleiras e gaveteiro interno recuam 2 chapas.
+  - Onde fica: gaveta em cima (no aéreo, embaixo). Porta em cima até 1,20 m do chão; embaixo no aéreo e no módulo em cima de outro; em pé, na lateral oposta à dobradiça, na porta mais alta, com gavetas por dentro, em vão de menos de 30 cm ou na porta alta que cobre 2 módulos (tiras separadas por módulo).
+  - A altura do móvel não muda (A7). Sem lugar para o calço: alerta `cavaBaixa`, com conserto para o passante. Loja que não fita tira de 4 cm: tira de 6 ou 8 cm (A26).
+  - O `verificar` confere abertura, espaço dos dedos, tiras dentro do vão, dobradiças, prateleiras e lista de corte; o teste R17, o 3D e as ferragens.
 
 ## B. Medidas e limites (com fonte)
 
