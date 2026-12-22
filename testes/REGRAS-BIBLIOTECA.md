@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 22 · 22/12/2026 02h06 (Brasília) · app 2026-12-18z**
+**Código REG-BIB · versão 23 · 22/12/2026 02h26 (Brasília) · app 2026-12-19a**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -70,6 +70,10 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 - **A24. Nichos lado a lado (app 18y).** Um vão pode ser dividido em 2 a 6 nichos (`a.nv`, larguras em `a.larg`, mínimo 10 cm); a fita da frente da divisória pode ter a cor de fora (`a.nvFita`).
 - **A25. Fita só na máquina da loja (Klaus, 22/12, app 18y).** O app nunca manda fitar à mão. `o.fitaMin` diz a partir de que espessura a loja passa fita (padrão 6 mm, confirmar na loja; fica salvo com a loja). `MOVEL.ajustaFita` troca o forro e o fundo fitado pela chapa que a loja entrega; escolha fora disso dá alerta `forroFita` ou `fundoFita` com conserto.
 - **A26. Sempre há solução no app (Klaus, 22/12).** Quando a loja não consegue entregar uma peça como o app pediu, o app precisa ter o ajuste que resolve e refaz o móvel. Nunca deixar a solução para ser improvisada na mão.
+- **A27. Arranjos prontos de gavetas e nicho (Klaus, 22/12, app 19a).** Toda coluna só de gavetas, com ou sem 1 nicho, tem o quadro "Gavetas e nicho": só gavetas (1 a 6), só nicho (1 a 3) ou os dois; tamanhos iguais, as de cima menores, a penúltima um pouco maior e a última maior, ou crescendo; nicho em cima, embaixo ou entre duas gavetas, em 4 tamanhos ou com 15 cm para livros deitados.
+  - Menor : um pouco maior : maior = 1 : 1,5 : 2 (`PESO`, proposta nossa). São proporções (`a.prop`, `a.f`): a altura do móvel não muda (A7) e as gavetas se refazem quando ela muda.
+  - Gaveta de no mínimo 10 cm; andar de no mínimo 12 cm. Se não couber, alerta `arrAlt` com conserto.
+  - Coluna com portas ou forno: os mesmos tamanhos ficam em "Alturas", dentro do andar de gavetas.
 
 ## B. Medidas e limites (com fonte)
 
