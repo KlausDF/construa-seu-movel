@@ -862,7 +862,8 @@ function calcProjeto(p) {
   barra('Tubo de cabideiro', rs.flatMap(r => (r.cabs || []).map(c => [c.comp, r.mod.qtd])));
   barra('Perfil puxador', rs.flatMap(r => r.gavs.filter(d => !d.sem).map(d => [d.fw, r.mod.qtd]).concat((r.portas || []).map(d => [d.perfPos === 'lado' ? d.hTot : d.w, r.mod.qtd]))));
   const cola = F.find(f => f.item.startsWith('Cola')); if (cola) cola.qtd = Math.max(1, Math.ceil(nMods / 2));
-  if (nMods > 1 && !p.kit) { const cola = F.findIndex(f => f.item.startsWith('Cola')); F.splice(cola < 0 ? F.length : cola, 0, { item: 'Parafuso 4,0 × 25 mm cabeça chata', qtd: compra(6 * (nMods - 1)), un: '', esp: 'Para unir os módulos vizinhos e o de cima no de baixo, por dentro' }); }
+  if (nMods > 1 && !p.kit) { const cola = F.findIndex(f => f.item.startsWith('Cola')); F.splice(cola < 0 ? F.length : cola, 0, { item: 'Parafuso 4,0 × 25 mm cabeça chata', qtd: compra(6 * (nMods - 1)), un: '', esp: p.lado ? 'Para unir os módulos vizinhos, por dentro' : 'Para unir os módulos vizinhos e o de cima no de baixo, por dentro' }); }
+  if (p.lado) { F.push({ item: 'Cantoneira metálica pequena, para prender na parede', qtd: 2, un: '', esp: 'Nas 2 torres mais altas, em cima e atrás, com parafuso 5 × 60 e bucha 8 mm na parede: a estante não tomba se uma criança subir' }); av.push('Estante em degraus: prenda as 2 torres mais altas na parede com cantoneira, para não tombar. Criança costuma subir nela como escada.'); }
   const vf = v => String(r1(v)).replace('.', ',');
   const altas = [];
   // vista por andar (a torre 1 representa todas, porque as medidas são iguais)

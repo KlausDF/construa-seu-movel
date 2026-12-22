@@ -528,7 +528,7 @@ function passos(r) {
     sub: ['Esta etapa é feita por 2 adultos. Antes de furar, confira se não passa cano ou fio no lugar (nunca fure em linha reta acima ou abaixo de tomadas e interruptores).',
       `No fundo do armário, por dentro, marque os furos: uma fileira a ${n(r.H - r.t - pf.ys[0])} mm abaixo do tampo e outra a ${n(pf.ys[1] - r.t)} mm acima da base. Em cada fileira, ${pf.xs.length} furos a ${lst(pf.xs.map(x => x + r.t))} mm da lateral esquerda (por fora).`,
       'Fure as marcas no fundo com a broca de 5 mm.',
-      `Marque na parede, com o nível, a linha onde vai ficar a parte de baixo do ${r.mesaFix ? `móvel: ${n(r.mesaFix.baixo / 10)} cm do chão (o tampo fica a ${n(r.mesaFix.topo / 10)} cm)` : 'armário'}. Apoie o armário na linha (os 2 apoios ou a escora seguram o peso) e, pelos furos do fundo, marque a parede com o lápis.`,
+      `Marque na parede, com o nível, a linha onde vai ficar a parte de baixo do ${r.mesaFix ? `móvel: ${n(r.mesaFix.baixo / 10)} cm do chão (o tampo fica a ${n(r.mesaFix.topo / 10)} cm)` : o.baixoEm ? `móvel: ${n(o.baixoEm / 10)} cm do chão` : 'armário'}. Apoie o armário na linha (os 2 apoios ou a escora seguram o peso) e, pelos furos do fundo, marque a parede com o lápis.`,
       'Tire o armário, fure a parede com a broca de 8 mm, coloque as buchas.',
       'Volte o armário nos apoios, no nível, e parafuse os de cima primeiro, com arruela. Depois os de baixo. ' + (r.mesaFix ? 'Deixe os apoios: eles só saem no próximo passo.' : 'Só tire os apoios no fim.')],
     at: 'O fundo precisa ser de 15 mm: é ele que segura o armário na parede. Não pendure com as portas: tire as portas antes.',

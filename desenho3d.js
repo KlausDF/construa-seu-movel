@@ -107,6 +107,9 @@
       (R.altas || []).forEach(d => { for (let c = 0; c < n; c++) out.push({ x: c * L + R.mods[0].sob + R.mods[0].t + d.x, y: R.mods[0].hRod + d.y, z: R.mods[0].Dcx, w: d.w, h: d.h, d: R.mods[0].eP || 18, c: (C3 => C3.duas ? (CORES[C3.frente.tipo] || 0xffffff) : (CORES[C3.caixa.tipo] || 0xffffff))(MOVEL.coresDe(R.p.opt)), frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0 } }); });
       return out;
     }
+    // caixas soltas com altura marcada na parede (escrivaninha + nicho): cada uma na sua altura, uma acima da outra
+    const mz = R.p.kit && R.mods.find(m => m.mesaFix);
+    if (mz && R.mods.every(m => m.mesaFix || m.p.opt.baixoEm)) { R.mods.forEach(rk => out.push(...caixas(rk, 0, (rk.mesaFix ? rk.mesaFix.baixo : rk.p.opt.baixoEm) - mz.mesaFix.baixo, abertas))); return out; }
     let off = 0; R.mods.forEach(rk => { for (let q = 0; q < (rk.mod.qtd || 1); q++) { out.push(...caixas(rk, off, 0, abertas)); off += rk.p.L; } });
     return out;
   }
@@ -188,7 +191,8 @@
     chao.rotation.x = -Math.PI / 2; chao.position.set(alvo.x, -1, alvo.z); grupo.add(chao);
     cena.add(grupo); posCam();
   }
-  function distancia() { const a = Math.min(1.4, cam.aspect || 1); return Math.max(tamMov.y, Math.hypot(tamMov.x, tamMov.z) / a) * 2.1 * (1 + 0.8 * alvoE); }
+  let folgaK = 1;   // caixas soltas uma acima da outra ocupam altura e fundo: a câmera fica um pouco mais longe
+  function distancia() { const a = Math.min(1.4, cam.aspect || 1); return Math.max(tamMov.y, Math.hypot(tamMov.x, tamMov.z) / a) * 2.1 * folgaK * (1 + 0.8 * alvoE); }
   function posCam() { const s = Math.sin(esf.ph); cam.position.set(alvo.x + esf.r * s * Math.sin(esf.th), alvo.y + esf.r * Math.cos(esf.ph), alvo.z + esf.r * s * Math.cos(esf.th)); cam.lookAt(alvo); }
 
   function iniciar(box) {
@@ -218,6 +222,7 @@
     if (rend.domElement.parentNode !== box) { box.innerHTML = ''; box.appendChild(rend.domElement); }
     el = rend.domElement;
     const w = box.clientWidth || 600, h = box.clientHeight || 360; rend.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
+    folgaK = R.p.kit && R.mods && R.mods.some(m => m.p.opt.baixoEm) ? 1.35 : 1;
     const chave = JSON.stringify([R.p.L, R.p.A, R.p.P, R.p.opt, R.p.andares, R.p.colL, R.p.modulos]);
     alvoA = abertas ? 1 : 0; alvoE = explod ? 1 : 0;
     if (chave !== ultimo) { const novo = ultimo === null; if (novo) { estA = alvoA; estE = alvoE; } montar(R, abertas); ultimo = chave; aberto = abertas; zoom = false; }
