@@ -77,7 +77,7 @@ function ajustaFita(o, min) {   // muda o mínimo da loja e troca o forro e o fu
 }
 // fundo do forro: até 6 mm, sem fita nenhuma (as bordas ficam atrás dos outros forros). FORRO_FG: 1 mm de folga nas peças que entram com a caixa já montada e forrada
 const FORRO_FUN = 6, FORRO_FG = 1, fundoForro = o => ({ tipo: 'embutido', esp: o.t >= 18 ? 18 : 15 });
-const FORRO_REC = 2, NICHO_MIN = 100;   // forro 2 mm para dentro da frente (sombra que esconde diferença de corte); nicho lado a lado com no mínimo 10 cm
+const FORRO_REC = 10, NICHO_MIN = 100;   // filete de acabamento (Klaus 22/12): todo o revestimento, a prateleira e a divisória param 1 cm para dentro da frente, e a caixa de fora vira uma moldura; nicho lado a lado com no mínimo 10 cm
 const nPar = (L, esp) => Math.max(2, Math.ceil((L - 100) / esp - 1e-9) + 1);
 const nCad = L => Math.max(2, Math.ceil((L - 100) / 200 - 1e-9) + 1);
 const pos = (L, n) => Array.from({ length: n }, (_, i) => n === 1 ? L / 2 : +(50 + i * (L - 100) / (n - 1)).toFixed(1));
@@ -123,8 +123,8 @@ function calcular(p) {
   const WiF = Wi - 2 * fe, HiF = Hi - 2 * fe;
   const tf = o.fundo.esp, emb = o.fundo.tipo === 'embutido';
   // costas do forro (Klaus 22/12): o fundo da caixa fica por dentro dela, na cor de fora, e na frente dele vai um fundo fino na cor de dentro. É a 1ª peça do forro a entrar
-  const ffEsp = fe ? Math.min(FORRO_FUN, foEsp) : 0, ff = !fe ? 0 : ffEsp === foEsp ? fe : ffEsp, fg = fe ? FORRO_FG : 0;
-  const Din = r1(D - tf - ff - fg);   // fundo embutido: atrás das prateleiras; sobreposto: pregado atrás
+  const ffEsp = fe ? Math.min(FORRO_FUN, foEsp) : 0, ff = !fe ? 0 : ffEsp === foEsp ? fe : ffEsp, fg = fe ? FORRO_FG : 0, rec = fe ? FORRO_REC : 0;
+  const Din = r1(D - tf - ff - fg - rec);   // fundo embutido: atrás das prateleiras; sobreposto: pregado atrás
   const Dcx = emb ? D : D - tf;       // profundidade de laterais, base e tampo
   const esp = o.reforco === 'reforcada' ? 100 : o.reforco === 'padrao' ? 150 :
     (o.rodizio.usa || o.parede || p.andares.some(a => a.tipo === 'forno') ? 100 : 150);   // aéreo (suspenso) também reforçado (Klaus 18/12)
@@ -221,7 +221,7 @@ function calcular(p) {
 
   let forro = null;
   if (fe) {
-    const prof = r1(Din - FORRO_REC), altL = r1(Hi - 1), comp = r1(WiF - 1);   // 1 mm a menos no total: meio mm de folga em cada ponta, escondido no canto
+    const prof = Din, altL = r1(Hi - 1), comp = r1(WiF - 1);   // 1 mm a menos no total: meio mm de folga em cada ponta, escondido no canto
     const funL = r1(Wi - 1), funA = r1(Hi - 1);
     pcs.push(peca('Forro do fundo (por dentro, o primeiro a entrar)', funL, funA, ffEsp, 1, 0, 0, { cod: 'foFun' }));
     pcs.push(peca('Forro da lateral (por dentro)', altL, prof, foEsp, 2, 1, 0, { cod: 'foLat' }));
@@ -580,7 +580,7 @@ function calcular(p) {
     av.push(`Forno de bancada: ${r1(forno.folga / 10)} cm livres nos lados e em cima e ${r1(fT / 10)} cm atrás. O forno apoia direto no MDF.`);
   }
   if (fo0 && !foOk) al.push({ tipo: 'erro', id: 'forroConf', txt: 'O forro interno é para móvel aberto, de 1 coluna, só com vãos e prateleiras: com portas, gavetas, forno, colunas, baú ou tampo em travessas ele não entra.', fix: 'Tirar o forro' });
-  if (forro) av.push(`Forro interno: a caixa de ${t} mm fica por fora e uma chapa de ${String(fe).replace('.', ',')} mm reveste por dentro o fundo, as laterais, a base e o tampo. O fundo da caixa fica por dentro dela, na cor de fora, para o móvel ficar bonito também por trás. O vão livre fica ${String(r1(2 * fe)).replace('.', ',')} mm menor na largura e na altura; o tamanho de fora não muda. Meça a chapa fina com paquímetro antes de cortar: se ela não tiver ${String(fe).replace('.', ',')} mm, digite a medida real na opção "Forro interno" e o app refaz as peças.`);
+  if (forro) av.push(`Forro interno: a caixa de ${t} mm fica por fora e uma chapa de ${String(fe).replace('.', ',')} mm reveste por dentro o fundo, as laterais, a base e o tampo. O fundo da caixa fica por dentro dela, na cor de fora, para o móvel ficar bonito também por trás. Na frente, tudo o que é de dentro para ${FORRO_REC / 10} cm antes da borda e forma um filete de acabamento em volta. O vão livre fica ${String(r1(2 * fe)).replace('.', ',')} mm menor na largura e na altura; o tamanho de fora não muda. Meça a chapa fina com paquímetro antes de cortar: se ela não tiver ${String(fe).replace('.', ',')} mm, digite a medida real na opção "Forro interno" e o app refaz as peças.`);
   if (forro && (!emb || tf < 15)) al.push({ tipo: 'erro', id: 'forroFundo', txt: `Com forro interno, o fundo da caixa fica por dentro dela, com 15 mm, na mesma chapa de fora: é ele que deixa o móvel bonito por trás e segura os parafusos (está ${emb ? 'embutido' : 'sobreposto'}, com ${tf} mm).`, fix: `Usar fundo de ${fundoForro(o).esp} mm por dentro` });
   const fMin = fitaMinDe(o), e1 = espFita(ESP_FORRO, foEsp, fMin), e2 = espFita(ESP_FUNDO, tf, fMin);
   if (forro && foEsp < fMin) al.push({ tipo: 'erro', id: 'forroFita', txt: `A loja passa fita em chapa a partir de ${fMin} mm, e o forro tem ${foEsp} mm: a borda da frente dele ficaria sem fita.`, fix: `Usar forro de ${e1} mm` });
@@ -1039,8 +1039,8 @@ function verificar(R) {
       ok(tem('foLat', fo.altL, fo.prof) && tem('foHor', fo.comp, fo.prof), `${nm}forro: 2 peças de ${fo.altL} × ${fo.prof} (laterais) e 2 de ${fo.comp} × ${fo.prof} (base e tampo) na lista`);
       ok(perto(r.W, 2 * t + 2 * e + fo.comp + 1), `${nm}forro na largura: ${t} + ${e} + ${fo.comp} + 1 de folga + ${e} + ${t} = ${r.W}`);
       ok(perto(r.H, 2 * t + fo.altL + 1), `${nm}forro na altura: base ${t} + ${fo.altL} + 1 de folga + tampo ${t} = ${r.H}`);
-      ok(perto(fo.prof + fo.rec, r.Din), `${nm}forro na profundidade: ${fo.prof} + ${fo.rec} de recuo na frente = ${r.Din}`);
-      ok(perto(r.tf + fo.ff + fo.fg + r.Din, r.Dcx), `${nm}forro no fundo: fundo ${r.tf} + forro do fundo ${fo.ff} + ${fo.fg} de folga + ${r.Din} = ${r.Dcx}`);
+      ok(fo.rec === 10 && perto(fo.prof, r.Din), `${nm}filete da frente: forro, prateleira e divisória com ${r.Din} de profundidade, ${fo.rec} mm para dentro (forro com ${fo.prof})`);
+      ok(perto(r.tf + fo.ff + fo.fg + r.Din + fo.rec, r.Dcx), `${nm}forro no fundo: fundo ${r.tf} + forro do fundo ${fo.ff} + ${fo.fg} de folga + ${r.Din} + ${fo.rec} de filete = ${r.Dcx}`);
       ok(r.emb && r.tf >= 15 && r.pecas.some(x => x.cod === 'fundo' && x.corK === 'caixa'), `${nm}forro: o fundo da caixa fica por dentro dela, com 15 mm, na cor de fora`);
       ok(r.pecas.some(x => x.cod === 'foFun' && x.qtd >= 1 && x.corK === 'dentro' && x.mais + x.menos === 0 && x.esp === fo.ffEsp && [x.L, x.C].sort((a, b) => a - b).every((v, i) => perto(v, [r.Wi - 1, r.Hi - 1].sort((a, b) => a - b)[i]))), `${nm}forro do fundo: ${r1(r.Wi - 1)} × ${r1(r.Hi - 1)} × ${fo.ffEsp}, na cor de dentro e sem fita`);
       ok(!r.cadFundo && r.fix.nFundoP > 0, `${nm}forro: fundo preso com parafuso por fora, sem cadeirinha à vista`);

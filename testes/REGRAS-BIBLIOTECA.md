@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 21 · 22/12/2026 02h03 (Brasília) · app 2026-12-18z**
+**Código REG-BIB · versão 22 · 22/12/2026 02h06 (Brasília) · app 2026-12-18z**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -62,7 +62,8 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - **O fundo da caixa fica sempre por dentro dela, com 15 mm, na cor de fora** (peça `fundo`), para o móvel ficar bonito também sem parede atrás. Fundo sobreposto ou fino com forro dá alerta `forroFundo` com conserto. Ele é preso com parafusos por fora, sem cadeirinha.
   - **Ordem de montagem: primeiro o caixote todo (laterais, base, tampo, fundo e rodapé), depois o forro: fundo, laterais, base e tampo.** Prateleiras e divisórias entram por último.
   - **O forro do fundo (`foFun`) tem até 6 mm e não leva fita**: as bordas ficam escondidas atrás dos outros forros. Mede o vão da caixa − 1 mm.
-  - Juntas: o forro da lateral vai inteiro (vão da caixa − 1 mm); o da base e do tampo entra entre eles (vão livre − 1 mm, 0,5 mm em cada ponta). Tudo 2 mm para dentro da frente, com fita na borda da frente, feita na loja (A25).
+  - Juntas: o forro da lateral vai inteiro (vão da caixa − 1 mm); o da base e do tampo entra entre eles (vão livre − 1 mm, 0,5 mm em cada ponta). Com fita na borda da frente, feita na loja (A25).
+  - **Filete de acabamento (Klaus, 22/12): todo o revestimento, a prateleira e a divisória param 1 cm antes da borda da frente** (`FORRO_REC`). A caixa de fora faz uma moldura em volta.
   - A medida de fora não muda. Vão livre = vão da caixa − 2 forros. Prateleira e divisória têm 1 mm a menos que o vão e que a profundidade, porque entram com a caixa pronta. `real` é a espessura medida no paquímetro.
   - Forro só colado, com adesivo de montagem para superfície revestida (cola de contato não deixa acertar a peça dentro da caixa). Prateleira e divisória: parafuso que atravessa chapa + forro e entra pelo menos 24 mm.
   - Só em móvel aberto de 1 coluna, com vãos; fora disso, alerta `forroConf`. Por enquanto só o Cantinho do café abre com ele; os outros abertos têm a opção no painel.

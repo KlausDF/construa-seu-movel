@@ -113,7 +113,7 @@ function atencao(r) {
 function passos(r) {
   const o = r.p.opt, t = r.t, P = [], id = r.idDe, esp = r.fix.esp;
   const nb = MOVEL.nPar(r.Dcx, esp), np = MOVEL.nPar(r.Din, esp);
-  const posB = MOVEL.pos(r.Dcx, nb), posP = MOVEL.pos(r.Din, np);
+  const posB = MOVEL.pos(r.Dcx, nb), rcF = r.forro ? r.forro.rec : 0, posP = MOVEL.pos(r.Din, np).map(z => z + rcF);   // rcF: filete da frente do forro
   const cols = r.colunas || [{ andares: r.andares, w: r.Wi, x0: 0 }], nC = cols.length;
   const prats = cols[0].andares.filter(a => a.pratY !== undefined), pratsD = cols[nC - 1].andares.filter(a => a.pratY !== undefined);
   const parafLat = 2 * nb + (prats.length + pratsD.length) * np;
@@ -215,14 +215,14 @@ function passos(r) {
   // nichos lado a lado: a divisória que vai até o tampo entra depois dele
   const passoNicho = q => {
     const pp = MOVEL.pos(r.Din, np), va = q.nv > 2, cB = fo && q.baixo === 'base' ? cL : 40, cC = fo && q.cima === 'tampo' ? cL : 40, k = q.nv - 1, nc = MOVEL.nCad(r.Din);
-    const lB = q.divX.map(x => x + (q.baixo === 'base' ? q.x0 : 0)), lC = q.divX.map(x => x + (q.cima === 'tampo' ? q.x0 + t : 0));
+    const lB = q.divX.map(x => x + (q.baixo === 'base' ? q.x0 : 0)), lC = q.divX.map(x => x + (q.cima === 'tampo' ? q.x0 + t : 0)), ppB = q.baixo === 'base' ? pp.map(z => z + rcF) : pp, ppC = q.cima === 'tampo' ? pp.map(z => z + rcF) : pp;   // na base e no tampo a frente da divisória fica recuada
     const nmB = q.baixo === 'base' ? 'base' : 'prateleira de baixo', nmC = q.cima === 'tampo' ? 'tampo' : 'prateleira de cima';
     const usa40 = (q.cad ? 0 : cB === 40 ? k * np : 0) + (cC === 40 ? k * np : 0), usaL = (q.cad ? 0 : cB !== 40 ? k * np : 0) + (cC !== 40 ? k * np : 0);
     P.push({ t: `Divisória${va ? 's' : ''} dos nichos (${id('div')})`, tp: `${10 + 15 * k} min · 2 pessoas`, usa: `${k} divisória${va ? 's' : ''} de ${n(r.Din)} × ${n(q.andar.hh - (fo ? fo.fg : 0))} mm, ${fo ? '' : 'cola, '}${[usa40 ? usa40 + ' parafusos 4,0 × 40' : '', usaL ? `${usaL} parafusos 4,0 × ${cL}` : '', q.cad ? 2 * k * nc + ' cadeirinhas com parafusos' : ''].filter(Boolean).join(', ')}, trena, esquadro, broca de 3 mm, escareadora.`,
       sub: [`A divisória fica em pé e separa um nicho do outro. Os vãos têm ${q.cols.map(n).join(' e ')} mm, da esquerda para a direita.`,
-        ...(q.cad ? [] : [`${nmB[0].toUpperCase() + nmB.slice(1)}, pela face de baixo: risque de frente a trás, a ${lst(lB)} mm da ponta esquerda, o meio de cada divisória. Marque ${np} pontos a partir da frente: ${lst(pp)} mm. Fure com 3 mm e escareie por baixo.`]),
-        `${nmC[0].toUpperCase() + nmC.slice(1)}, pela face de cima: risque a ${lst(lC)} mm da ponta esquerda e marque os mesmos ${np} pontos. Fure com 3 mm e escareie por cima.`,
-        `Encaixe a divisória em pé, com a fita para a frente${q.fora ? ' (a fita é da cor de fora)' : ''} e a borda da frente rente com a da prateleira. ${fo ? 'Ela apoia no forro, que já está colado.' : 'Passe cola nas bordas de cima e de baixo.'}`,
+        ...(q.cad ? [] : [`${nmB[0].toUpperCase() + nmB.slice(1)}, pela face de baixo: risque de frente a trás, a ${lst(lB)} mm da ponta esquerda, o meio de cada divisória. Marque ${np} pontos a partir da frente: ${lst(ppB)} mm. Fure com 3 mm e escareie por baixo.`]),
+        `${nmC[0].toUpperCase() + nmC.slice(1)}, pela face de cima: risque a ${lst(lC)} mm da ponta esquerda e marque ${np} pontos a partir da frente: ${lst(ppC)} mm. Fure com 3 mm e escareie por cima.`,
+        `Encaixe a divisória em pé, com a fita para a frente${q.fora ? ' (a fita é da cor de fora)' : ''} e a borda da frente ${fo ? `rente com a do forro, ${n(rcF)} mm para dentro` : 'rente com a da prateleira'}. ${fo ? 'Ela apoia no forro, que já está colado.' : 'Passe cola nas bordas de cima e de baixo.'}`,
         'Confira o vão com a trena na frente e atrás e o canto com o esquadro.',
         q.cad ? `Parafuse por cima com 4,0 × ${cC}. Embaixo, prenda com ${nc} cadeirinhas em cada divisória, encostadas nela: ali há outra divisória e o parafuso de baixo não entra.` : `Parafuse por baixo com 4,0 × ${cB} e por cima com 4,0 × ${cC}.${cB !== cC ? ` O de ${cL} mm é o que atravessa também o forro.` : ''}`],
       at: 'Faça o furo-piloto no meio da espessura da divisória. Fora do meio, o parafuso estufa a chapa.',
@@ -303,7 +303,7 @@ function passos(r) {
       sub: ['A caixa já está inteira. O forro entra pela frente, nesta ordem: <b>fundo, laterais, base e tampo</b>. Cada peça esconde a borda da anterior (veja o desenho).',
         `Confira as medidas: ${id('foFun')} tem ${n(fo.funL)} × ${n(fo.funA)} mm (${n(fo.ff)} mm de espessura, sem fita); ${id('foLat')} tem ${n(fo.altL)} × ${n(fo.prof)} mm; ${id('foHor')} tem ${n(fo.comp)} × ${n(fo.prof)} mm (${n(fo.e)} mm de espessura). Se a espessura der diferente, corrija no app antes de continuar.`,
         'Encaixe tudo <b>sem cola</b>, na ordem, com a fita das laterais, da base e do tampo virada para a frente. Se alguma peça apertar, lixe a borda que não tem fita.',
-        `Com o forro encaixado, risque na caixa uma linha a ${fo.rec} mm da borda da frente: todas as peças param nela. Tire o forro.`,
+        `Com o forro encaixado, risque na caixa uma linha a ${fo.rec} mm da borda da frente: todas as peças param nela. Essa faixa que sobra é o <b>filete de acabamento</b>: a borda da caixa faz uma moldura em volta do forro. Tire o forro.`,
         `Corte 4 escoras: 2 com ${n(r.WiF)} mm (apertam as laterais) e 2 com ${n(h0)} mm (seguram o tampo).`,
         'Lixe de leve, com lixa 120, as faces que vão colar e tire o pó. A cola branca não segura na face lisa do MDF revestido.'],
       at: 'Não use cola de contato aqui: ela gruda na hora e não deixa acertar a peça dentro da caixa. Use o adesivo de montagem.',
@@ -320,7 +320,7 @@ function passos(r) {
       conf: `Os forros (${corF}) ficam todos ${fo.rec} mm para dentro da frente, e o vão mede ${n(r.WiF)} mm de largura em cima, no meio e embaixo.` });
     if (prats.length) P.push({ t: `Prateleira${prats.length > 1 ? 's' : ''} (${id('prat')})`, tp: `${15 + 15 * prats.length} min · 2 pessoas`, usa: `Prateleira ${id('prat')}, ${2 * prats.length * np} parafusos 4,0 × ${cL}, parafusadeira, broca de 3 mm, esquadro, trena.`,
       sub: ['Pelo lado de fora, passe a broca de 3 mm pelos furos das prateleiras que você já fez nas laterais, até atravessar o forro. Os furos que aparecem por dentro mostram o meio da prateleira.',
-        `Entre com a prateleira pela frente, com a fita virada para você. Ela tem 1 mm a menos que o vão (${n(r.WiF - fo.fg)} mm), para entrar sem arranhar o forro. A frente fica rente à frente da lateral.`,
+        `Entre com a prateleira pela frente, com a fita virada para você. Ela tem 1 mm a menos que o vão (${n(r.WiF - fo.fg)} mm), para entrar sem arranhar o forro. A frente fica rente com a do forro, ${fo.rec} mm para dentro da borda da caixa: é o filete de acabamento.`,
         `A outra pessoa segura. A face de baixo fica a ${prats.map(a => n(a.pratY - t - fo.e)).join(' e a ')} mm do forro da base.`,
         `Faça os furos-piloto e parafuse com 4,0 × ${cL}: ele atravessa a lateral e o forro (${n(t + fo.e)} mm) e entra ${n(cL - t - fo.e)} mm na prateleira. Comece pelos das pontas.`],
       at: 'Encoste o esquadro entre a prateleira e o forro antes de cada parafuso.', se: 'Se a prateleira não entrar, procure adesivo alto no canto e raspe. Se faltar pouco, lixe uma das pontas (não têm fita).',
@@ -521,8 +521,8 @@ function passos(r) {
     se: 'Se a frente raspar ou a folga ficar desigual, solte 2 parafusos, use os calços de 2 mm de novo e aperte. Se a frente não couber, confira a altura do perfil.',
     conf: o.frentes === 'embutidas' ? 'As frentes ficam rente às laterais, com folga igual em volta (2 mm), e não raspam ao abrir.' : 'As frentes cobrem a caixa com folga igual entre elas e não raspam.' });
   (r.pints || []).forEach(x => {
-    const a = x.andar, nC2 = MOVEL.nCad(x.prof), ff = n(r.Din - x.prof), rel = x.ys.map(y => y - a.y0), lados = nC > 1 ? 'nas duas peças em pé do vão (lateral ou divisória)' : 'nas duas laterais', tit = nC > 1 ? ` (coluna ${a.col + 1})` : '';
-    const frente = r.Din - x.prof, pz = [frente + 50, r.Din - 50];
+    const a = x.andar, nC2 = MOVEL.nCad(x.prof), ff = n(r.Din + rcF - x.prof), rel = x.ys.map(y => y - a.y0), lados = nC > 1 ? 'nas duas peças em pé do vão (lateral ou divisória)' : 'nas duas laterais', tit = nC > 1 ? ` (coluna ${a.col + 1})` : '';
+    const frente = r.Din + rcF - x.prof, pz = [frente + 50, r.Din + rcF - 50];
     const sub = [`Este vão tem ${x.ys.length} prateleira${x.ys.length > 1 ? 's' : ''} ${id('pint')} de ${n(x.larg)} × ${n(x.prof)} mm. ${x.ys.length > 1 ? 'Elas ficam' : 'Ela fica'} a ${lst(rel)} mm do piso do vão (medido da peça de baixo do vão até a face de baixo da prateleira).`,
       `${lados[0].toUpperCase() + lados.slice(1)}, marque cada altura e risque com o esquadro de frente a trás.`];
     if (x.fixa) sub.push(`Embaixo de cada linha, encoste ${nC2} cadeirinhas com a face de cima na linha, a ${lst(MOVEL.pos(x.prof, nC2).map(z => z + frente))} mm da frente. Faça furo-piloto de 2,5 mm e parafuse.`, 'Apoie a prateleira sobre as cadeirinhas, com a borda com fita para a frente, e parafuse por baixo, com furo-piloto de 2,5 mm.');
@@ -557,7 +557,7 @@ function passos(r) {
     const a = c.andar;
     P.push({ t: 'Cabideiro' + (nC > 1 ? ` (coluna ${a.col + 1})` : ''), tp: '20 min · 1 pessoa + adulto para serrar', usa: 'Tubo de cabideiro, 2 suportes, parafusos 3,5 × 14, arco de serra, lima, trena, lápis.',
       sub: [`Com o adulto: corte o tubo com ${c.comp} mm, bem reto, e lixe a rebarba com a lima.`,
-        `Nas duas peças em pé do vão, marque o centro do suporte a ${n(a.y1 - c.y)} mm abaixo do teto do vão e a ${n(r.Din / 2)} mm da frente.`,
+        `Nas duas peças em pé do vão, marque o centro do suporte a ${n(a.y1 - c.y)} mm abaixo do teto do vão e a ${n(r.Din / 2 + rcF)} mm da frente.`,
         'Parafuse um suporte de um lado. Encaixe o tubo nele, encaixe o outro suporte na outra ponta, encoste na outra peça e parafuse.'],
       at: 'A borda do tubo cortado corta a mão. Lixe antes de pegar.', se: 'Se o tubo ficar frouxo, confira o comprimento: ele tem que encostar no fundo dos 2 suportes.', conf: 'O tubo está firme e reto, no meio da profundidade.' });
   });

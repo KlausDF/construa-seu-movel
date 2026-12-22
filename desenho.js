@@ -182,11 +182,12 @@ function vistas(r) {
     else T(D0 + r.Dcx / 2, by + r.H - t - 45, 'tampa abre', 8, 'middle', { col: C.cota });
   } else R(D0, by + r.H - t, r.Dcx, t);
   if (fo) { F(D0 + fo.rec, by + t, fo.prof, fo.e); F(D0 + fo.rec, by + r.H - t - fo.e, fo.prof, fo.e); }
+  const rcF = fo ? fo.rec : 0;   // filete da frente: tudo de dentro começa 1 cm para trás
   if (r.emb) R(D0 + r.Dcx - r.tf, by + t, r.tf, r.Hi);
   if (fo) F(D0 + r.Dcx - (r.emb ? r.tf : 0) - fo.ff, by + t, fo.ff, r.Hi);
   else R(D0 + r.Dcx, by, r.tf, r.H);
   (r.colunas ? r.colunas[0].andares : r.andares).forEach(a => {
-    if (a.pratY !== undefined) R(D0, by + a.pratY, r.Din, t);
+    if (a.pratY !== undefined) R(D0 + rcF, by + a.pratY, r.Din, t);
     if (a.tipo === 'gavetas') {
       const g = r.gav.find(g => g.andar === a || g.andar.y0 === a.y0);
       g.gavs.filter(d => d.col === 0).forEach(d => {
@@ -198,8 +199,8 @@ function vistas(r) {
       });
     }
     if (a.tipo === 'forno') { R(D0 + 10, by + a.y0, a.fP, a.fA, C.forno); }
-    const pi = (r.pints || []).find(x => x.andar === a); if (pi) pi.ys.forEach(y => R(D0 + r.Din - pi.prof, by + y, pi.prof, t, C.mdf2));
-    const cb = (r.cabs || []).find(x => x.andar === a); if (cb) it.push({ k: 'c', x: D0 + r.Din / 2, y: by + cb.y, r: 14, f: C.perfil });
+    const pi = (r.pints || []).find(x => x.andar === a); if (pi) pi.ys.forEach(y => R(D0 + rcF + r.Din - pi.prof, by + y, pi.prof, t, C.mdf2));
+    const cb = (r.cabs || []).find(x => x.andar === a); if (cb) it.push({ k: 'c', x: D0 + rcF + r.Din / 2, y: by + cb.y, r: 14, f: C.perfil });
     if (a.tipo === 'portas') (r.portas || []).filter(d => d.andar === a).slice(0, 1).forEach(d => { const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF; R(fz, by + d.y, d.eF, d.h, C.frente); if (d.perf && d.perfPos !== 'lado') R(fz, by + d.y + d.h, d.eF, d.perf, C.perfil); });
   });
   if (o.tamp.usa) { const tp = r.tampP || p.P; R(sx + p.P - tp, by + r.H, tp, r.tE, C.mdf2); }
@@ -238,10 +239,10 @@ function figFaixas(r, lado) {
   const div = typeof lado === 'number', L = div ? r.Din : r.Dcx, Hh = div ? r.Hi : r.H - t, y0 = div ? t : 0;
   it.push({ k: 'r', x: 0, y: 0, w: L, h: Hh, f: C.mdf });
   if (!div) { it.push({ k: 'r', x: 0, y: 0, w: L, h: t, f: '#fde8e8' }); MOVEL.pos(L, nb).forEach(z => it.push({ k: 'c', x: z, y: t / 2, r: 9, f: C.red })); it.push({ k: 't', x: L + 20, y: 0, s: '0 a ' + t + ' (base)', sz: 8, a: 'start' }); }
-  const rot = {};
+  const rot = {}, rc = r.forro ? r.forro.rec : 0;
   const marca = (lst, furo, txtLado) => lst.forEach(a => { if (a.pratY === undefined) return; const y = a.pratY - y0;
-    if (!rot[y]) it.push({ k: 'r', x: 0, y, w: r.Din, h: t, f: furo ? '#fde8e8' : '#e3eefc' });
-    if (furo) MOVEL.pos(r.Din, np).forEach(z => it.push({ k: 'c', x: z, y: y + t / 2, r: 9, f: C.red }));
+    if (!rot[y]) it.push({ k: 'r', x: rc, y, w: r.Din, h: t, f: furo ? '#fde8e8' : '#e3eefc' });
+    if (furo) MOVEL.pos(r.Din, np).forEach(z => it.push({ k: 'c', x: z + rc, y: y + t / 2, r: 9, f: C.red }));
     else MOVEL.pos(r.Din, MOVEL.nCad(r.Din)).forEach(z => it.push({ k: 'q', x: z, y: y - 12, a: 22, f: C.blue }));
     rot[y] = rot[y] ? rot[y].replace(')', ' e DIR)') : n(y) + ' a ' + n(y + t) + (txtLado ? ' ' + txtLado : ''); });
   if (lado === 'esq') marca(cols[0].andares, true);
@@ -278,9 +279,9 @@ function figForro(r) {
   T(x3 + t + comp + 16, yb + t / 2 - 8, id('base') + ' caixa'); T(x3 + t + comp + 16, yb + t + e / 2 - 8, id('foHor') + ' forro'); T(x3 + t + e + 30, yb + t + e + 60, id('foLat') + ' em cima da base');
   // canto de trás visto de cima: o fundo da caixa entre as laterais, o fundo do forro na frente dele e o forro da lateral por último, escondendo a borda
   const x4 = x3 + t + comp + 420, tf = r.tf * 10, ff = fo.ff * 10; canto(x4, 'Canto de trás, visto de cima');
-  R(x4 + t, 0, comp, tf, m); R(x4 + t + 5, tf, comp - 5, ff, p); R(x4 + t, tf + ff + 10, e, alt - t - tf - ff - 30, p);
-  T(x4 + t + comp + 16, tf / 2 - 8, id('fundo') + ' caixa'); T(x4 + t + comp + 16, tf + ff / 2 - 8, id('foFun') + ' forro do fundo'); T(x4 + t + e + 30, alt - t - 150, id('foLat') + ' forro da lateral');
-  T(x4 + t + e + 30, alt - t - 40, 'frente do móvel para cima');
+  R(x4 + t, 0, comp, tf, m); R(x4 + t + 5, tf, comp - 5, ff, p); R(x4 + t, tf + ff + 10, e, alt - t - tf - ff - 10 - fo.rec * 10, p);
+  T(x4 + t + comp + 16, tf / 2 - 8, id('fundo') + ' caixa'); T(x4 + t + comp + 16, tf + ff / 2 - 8, id('foFun') + ' forro do fundo'); T(x4 + t + e + 30, alt - t - 230, id('foLat') + ' forro da lateral');
+  T(x4 + t + 30, alt - t - 60, `filete: ${n(fo.rec)} mm até a frente`);
   return { w: x4 + t + comp + 330, h: alt + 40, x0: -30, y0: -140, items: it };
 }
 // linha do meio das divisórias dos nichos, na peça de baixo

@@ -42,6 +42,9 @@ function regras(nome, R, padrao) {
       // R12: o 3D tem a mesma medida de alguma peça da lista com esse código (desenho e corte batem)
       if (pc && !/^(glat|gfr|gfun|porta|tampo)$/.test(b.cod)) { const m = [b.w, b.h, b.d].sort((x, y) => x - y), bate = rm.pecas.filter(x => x.cod === b.cod).some(x => { const q = [x.L, x.C, x.esp].sort((u, v) => u - v); return q.every((v, i) => Math.abs(v - m[i]) < 1.1); });
         ok(bate, nome + ': no 3D, ' + b.cod + ' mede ' + m.map(v => Math.round(v * 10) / 10).join(' × ') + ', diferente da lista de peças (' + rm.pecas.filter(x => x.cod === b.cod).map(x => x.L + ' × ' + x.C + ' × ' + x.esp).join(' / ') + ')'); } }))); }
+  // R14: filete da frente (Klaus 22/12): com forro, nenhuma peça de dentro chega a menos de 1 cm da borda da frente no 3D, e o forro para exatamente nela
+  (R.mods || [R]).filter(rm => rm.forro).forEach(rm => { const fr = DESENHO3D.caixas(rm, false).filter(b => /^(foLat|foHor|prat|div|pint)$/.test(b.cod || ''));
+    ok(fr.length && fr.every(b => Math.abs(b.z + b.d - (rm.Dcx - 10)) < 0.6), nome + ': com forro, peça de dentro fora do filete de 1 cm'); });
   // R13: nenhum texto encavalado no 2D (Klaus 19/12): texto em cima de texto, de linha ou de medida, nem medida em cima de medida.
   // Confere a tela (portas fechadas e abertas) e as figuras do manual, com a folga das linhas grossas do celular.
   { const figs = [], esc = (f, mh) => Math.min(182 / (f.w - f.x0), mh / (f.h - f.y0));
