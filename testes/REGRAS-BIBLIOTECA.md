@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 17 · 19/12/2026 17h00 (Brasília) · app 2026-12-18x**
+**Código REG-BIB · versão 20 · 22/12/2026 01h30 (Brasília) · app 2026-12-18y**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -53,6 +53,20 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - Puxador, passante, perfil, cores (frente = cor das frentes de gaveta; cestos = cor de dentro) e base seguem as opções do móvel.
   - O `verificar` confere: 1 frente só que cobre o andar, corrediças em diagonal (direita embaixo, esquerda em cima) ou em par, e o gabarito de cima. O teste sorteia a frente única em todo móvel com gavetas.
 
+- **A22. Móveis do Kit Marceneiro (Klaus, 22/12, app 18y).** Sete móveis com ideias das fotos da página "Kit Marceneiro, 50 móveis" (medidas e construção são nossas): Penteadeira suspensa, Escrivaninha suspensa e Gaveteiro volante (categoria nova Escritório), Cantinho do café, Banco com sapateira, Kit 3 nichos cubo e Estante escada.
+  - **Mesa suspensa** (`o.mesa` {usa, topo}, opção "Usar como mesa" em todo móvel preso na parede): o manual diz a altura para marcar na parede (tampo a 72, 75, 78 ou 90 cm do chão) e entram mãos francesas embaixo: 2 até 120 cm de largura e 3 acima, com pelo menos 8 cm a menos que o fundo da mesa. O número de mãos francesas é proposta nossa; a carga é a da embalagem.
+  - **Kit de caixas soltas** (`p.kit`): as caixas não são unidas entre si; saem os parafusos de união e o passo "Juntar os módulos". `o.baixoEm` diz no manual a altura da caixa na parede (nicho da escrivaninha: 120 cm, 45 cm acima do tampo).
+  - **Módulos lado a lado** (`p.lado`, Estante escada): 5 torres de alturas diferentes, unidas pelas laterais; o manual não fala em empilhar.
+  - Ficaram de fora, porque pedem peça que o app ainda não faz: Casinha para gatos (recorte redondo), Mesa infantil com 2 bancos (mesa com pés) e Kit gatificação (degraus com mão francesa, sem caixa).
+- **A23. Forro interno (Klaus, 22/12, app 18y).** Caixa de 15 mm por fora numa cor (ex.: amadeirada) e chapa fina (3, 6, 9 ou 15 mm) de outra cor revestindo por dentro as laterais, a base e o tampo (`o.forro {usa, esp, real}`).
+  - Juntas: o forro da lateral vai inteiro (vão da caixa − 1 mm); o da base e do tampo entra entre eles (vão livre − 1 mm, 0,5 mm em cada ponta). Tudo 2 mm para dentro da frente, com fita na borda da frente, feita na loja (A25).
+  - A medida de fora não muda. Vão livre = vão da caixa − 2 forros: prateleira, divisória e andares saem dele. `real` é a espessura medida no paquímetro.
+  - Forro só colado, com adesivo para superfície revestida. Prateleira e divisória: parafuso que atravessa chapa + forro e entra pelo menos 24 mm. O rodapé é preso na base antes de forrar.
+  - Só em móvel aberto de 1 coluna, com vãos; fora disso, alerta `forroConf`. Por enquanto só o Cantinho do café abre com ele; os outros abertos têm a opção no painel.
+- **A24. Nichos lado a lado (app 18y).** Um vão pode ser dividido em 2 a 6 nichos (`a.nv`, larguras em `a.larg`, mínimo 10 cm); a fita da frente da divisória pode ter a cor de fora (`a.nvFita`).
+- **A25. Fita só na máquina da loja (Klaus, 22/12, app 18y).** O app nunca manda fitar à mão. `o.fitaMin` diz a partir de que espessura a loja passa fita (padrão 6 mm, confirmar na loja; fica salvo com a loja). `MOVEL.ajustaFita` troca o forro e o fundo fitado pela chapa que a loja entrega; escolha fora disso dá alerta `forroFita` ou `fundoFita` com conserto.
+- **A26. Sempre há solução no app (Klaus, 22/12).** Quando a loja não consegue entregar uma peça como o app pediu, o app precisa ter o ajuste que resolve e refaz o móvel. Nunca deixar a solução para ser improvisada na mão.
+
 ## B. Medidas e limites (com fonte)
 
 - **B1. Chapa.** Toda peça deve caber na chapa de 2750 × 1830 mm, a menor chapa comum. Com veio (amadeirado), a peça não gira: o comprimento fica no sentido de 2750.
@@ -99,7 +113,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 
 ## C. O que o teste automático confere (TB-BIB)
 
-O teste roda para cada um dos 32 modelos, na chapa de 1850 e na de 1830, e em 150 variações aleatórias de cada modelo:
+O teste roda para cada um dos 39 modelos, na chapa de 1850 e na de 1830, e em 150 variações aleatórias de cada modelo:
 
 1. **C1.** O modelo pronto abre com 0 alertas.
 2. **C2.** O `MOVEL.verificar` passa com 0 falhas: encaixe em mm, gavetas, corrediças, portas sem sobrepor, dobradiças, fita, chapa, plano de corte e veio.

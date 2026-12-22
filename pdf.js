@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18x', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18y', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -281,7 +281,7 @@ function loja(r) {
 }
 
 function descricao(r) {
-  if (r.mods) return `${r.p.nome}: conjunto de ${r.nMods} módulos em MDF ${corDesc(r.p.opt)} de ${r.p.opt.t} mm. ` + r.mods.map(m => `${m.mod.nome}${m.mod.qtd > 1 ? ' (' + m.mod.qtd + ' iguais)' : ''}: ${n(m.p.L / 10)} × ${n(m.p.A / 10)} × ${n(m.p.P / 10)} cm`).join('; ') + '. Cada módulo é uma caixa própria; no fim, os módulos são unidos com parafusos por dentro.';
+  if (r.mods) return `${r.p.nome}: conjunto de ${r.nMods} módulos em MDF ${corDesc(r.p.opt)} de ${r.p.opt.t} mm. ` + r.mods.map(m => `${m.mod.nome}${m.mod.qtd > 1 ? ' (' + m.mod.qtd + ' iguais)' : ''}: ${n(m.p.L / 10)} × ${n(m.p.A / 10)} × ${n(m.p.P / 10)} cm`).join('; ') + (r.p.kit ? '. São caixas soltas: cada uma é presa sozinha na parede, na posição que você escolher.' : '. Cada módulo é uma caixa própria; no fim, os módulos são unidos com parafusos por dentro.');
   const p = r.p, o = p.opt, cols = r.colunas || [{ andares: r.andares }], partes = cols.map((k, c) => (cols.length > 1 ? `coluna ${c + 1}: ` : '') + k.andares.map(a => MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))).join(' + '));
   return `${p.nome}: ${CORS(o).duas ? `MDF de ${o.t} mm (${corDesc(o)})` : `caixa em MDF ${CORS(o).caixa.txt} de ${o.t} mm`}, ${cols.length > 1 ? cols.length + ' colunas (' + partes.join('; ') + ')' : partes[0]} (de baixo para cima)${o.tamp.usa ? ', com tamponamento de ' + o.tamp.esp + ' mm por cima' : ''}${o.rodizio.usa ? ', sobre rodízios' : ''}. Montagem com parafusos${r.emb ? ' e cadeirinhas' : ''}.`;
 }
@@ -346,7 +346,7 @@ function manual(r) {
     c.y += 2;
   });
   });
-  if (r.mods) {
+  if (r.mods && !p.kit) {
     c.need(60); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...NAVY); doc.text(san(`Passo ${++iP}: Juntar os módulos`), 14, c.y + 5); c.y += 7;
     c.p('30 min · 2 pessoas', { fs: 8.5, cor: GRAY, after: 1 });
     c.box('Você vai usar:', 'Os módulos montados, parafusos 4,0 × 25, parafusadeira, broca de 3 mm, grampos, nível.', [234, 242, 252], [160, 190, 230]);
@@ -357,15 +357,16 @@ function manual(r) {
       'Leve cada módulo separado até o lugar final, com as portas desmontadas. Assim eles passam por portas, corredores e elevador.',
       pl ? `Antes de tudo, meça o pé-direito em 3 pontos (esquerda, meio e direita). O projeto usa ${cmf(pl.pe)} cm. Se der menos em algum ponto, pare e corrija a altura pelo app antes de montar.` : 'Confira o chão com o nível. Se não for plano, calce os módulos de baixo.',
       pw ? `Marque na parede onde fica cada torre de portas: ${r.nPil || r.mods[0].mod.qtd} de ${cmf(r.mods[0].p.L)} cm, começando a ${cmf((pw.L - (r.nPil || r.mods[0].mod.qtd) * r.mods[0].p.L) / 2)} cm do canto.${r.layout ? ' Siga a ordem dos nomes: Portas 1-2 à esquerda, depois 3-4, depois 5-6.' : ''}` : 'Coloque os módulos de baixo lado a lado, encostados.',
-      `Empilhe de baixo para cima nesta ordem: ${ordem}. Cada um fica rente na frente e nos lados com o de baixo. Acerte o nível e a frente (as frentes ficam rentes).`,
-      'Prenda os vizinhos com grampos. Por dentro, faça 3 furos-piloto atravessando as duas laterais encostadas (a 10 cm de cima, no meio e a 10 cm de baixo) e parafuse com 4,0 × 25.',
-      'Por dentro do módulo de cima, parafuse a base dele no tampo do de baixo: 2 parafusos 4,0 × 25 de cada lado, a 5 cm da frente e de trás.',
+      p.lado ? `Da esquerda para a direita, a ordem é: ${ordem}. Encoste um no outro, com as frentes rentes, e acerte o nível.` : `Empilhe de baixo para cima nesta ordem: ${ordem}. Cada um fica rente na frente e nos lados com o de baixo. Acerte o nível e a frente (as frentes ficam rentes).`,
+      'Prenda os vizinhos com grampos. Por dentro, faça 3 furos-piloto atravessando as duas laterais encostadas (a 10 cm de cima, no meio e a 10 cm de baixo) e parafuse com 4,0 × 25.' + (p.lado ? ' Conte essas medidas na lateral mais baixa das duas.' : ''),
+      ...(p.lado ? ['Prenda as 2 torres mais altas na parede com uma cantoneira em cima, atrás (parafuso 5 × 60 e bucha 8 mm na parede, parafuso 3,5 × 14 no tampo). Assim a estante não tomba se uma criança subir.'] : []),
+      ...(p.lado ? [] : ['Por dentro do módulo de cima, parafuse a base dele no tampo do de baixo: 2 parafusos 4,0 × 25 de cada lado, a 5 cm da frente e de trás.']),
       ...(tira ? [`Tira de fechamento (${tira.id}): coloque em pé sobre o tampo do módulo de cima, na mesma linha da frente das portas, e prenda por trás com as cadeirinhas no tampo. Deixe 3 mm de fresta entre a tira e as portas, igual à fresta entre as portas.`] : pl ? [`Sobra uma fresta de ${cmf(pl.folga)} cm até o teto. Ela pode ficar aberta ou ser fechada com silicone da cor do móvel.`] : []),
       ...(r.altas && r.altas.length ? (() => { const pa = r.pecas.find(x => x.modulo === 'Portas altas'), d = r.altas[0]; return [`Portas altas (${pa ? pa.id : ''}): cada uma tem ${d.nd} furos de caneco de 35 mm, a 22 mm da borda da dobradiça e a ${d.dy.map(x => String(x).replace('.', ',')).join(', ')} mm da borda de baixo da porta. Pode pedir para a loja furar.`, `Com os módulos já unidos, apoie a porta alta na frente deles, com a borda de baixo ${String(Math.abs(d.y)).replace('.', ',')} mm ${d.y >= 0 ? 'acima' : 'abaixo'} da parte de baixo da caixa do módulo de baixo${r.mods[0].rp ? ' (a porta não cobre o rodapé)' : ''}. Use um calço dessa medida. Marque nas laterais a altura de cada dobradiça e parafuse os calços ali: alguns ficam no módulo de baixo e outros no de cima, tudo bem.`, 'Encaixe as dobradiças nos calços. Entre a porta alta e a porta de cima fica uma fresta de 3 mm.']; })() : []),
-      'Por último, coloque as portas de volta e regule as dobradiças até ficar uma fresta igual de 3 mm entre todas as portas, em cima, embaixo e no meio.'], true);
+      ...(p.lado ? [] : ['Por último, coloque as portas de volta e regule as dobradiças até ficar uma fresta igual de 3 mm entre todas as portas, em cima, embaixo e no meio.'])], true);
     c.box('Atenção:', 'O parafuso de 25 mm é o máximo para unir duas chapas de 15 mm. Um maior atravessa e aparece do outro lado.', [255, 243, 205], [224, 168, 0]);
     c.box('? Se der errado ou tiver dúvida:', 'Se as frentes não ficarem rentes, solte os grampos, calce o módulo mais baixo e aperte de novo. Se o chão não for plano, calce por baixo antes de unir.', [232, 241, 251], [21, 101, 192]);
-    c.box('Confira:', 'Os módulos estão firmes entre si, as frentes rentes e as portas abrem sem bater uma na outra.', [234, 246, 236], [140, 199, 154]);
+    c.box('Confira:', 'Os módulos estão firmes entre si, as frentes rentes' + (p.lado ? '.' : ' e as portas abrem sem bater uma na outra.'), [234, 246, 236], [140, 199, 154]);
   }
   c.h2('4. Conferência final'); TEXTOS.conferenciaFinal(r).forEach(t => c.check(t));
   c.h2('5. Em caso de dúvida ou se algo der errado');
