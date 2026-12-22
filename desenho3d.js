@@ -61,7 +61,7 @@
     (r.andares || []).forEach(a => {
       if (a.pratY !== undefined) B(X(a.x0 + fg / 2), by + a.pratY, z0, a.w - fg, t, Din, corIn, { cod: 'prat' });
       if (a.tipo === 'forno') { const fl = a.fL, fa = a.fA, fp = a.fP || 450; const x0 = X(a.x0 + (a.w - fl) / 2); B(x0, by + a.y0, Dcx - fp - 5, fl, fa, fp, 0x2f3440); B(x0 + 30, by + a.y0 + 40, Dcx - 4, fl * 0.62, fa - 90, 3, 0x111418); }
-      const pi = (r.pints || []).find(k => k.andar === a); if (pi) pi.ys.forEach(y => B(X(a.x0 + (a.w - pi.larg) / 2), by + y, Dcx - rec - (pi.prof || Din), pi.larg, t, pi.prof || Din, corIn, { cod: 'pint' }));
+      const pi = (r.pints || []).find(k => k.andar === a); if (pi) pi.ys.forEach(y => B(X(a.x0 + (a.w - pi.larg) / 2), by + y, Dcx - rec - (pi.prof || Din) - (a.tipo === 'portas' && o.frentes === 'embutidas' ? eP + 3 : 0) - (pi.recCav || 0), pi.larg, t, pi.prof || Din, corIn, { cod: 'pint' }));
       const cb = (r.cabs || []).find(k => k.andar === a); if (cb) out.push({ tubo: true, x: ox + X(a.x0) + 5, y: oy + by + cb.y, z: z0 + Din / 2, w: a.w - 10 });
     });
     // gavetas: a caixa é uma peça pronta (2 laterais, frente, traseira e fundo) e a frente que aparece vai por fora dela, aplicada por último (Klaus 22/12)
@@ -77,7 +77,7 @@
         const ini = out.length, mv = { gav: sai, interno: !!interno };   // tudo o que corre com a gaveta (para o movimento de abrir)
         if (!d.sem) B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, interno ? t : eP, interno ? corIn : corG, { frente: true, cod: interno ? 'gfi' : 'frente' });
         if (d.perf && !d.sem) B(X(d.fx), by + d.fy + d.fh, fz + sai, d.fw, d.perf, eP, 0x9aa3ad);
-        if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - zc - dc + sai, yb = by + (d.yb !== undefined ? d.yb : d.fy + 15);
+        if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - zc - dc + sai, yb = by + (d.yb !== undefined ? d.yb : d.y0 + 15);
           B(bx, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + d.bw - t, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); 
           // com a cava reta, a frente larga (cavT) é a frente da caixa; nas outras há uma frente igual à traseira. Na oculta, o fundo fica entre as laterais e as duas se apoiam nele
           const oc = o.corredica && o.corredica.tipo === 'oculta', reb = oc ? d.g.cf.rebaixo : 0, yF = oc ? reb + t : 0;
@@ -107,7 +107,7 @@
       out.push({ casa: true, x: ox - 250, y: oy, z: zw, w: p.L + 500, h: rc.h, d: rc.e, c: cR });
       if (eP0 === 'esq' || eP0 === 'ambos') out.push({ casa: true, x: ox, y: oy, z: zw + rc.e, w: rc.e, h: rc.h, d: zF - zw - rc.e, c: cR });
       if (eP0 === 'dir' || eP0 === 'ambos') out.push({ casa: true, x: ox + p.L - rc.e, y: oy, z: zw + rc.e, w: rc.e, h: rc.h, d: zF - zw - rc.e, c: cR }); }
-    if (o.tamp && o.tamp.usa) B(0, by + r.H, emb ? 0 : -tf, p.L, r.tE, r.tampP && r.tampP < p.P ? r.tampP : Dcx + (emb ? 0 : tf) + (o.tamp.sobra || 0), CC.tamp ? corF : cor, { cod: 'tamp' });
+    if (o.tamp && o.tamp.usa) B(0, by + r.H, emb ? 0 : -tf, p.L, r.tE, r.tampP, CC.tamp ? corF : cor, { cod: 'tamp' });
     return out;
   }
 

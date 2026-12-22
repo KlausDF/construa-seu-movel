@@ -105,7 +105,7 @@ function atencao(r) {
   if (r.forro) rows.push(['Forro interno (chapa fina)', `MDF ${r.forro.esp} mm ${MOVEL.coresDe(o).dentro.txt}, conta feita com ${n(r.forro.e)} mm de espessura real`, 'A espessura real da chapa fina, com paquímetro, e se a loja passa fita nela.', '1. Se a loja não passa fita nessa espessura: no app, em "Fita: a partir de que chapa a loja passa", marque o que ela faz. O app troca o forro. 2. Meça a chapa em 3 pontos. 3. No app, Forro interno > Editar > digite a espessura medida. 4. A prateleira, a divisória e o forro mudam de medida. 5. Gere o pedido novo antes de cortar.']);
   if (o.rodizio.usa) rows.push(['Rodízio', `${o.rodizio.h} mm do chão até a placa, roda de ${o.rodizio.roda} mm, ${o.rodizio.cap} kg cada, 2 com freio`, 'A altura total do chão até a placa.', '1. Meça do chão até a placa de cima. 2. No app, Rodízio > Editar > escolha a altura. 3. A altura da caixa e dos andares muda. 4. Gere o pedido novo.']);
   const CF = MOVEL.corrDe(o);
-  if (r.gav.length && CF.tipo === 'oculta') rows.push(['Corrediça oculta', `${CF.marca || CF.nome}${o.corredica.amort ? ', com amortecedor' : ''}, ${r.gavs.map(x => x.cor).filter((v, j, a) => a.indexOf(v) === j).join(' e ')} mm. Gaveta ${n(CF.folgaOc)} mm mais estreita que o vão, ${CF.menosComp ? n(CF.menosComp) + ' mm mais curta que a corrediça' : 'do comprimento da corrediça'}, fundo ${n(CF.rebaixo)} mm acima da borda`, 'No manual da marca: quanto a gaveta é mais estreita que o vão, o comprimento da gaveta, a altura do fundo e a grossura máxima da lateral. Cada marca é diferente.', '1. Leia o manual que vem na caixa. 2. No app, Corrediça > Editar > mude os números. 3. A caixa da gaveta muda. 4. Gere o pedido novo. Nunca troque de marca depois de cortar.']);
+  if (r.gav.length && CF.tipo === 'oculta') rows.push(['Corrediça oculta', `${CF.marca || CF.nome}${o.corredica.amort ? ', com amortecedor' : ''}, ${r.gavs.map(x => x.cor).filter((v, j, a) => a.indexOf(v) === j).join(' e ')} mm. Gaveta ${n(CF.intOc)} mm mais estreita que o vão por dentro (${n(CF.folgaOc)} mm por fora), ${CF.menosComp ? n(CF.menosComp) + ' mm mais curta que a corrediça' : 'do comprimento da corrediça'}, fundo ${n(CF.rebaixo)} mm acima da borda`, 'No manual da marca: quanto a gaveta é mais estreita que o vão, o comprimento da gaveta, a altura do fundo e a grossura máxima da lateral. Cada marca é diferente.', '1. Leia o manual que vem na caixa. 2. No app, Corrediça > Editar > mude os números. 3. A caixa da gaveta muda. 4. Gere o pedido novo. Nunca troque de marca depois de cortar.']);
   r.gav.forEach((g, i) => { if (i === 0 && CF.tipo !== 'oculta') rows.push(['Corrediça', `Telescópica${o.corredica.amort ? ' com amortecedor' : ''}, ${r.gavs.map(x => x.cor).filter((v, j, a) => a.indexOf(v) === j).join(' e ')} mm, ${n(o.corredica.folga)} mm por lado, ${HC_TXT} mm de altura`, 'O comprimento, a folga por lado e a altura (o gabarito usa 45 mm).', '1. Leia na embalagem o comprimento e a folga. 2. No app, Corrediça > Editar. 3. A caixa da gaveta muda. 4. Gere o pedido novo. Nunca compre maior que o do projeto.']); });
   if (r.forno) {
     rows.push(['Grelha de ventilação', `Recorte de cerca de ${o.grelha.L} × ${o.grelha.A} mm`, 'O tamanho do recorte que a grelha pede.', '1. Leia na embalagem a medida do recorte. 2. No app, Grelha > Editar. 3. Só a usinagem do fundo muda. 4. Gere o pedido novo.']);
@@ -341,14 +341,14 @@ function passos(r) {
     const xs = tg.xs || Array.from({ length: tg.nx }, (_, i) => (r.Wi - (tg.nx - 1) * 190) / 2 + i * 190);
     const zs = Array.from({ length: tg.nz }, (_, i) => (r.Dcx - (tg.nz - 1) * 210) / 2 + i * 210);
     P.push({ t: `Tamponamento (${id('tamp')})`, tp: '30 min · 2 pessoas', usa: `Tamponamento ${id('tamp')}, cola, ${r.nTp} parafusos 4,0 × ${comp}, broca de 3 mm, fita crepe, trena.`,
-      sub: [`Apoie o tamponamento sobre o tampo da caixa: ele sobra ${o.tamp.sobra} mm de cada lado e na frente, e fica rente atrás.`,
+      sub: [`Apoie o tamponamento sobre o tampo da caixa: ele sobra ${o.tamp.sobra} mm de cada lado e ${MOVEL.medidasFora(r).tm.rec ? 'fica recuado na frente' : n(r.tampP - MOVEL.medidasFora(r).cx.P) + ' mm na frente da caixa' + (r.eFr && o.tamp.fr ? ` (${n(r.eFr)} mm da espessura das portas e gavetas + ${o.tamp.sobra} mm)` : '')}, e fica rente atrás.`,
         'Marque por baixo, com lápis, o contorno da caixa. Tire o tamponamento, passe cola dentro do contorno e coloque de novo no lugar.',
         `Por dentro do último andar, marque no tampo da caixa os pontos: ${lst(xs)} mm a partir da lateral esquerda (por dentro) e ${lst(zs)} mm a partir da frente.`,
         `Enrole fita crepe na broca de 3 mm a ${comp - 3} mm da ponta. Fure de baixo para cima até a fita encostar.`,
         `Parafuse os ${r.nTp} parafusos de baixo para cima.`],
       at: `Use só parafuso de ${comp} mm. Um parafuso maior atravessa o tamponamento e aparece em cima.`,
       se: `Se o tamponamento não sobrar igual dos lados, solte os parafusos, centralize (${o.tamp.sobra} mm de cada lado) e parafuse de novo. Se um parafuso aparecer em cima, troque por um de ${comp} mm.`,
-      conf: `Por cima não aparece nenhum parafuso, e o tamponamento sobra ${o.tamp.sobra} mm em volta.`, fig: 'tamp' });
+      conf: `Por cima não aparece nenhum parafuso, e o tamponamento sobra ${o.tamp.sobra} mm de cada lado.`, fig: 'tamp' });
   }
   if (r.rp && !fo) passoRodape();
   if (r.bs) { const b = r.bs, rc = o.rodCasa || {}, ids = ['bsF', 'bsT', 'bsLE', 'bsLD', 'bsTr'].map(id).filter(Boolean).join(', ');
@@ -696,7 +696,7 @@ function conferenciaFinal(r) {
   if (r.nGav && r.p.opt.frentes === 'embutidas') c.push('As frentes estão rente às laterais, com 2 mm de folga igual em volta.');
   if (r.nPor) c.push('As portas abrem e fecham sem raspar, com a folga igual em volta.');
   if (r.forno) c.push(`O forno tem ${r.forno.folga / 10} cm livres nos lados e em cima, ${MOVEL.folgaTras(r.forno) / 10} cm atrás, e a grelha não está tampada.`);
-  if (r.p.opt.tamp.usa) c.push(`O tamponamento está firme, sem parafuso aparente, sobrando ${r.p.opt.tamp.sobra} mm dos lados e da frente.`);
+  if (r.p.opt.tamp.usa) c.push(`O tamponamento está firme, sem parafuso aparente, sobrando ${r.p.opt.tamp.sobra} mm dos lados${r.eFr && !r.p.opt.tamp.fr || MOVEL.medidasFora(r).tm.rec ? '' : r.eFr ? ' e da frente das portas e gavetas' : ' e da frente'}.`);
   if (r.p.opt.rodizio.usa) c.push('Os rodízios com freio travam o móvel.');
   if (r.bau) c.push(`A tampa do baú abre, fica parada aberta e fecha devagar, sem raspar.${r.bau.parede ? ' Encostado na parede, ela abre sem bater.' : ' Atrás, ficou pelo menos 3 cm livres para ela abrir.'}`);
   return c;
