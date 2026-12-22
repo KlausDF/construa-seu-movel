@@ -13,10 +13,12 @@ function parede(R) {
   const cache = new Map(); const vis = r => { if (!cache.has(r)) cache.set(r, vistas(r)); return cache.get(r); };
   const alturas = {}; lay.forEach(e => { if (e.torre === 0) alturas[e.nivel] = e.r.p.A; });
   const yDe = nv => Object.keys(alturas).filter(k => +k < nv).reduce((s, k) => s + alturas[k], 0);
+  // porta alta fechada na frente: a medida do que está atrás dela não aparece
+  const atras = (i, dx, yoff) => !DES.abertas && (R.altas || []).some(d => { const g = R.mods[0], x = i.x + dx - Math.floor((i.x + dx) / L) * L - g.sob - g.t, y = i.y + yoff - g.hRod; return x > d.x && x < d.x + d.w && y > d.y && y < d.y + d.h; });
   lay.forEach(e => {
     const v = vis(e.r), dx = x0 + e.torre * L, yoff = yDe(e.nivel);
-    v.items.filter(i => i.k !== 'd' && i.k !== 't' && i.k !== 'q').filter(i => { const x = i.x !== undefined ? i.x : i.x1; return x !== undefined && x <= e.r.p.L + 60; }).forEach(i => {
-      const j = Object.assign({}, i);
+    v.items.filter(i => i.k !== 'd' && (i.k !== 't' || i.med && !atras(i, dx - x0, yoff)) && i.k !== 'q').filter(i => { const x = i.x !== undefined ? i.x : i.x1; return x !== undefined && x <= e.r.p.L + 60; }).forEach(i => {
+      const j = Object.assign({}, i); if (j.cy !== undefined) j.cy += yoff;
       if (j.x !== undefined) j.x += dx; if (j.x1 !== undefined) { j.x1 += dx; j.x2 += dx; } if (j.y !== undefined) j.y += yoff; if (j.y1 !== undefined) { j.y1 += yoff; j.y2 += yoff; } it.push(j); });
   });
   const szL = Math.max(9, Math.round(((pl && pl.pe) || 1200) / 140));
@@ -64,11 +66,14 @@ function vistas(r) {
   const PAREDE = (xb, ytop) => { it.push({ k: 'l', x1: xb + 14, y1: 0, x2: xb + 14, y2: ytop, col: C.casa, lw: 3.5, pw: xb, pd: 1 }); T(xb + 22, ytop - 20, 'parede', 8, 'start', { col: C.casa, b: true, casa: true }); };
   // códigos das peças (P01…) em azul, como as medidas (Klaus 19/12); ficam por cima de tudo (empurrados no fim da vista de frente)
   const near = (a, b) => Math.abs(a - b) < 1.1, lab = [];
-  const idP = (cod, a, b) => { const c = (r.pecas || []).filter(x => x.cod === cod); if (!c.length) return ''; const m = a == null ? null : c.find(x => near(x.L, Math.max(a, b)) && near(x.C, Math.min(a, b))); return (m || c[0]).id; };
+  const idP = (cod, a, b) => { const c = (r.pecas || []).filter(x => x.cod === cod); if (!c.length) return ''; const dist = x => Math.abs(x.L - Math.max(a, b)) + Math.abs(x.C - Math.min(a, b)), m = a == null ? null : c.filter(x => near(x.L, Math.max(a, b)) && near(x.C, Math.min(a, b))).sort((x, y) => dist(x) - dist(y))[0]; return (m || c[0]).id; };
   const PL = (x, y, s, a) => { if (s) lab.push({ k: 't', x, y, s, sz: 8, a: a || 'middle', col: C.cota, b: true, pc: true }); };
   // peça com chapa de outra cor: pintada com a cor dela, para avisar (Klaus 19/12)
   const CC = typeof MOVEL !== 'undefined' && MOVEL.coresDe ? MOVEL.coresDe(o) : null, TINT = { Branco: '#ffffff', Preto: '#a3a3a6', Cinza: '#cfd1d6', 'Cor lisa': '#bccde0', Amadeirado: '#e6cba6' };
   const fillDe = k => CC && CC.duas && CC[k] && CC[k].txt !== CC.caixa.txt ? (TINT[CC[k].tipo] || C.frente) : C.frente;
+  // medida da frente de cada gaveta, dentro dela, e de cada vão (Klaus 22/12): largura × altura, em mm; sem lugar para as duas, fica a altura
+  const MG = d => T(fx + sob + t + d.fx + d.fw / 2, by + d.fy + d.fh / 2 - 9, `${n(d.fw)} × ${n(d.fh)}`, 8, 'middle', { col: C.cota, ss: ['alt. ' + n(d.fh), n(d.fh)], med: 'gav', md: d, cy: by + d.fy + d.fh / 2 });
+  const MV = v => T(fx + sob + t + v.x + v.larg / 2, by + (v.y0 + v.y1) / 2 - 9, v.prat ? 'alt. ' + n(v.alt) : `${v.larg < 380 ? '' : 'vão '}${n(v.larg)} × ${n(v.alt)}`, 8, 'middle', { col: C.cota, ss: v.prat ? [n(v.alt)] : [`${n(v.larg)} × ${n(v.alt)}`, 'alt. ' + n(v.alt), n(v.alt)], med: 'vao', md: v, cy: by + (v.y0 + v.y1) / 2 });
   const fPorta = fillDe('frente'), fGav = fillDe('gaveta');
   // ---------- FRENTE ----------
   const fx = 0, by = hR;
@@ -89,23 +94,20 @@ function vistas(r) {
   r.andares.forEach(a => {
     if (a.pratY !== undefined) R(fx + sob + t + a.x0, by + a.pratY, a.w, t);
     if (a.tipo === 'gavetas') {
-      const g = r.gav.find(g => g.andar === a || g.andar.y0 === a.y0);
+      const g = r.gav.find(g => g.andar === a) || r.gav.find(g => g.andar.idx === a.idx);   // pelo próprio andar: colunas vizinhas têm gavetas na mesma altura
       g.divX.forEach(cx => R(fx + sob + t + g.x0 + cx - t / 2, by + a.y0, t, a.hh));
-      g.gavs.filter(d => !d.sem).forEach(d => { R(fx + sob + t + d.fx, by + d.fy, d.fw, d.fh, fGav); PL(fx + sob + t + d.fx + d.fw / 2, by + d.fy + d.fh / 2 - 4, idP('frente', d.fw, d.fh)); if (d.perf) R(fx + sob + t + d.fx, by + d.fy + d.fh, d.fw, d.perf, C.perfil); });
+      g.gavs.filter(d => !d.sem).forEach(d => { R(fx + sob + t + d.fx, by + d.fy, d.fw, d.fh, fGav); const lg = d.fw >= 260; PL(fx + sob + t + d.fx + (lg ? 14 : d.fw / 2), by + d.fy + d.fh / 2 + (lg ? -9 : 12), idP('frente', d.fw, d.fh), lg ? 'start' : 'middle'); MG(d); if (d.perf) R(fx + sob + t + d.fx, by + d.fy + d.fh, d.fw, d.perf, C.perfil); });
     }
     if (a.tipo === 'forno') {
       const fl = a.fL, fa = a.fA, x0 = fx + sob + t + a.x0 + (a.w - fl) / 2;
       R(x0, by + a.y0, fl, fa, C.forno); R(x0 + 30, by + a.y0 + 40, fl * 0.62, fa - 90, C.vidro);
       T(x0 + fl / 2, by + a.y0 + fa + 18, `forno ${n(fl / 10)} × ${n(fa / 10)}`, 8);
     }
-    const qn = (r.nichos || []).find(q => q.andar === a);
-    if (qn) { let x = qn.x0; qn.cols.forEach(c => { T(fx + sob + t + x + c / 2, by + a.y0 + a.hh / 2, c < 150 ? n(c) : 'nicho ' + n(c), 8, 'middle', { col: C.cota }); x += c + t; }); }
-    else if (a.tipo === 'vao' && !a.pint && !a.cab && !(bz && bz.a === a)) T(fx + sob + t + a.x0 + a.w / 2, by + a.y0 + a.hh / 2, a.w < 300 ? 'vão' : 'vão aberto', 8, 'middle', { col: C.cinza });
     const ver = a.tipo === 'vao' || (DES.abertas && a.tipo === 'portas');
-    const pi = (r.pints || []).find(x => x.andar === a); if (pi && ver) { pi.ys.forEach(y => R(fx + sob + t + a.x0 + (a.w - pi.larg) / 2, by + y, pi.larg, t, C.mdf2)); if (DES.abertas) { const ys = [pi.yb || a.y0].concat(pi.ys.map(y => y + t)); ys.forEach((y0, k) => { const y1 = k < pi.ys.length ? pi.ys[k] : a.y1; T(fx + sob + t + a.x0 + a.w / 2, by + (y0 + y1) / 2 - 3, n(y1 - y0), 8, 'middle', { col: C.cota }); }); } }
-    if (DES.abertas && a.tipo === 'portas' && !pi && !a.gi) { const cb0 = (r.cabs || []).find(x => x.andar === a); T(fx + sob + t + a.x0 + a.w / 2, by + a.y0 + a.hh / 2 - (cb0 ? 60 : 0), (cb0 ? 'cabideiro, vão de ' : 'vão de ') + n(a.hh), 8, 'middle', { col: C.cota }); }
+    const pi = (r.pints || []).find(x => x.andar === a); if (pi && ver) { pi.ys.forEach(y => R(fx + sob + t + a.x0 + (a.w - pi.larg) / 2, by + y, pi.larg, t, C.mdf2)); }
     const cb = (r.cabs || []).find(x => x.andar === a); if (cb && ver) it.push({ k: 'l', x1: fx + sob + t + a.x0 + 2, y1: by + cb.y, x2: fx + sob + t + a.x0 + a.w - 2, y2: by + cb.y, col: C.perfil });
   });
+  MOVEL.vaosDe(r).filter(v => !v.porta || DES.abertas).forEach(MV);
   if (DES.abertas) (r.gav || []).filter(g => g.andar.interno).forEach(g => {
     const a = g.andar, x = (r.gis || []).find(k => k.sg === a), X = v => fx + sob + t + v;
     if (x) {   // calços (afastam da dobradiça) + caixa do gaveteiro interno
@@ -114,7 +116,7 @@ function vistas(r) {
       R(X(x.x0 + t), by + x.y0, x.wg - 2 * t, t, C.mdf2); R(X(x.x0 + t), by + x.y0 + x.hg - t, x.wg - 2 * t, t, C.mdf2);
       if (x.prat) R(X(x.andar.x0 + 1), by + x.prat.y, x.prat.larg, t, C.mdf2);
     }
-    g.gavs.filter(d => !d.sem).forEach(d => { R(fx + sob + t + d.fx, by + d.fy, d.fw, d.fh, C.frente); it.push({ k: 'c', x: fx + sob + t + d.fx + d.fw / 2, y: by + d.fy + d.fh - 30, r: 17, f: '#ffffff' }); T(fx + sob + t + d.fx + d.fw / 2, by + d.fy + d.fh / 2 - 12, 'gaveta ' + n(d.fh), 8, 'middle', { col: C.cota }); });
+    g.gavs.filter(d => !d.sem).forEach(d => { R(fx + sob + t + d.fx, by + d.fy, d.fw, d.fh, C.frente); it.push({ k: 'c', x: fx + sob + t + d.fx + d.fw / 2, y: by + d.fy + d.fh - 30, r: 17, f: '#ffffff' }); MG(d); });
   });
   (DES.abertas ? [] : r.portas || []).forEach(d => {
     const x = fx + sob + t + d.x, y = by + d.y;
@@ -189,7 +191,7 @@ function vistas(r) {
   (r.colunas ? r.colunas[0].andares : r.andares).forEach(a => {
     if (a.pratY !== undefined) R(D0 + rcF, by + a.pratY, r.Din, t);
     if (a.tipo === 'gavetas') {
-      const g = r.gav.find(g => g.andar === a || g.andar.y0 === a.y0);
+      const g = r.gav.find(g => g.andar === a) || r.gav.find(g => g.andar.idx === a.idx);   // pelo próprio andar: colunas vizinhas têm gavetas na mesma altura
       g.gavs.filter(d => d.col === 0).forEach(d => {
         const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF;
         if (!d.sem) { R(fz, by + d.fy, d.eF, d.fh, C.frente); if (d.perf) R(fz, by + d.fy + d.fh, d.eF, d.perf, C.perfil); }
@@ -476,6 +478,9 @@ function arrumar(fig, s) {
     const o0 = i.off;   // sem saída: volta para o lugar e tenta com a letra um pouco menor
     for (const f of [1, 0.8, 0.65]) { i.off = o0; i.fsc = f; let k = 0; for (; k < 24 && bate(); k++) i.off += (i.off < 0 ? -1 : 1) * M.fc * 1.1; if (k < 24) return; }
     i.off = o0; i.fsc = 1; });
+  // medidas de gaveta e de vão: letra maior na tela quando o móvel é grande (celular), do mesmo tamanho em todas, até onde a menor delas deixa
+  const meds = fig.items.filter(i => i.med);
+  if (!s && meds.length) { const f = Math.min(9.5 * M.u / 25.6, 2.6, ...meds.map(i => { const w = i.md.fw || i.md.larg, h = i.md.fh || i.md.alt, l = String(i.s).length * 25.6 * 0.57; return Math.min((w >= 260 && i.med === 'gav' ? w - 150 : w * 0.86) / l, h * 0.42 / 25.6); })); if (f > 1) meds.forEach(i => { i.sz *= f; }); }
   const ob = obstaculos(fig, M), dentro = c => c.x0 >= fig.x0 && c.x1 <= fig.w && c.y0 >= fig.y0 && c.y1 <= fig.h;
   const livre = c => !ob.seg.some(q => cruzaSeg(c, q, m * 0.5 + (q.extra || 0))) && !ob.cx.some(b => cruzaCx(c, b, m * 0.5)) && !postos.some(b => cruzaCx(c, b, m * 0.5));
   const txt = fig.items.filter(i => i.k === 't'), sai = new Set();
@@ -487,8 +492,11 @@ function arrumar(fig, s) {
     if (i.fixo) { G.forEach(j => postos.push(caixaTexto(j, M))); return; }
     const sz0 = G.map(j => [j.sz, j.szp]);
     // procura perto do lugar original; se não achar, diminui um pouco a letra (só textos explicativos, nunca abaixo de 55%)
-    for (const f of i.pc ? [1] : [1, 0.88, 0.76, 0.65, 0.55]) {
+    // medida de gaveta e de vão: antes de ficar pequena demais, troca por um texto mais curto (i.ss)
+    const s0 = i.s, FS = [1, 0.88, 0.76, 0.65, 0.55], tenta = i.pc ? [[s0, 1]] : i.ss ? [...FS.slice(0, 3).map(f => [s0, f]), ...i.ss.flatMap(s => FS.map(f => [s, f]))] : FS.map(f => [s0, f]);
+    for (const [s1, f] of tenta) { i.s = s1;
       G.forEach((j, k) => { j.sz = sz0[k][0] * f; if (sz0[k][1]) j.szp = sz0[k][1] * f; });
+      if (i.cy !== undefined) i.y = i.cy - M.fs(i) * 0.26;   // medida bem no meio da altura da gaveta ou do vão, em qualquer tamanho de letra
       G.forEach((j, k) => { if (k) j.y = G[k - 1].y - M.fs(G[k - 1]) * 1.1; j.x = i.x; });   // linhas do grupo, uma embaixo da outra, no tamanho da letra
       const cs = G.map(j => caixaTexto(j, M)), c0 = { x0: Math.min(...cs.map(c => c.x0)), x1: Math.max(...cs.map(c => c.x1)), y0: Math.min(...cs.map(c => c.y0)), y1: Math.max(...cs.map(c => c.y1)) };
       const hh = caixaTexto(i, M).y1 - caixaTexto(i, M).y0, ww = c0.x1 - c0.x0, st = Math.max(m * 0.5, hh * 0.3), cand = [];
@@ -502,7 +510,7 @@ function arrumar(fig, s) {
       const ok = cand.find(q => pode(q) && dentroG(q) && todos(q)) || cand.find(q => pode(q) && todos(q));
       if (ok) { G.forEach((j, k) => { j.x += ok[0]; j.y += ok[1]; postos.push(mv(cs[k], ok)); }); return; }
     }
-    G.forEach((j, k) => { j.sz = sz0[k][0]; if (sz0[k][1]) j.szp = sz0[k][1]; if (k) j.y = G[k - 1].y - M.fs(G[k - 1]) * 1.1; });
+    i.s = s0; G.forEach((j, k) => { j.sz = sz0[k][0]; if (sz0[k][1]) j.szp = sz0[k][1]; if (k) j.y = G[k - 1].y - M.fs(G[k - 1]) * 1.1; });
     // sem lugar livre: código P e texto explicativo pequeno saem; título e o que é da casa (parede, rodapé) ficam
     if (i.pc || (!ehTitulo(i) && !i.casa)) G.forEach(j => sai.add(j)); else G.forEach(j => postos.push(caixaTexto(j, M)));
   });

@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19a', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19b', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -230,10 +230,16 @@ function txtPortas(r) {
   const g = {}; (r.portas || []).forEach(d => { const k = (d.wc || d.w) + 'x' + d.h; (g[k] = g[k] || { d, e: 0, dr: 0 }); d.lado === 'esq' ? g[k].e++ : g[k].dr++; });
   return Object.values(g).map(({ d, e, dr }) => `Porta ${n(d.wc || d.w)} × ${n(d.h)} mm: ${d.nd} furos de 35 mm (12 mm de fundo), centro a 22 mm da borda da dobradiça e a ${d.dy.map(n).join(', ')} mm da borda de baixo. ${e ? e + ' com dobradiça à esquerda' : ''}${e && dr ? ' e ' : ''}${dr ? dr + ' com dobradiça à direita' : ''} (olhando a porta pela frente).`);
 }
+// medida de cada gaveta e de cada vão (Klaus 22/12)
+function tabMedidas(c, r) {
+  const m = MOVEL.medidasDentro(r), x = (a, b) => n(a) + ' × ' + n(b);
+  if (m.gav.length) { c.h3('Medida de cada gaveta (mm)'); c.tab(['Gaveta', 'Frente: largura × altura', 'Por dentro: largura × profundidade × altura'], m.gav.map(g => [g.nome, g.frente ? (g.id ? g.id + ': ' : '') + x(...g.frente) : 'sem frente própria', x(g.dentro[0], g.dentro[1]) + ' × ' + n(g.dentro[2])]), [62, 50, 70]); }
+  if (m.vaos.length) { c.h3('Medida livre de cada vão (mm)'); c.tab(['Vão', 'Largura × altura livre'], m.vaos.map(v => [v.nome, x(v.larg, v.alt)]), [112, 70]); }
+}
 function figAberta(c, r, h) {
   const ab0 = DESENHO.DES.abertas; DESENHO.DES.abertas = false; c.fig(DESENHO.vistas(r), h);
   if ((r.portas && r.portas.length) || (r.altas && r.altas.length)) { c.p('Com as portas abertas (o que fica por dentro):', { b: true, after: 1 }); DESENHO.DES.abertas = true; c.fig(DESENHO.vistas(r), h); }
-  DESENHO.DES.abertas = ab0;
+  DESENHO.DES.abertas = ab0; tabMedidas(c, r);
 }
 function USIN(r, x) {
   r = x._r || r;
