@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18y', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18z', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -210,6 +210,7 @@ function pedido(r) {
 function ONDE(r, x) {
   r = x._r || r; const o = r.p.opt;
   return ({ lat: 'Lados do móvel', tampo: 'Em cima, sobre as laterais', bauT: 'Em cima: a tampa que abre para cima (dobradiças atrás)', bauF: 'Na frente do baú, em pé entre as laterais', base: 'Embaixo, entre as laterais', fundo: r.emb ? 'Atrás, entre laterais, tampo e base' : 'Atrás, por fora da caixa',
+    foFun: 'Por dentro, encostado no fundo da caixa: é o primeiro forro a entrar', foLat: 'Por dentro, encostado nas laterais, de cima a baixo', foHor: 'Por dentro, em cima da base e embaixo do tampo, entre os forros das laterais',
     prat: 'Entre os andares', gfi: 'Frente da gaveta interna, atrás da porta', tira: 'Na frente, entre o módulo de cima e o teto', rodape: 'Embaixo da base, entre as laterais, recuada', rodapeT: 'Embaixo da base, atrás, entre as laterais', bsF: 'Base solta (no chão, embaixo do móvel): frente, por fora', bsT: 'Base solta: trás, por fora (lado da parede)', bsLE: 'Base solta: lateral esquerda, entre a frente e a trás', bsLD: 'Base solta: lateral direita, entre a frente e a trás', bsTr: 'Base solta: travessas por dentro, a cada 30 cm no máximo', gil: 'Lados da caixa do gaveteiro interno (montada fora do móvel)', git: 'Em cima e embaixo da caixa do gaveteiro interno, entre as laterais dela', gtf: 'Tiras de cima e de baixo do gaveteiro interno, na frente', gtt: 'Tiras de cima e de baixo do gaveteiro interno, atrás', gpr: 'Apoiada em cima do gaveteiro interno, de lateral a lateral', gef: 'Em pé, entre a lateral do móvel e o gaveteiro, 10 cm para dentro (fecha o espaço da dobradiça)', get: 'Em pé, entre a lateral do móvel e o gaveteiro, atrás', gab: 'Ferramenta: gabarito para pôr as corrediças (não vai no móvel)', gabt: 'Ferramenta: taco colado na ponta do gabarito (não vai no móvel)', gabp: 'Ferramenta: gabarito para furar os pinos das prateleiras (não vai no móvel)', porta: 'Na frente do vão, com dobradiças', pint: 'Dentro do vão (prateleira solta ou fixa)', dcol: 'Em pé, entre as colunas (da base ao tampo)', div: 'Entre as gavetas', frente: o.frentes === 'embutidas' ? 'No vão da gaveta' : 'Na frente da gaveta, por fora', glat: 'Lados das gavetas',
     gfr: 'Frente e fundo da caixa da gaveta', gfun: 'Embaixo de cada gaveta', tamp: o.tamp.sobra ? `Por cima de tudo, sobra ${o.tamp.sobra} mm` : 'Por cima de tudo, justo' })[x.cod] || '';
 }
@@ -283,7 +284,7 @@ function loja(r) {
 function descricao(r) {
   if (r.mods) return `${r.p.nome}: conjunto de ${r.nMods} módulos em MDF ${corDesc(r.p.opt)} de ${r.p.opt.t} mm. ` + r.mods.map(m => `${m.mod.nome}${m.mod.qtd > 1 ? ' (' + m.mod.qtd + ' iguais)' : ''}: ${n(m.p.L / 10)} × ${n(m.p.A / 10)} × ${n(m.p.P / 10)} cm`).join('; ') + (r.p.kit ? '. São caixas soltas: cada uma é presa sozinha na parede, na posição que você escolher.' : '. Cada módulo é uma caixa própria; no fim, os módulos são unidos com parafusos por dentro.');
   const p = r.p, o = p.opt, cols = r.colunas || [{ andares: r.andares }], partes = cols.map((k, c) => (cols.length > 1 ? `coluna ${c + 1}: ` : '') + k.andares.map(a => MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))).join(' + '));
-  return `${p.nome}: ${CORS(o).duas ? `MDF de ${o.t} mm (${corDesc(o)})` : `caixa em MDF ${CORS(o).caixa.txt} de ${o.t} mm`}, ${cols.length > 1 ? cols.length + ' colunas (' + partes.join('; ') + ')' : partes[0]} (de baixo para cima)${o.tamp.usa ? ', com tamponamento de ' + o.tamp.esp + ' mm por cima' : ''}${o.rodizio.usa ? ', sobre rodízios' : ''}. Montagem com parafusos${r.emb ? ' e cadeirinhas' : ''}.`;
+  return `${p.nome}: ${CORS(o).duas ? `MDF de ${o.t} mm (${corDesc(o)})` : `caixa em MDF ${CORS(o).caixa.txt} de ${o.t} mm`}, ${cols.length > 1 ? cols.length + ' colunas (' + partes.join('; ') + ')' : partes[0]} (de baixo para cima)${o.tamp.usa ? ', com tamponamento de ' + o.tamp.esp + ' mm por cima' : ''}${o.rodizio.usa ? ', sobre rodízios' : ''}. Montagem com parafusos${r.emb && !r.forro ? ' e cadeirinhas' : ''}.`;
 }
 
 // aviso do bônus: os gabaritos (moldes) de montagem que o app coloca na lista de corte
