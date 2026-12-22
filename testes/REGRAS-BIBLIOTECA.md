@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 19 · 22/12/2026 02h30 (Brasília) · app 2026-12-18y**
+**Código REG-BIB · versão 19 · 22/12/2026 01h22 (Brasília) · app 2026-12-18y**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
