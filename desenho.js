@@ -217,7 +217,7 @@ function vistas(r) {
     if (a.tipo === 'portas') (r.portas || []).filter(d => d.andar === a).slice(0, 1).forEach(d => { const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF; R(fz, by + d.y, d.eF, d.h, C.frente); if (d.perf && d.perfPos !== 'lado') R(fz, by + d.y + d.h, d.eF, d.perf, C.perfil); (d.cavS || []).forEach(q => R(fz + d.eF + q.k * t, by + q.y, t, q.h, C.mdf2)); });
   });
   if (o.tamp.usa) { const tp = r.tampP || p.P; R(sx + p.P - tp, by + r.H, tp, r.tE, C.mdf2); }
-  D(sx, p.A, sx + p.P, p.A, n(p.P), 40);
+  { const pz = Math.max(p.P, o.tamp.usa ? r.tampP : 0); D(sx + p.P - pz, p.A, sx + p.P, p.A, n(pz), 40); }   // com o tamponamento passando das frentes, a cota é a dele
   T(sx + p.P / 2, -50, nC > 1 ? 'Corte da coluna 1 (frente à esquerda)' : 'Corte lateral (frente à esquerda)', 10, 'middle', { b: true });
 
   // ---------- TRÁS ----------
