@@ -443,6 +443,7 @@ function passos(r) {
         conf: `Os trilhos ficam no piso de cada gaveta${gb.rel ? `, começando a ${n(gb.rel)} mm da frente` : ''}, iguais dos dois lados.` });
       if (gx && gx._depois) gx._depois.forEach(s => P.push(s));
       const d0 = g.gavs[0];
+      if (d0.cavT) { P.push(passoCaixaCava(g, tit, gi, true)); return; }
       P.push({ t: 'Caixas das gavetas (corrediça oculta)' + tit, tp: `${25 * ng} min · 1 pessoa`, usa: `Para cada gaveta: 2 laterais ${id('glat')}, 1 fundo ${id('gfun')}, 2 peças ${id('gfr')}, cola, parafusos 4,0 × 40, esquadro, furadeira.`,
         sub: [`A caixa tem ${n(d0.bw)} mm de largura por fora e ${n(d0.cl)} mm de comprimento (a corrediça passa por baixo).`,
           `Nas laterais ${id('glat')}, risque uma linha a ${n(g.cf.rebaixo)} mm da borda de baixo. O fundo ${id('gfun')} fica entre as laterais, com a face de baixo nessa linha. Parafuse pelas laterais, a cada 15 cm.`,
@@ -465,6 +466,7 @@ function passos(r) {
       se: `Se a gaveta não deslizar ou ficar torta, solte a corrediça mais alta, apoie de novo no gabarito e parafuse. Se a sua corrediça não tiver ${HC_TXT} mm de altura, as tiras "entre corrediças" mudam: peça ajuda antes de cortar.`,
       conf: `O centro das corrediças fica a ${lst(linhas.map(y => y - (gx ? gx.y0 + r.t : g.andar.y0)).map(v => v))} mm do piso do vão${gb.rel ? `, começando a ${n(gb.rel)} mm da frente` : ''}. Meça só para conferir.` });
     if (gx && gx._depois) gx._depois.forEach(s => P.push(s));
+    if (g.gavs[0].cavT) { P.push(passoCaixaCava(g, tit, gi, false)); return; }
     const tipos = {}; g.gavs.forEach(d => { const k = d.bw + 'x' + d.bh; (tipos[k] = tipos[k] || Object.assign({ q: 0 }, d)).q++; });
     const tl = Object.values(tipos), d0 = tl[0], nn = MOVEL.nPar(d0.bh, esp), pe = MOVEL.pos(d0.bh, nn);
     P.push({ t: 'Caixas das gavetas' + tit, tp: `${20 * ng} min · 1 pessoa`, usa: `Para cada gaveta: 2 laterais ${id('glat')}, 2 peças ${id('gfr')}, 1 fundo ${id('gfun')}, cola, parafusos 4,0 × 40 e 3,5 × 16, esquadro.`,
@@ -478,17 +480,33 @@ function passos(r) {
       se: 'Se a caixa raspar, confira a largura e se as corrediças do móvel estão paralelas. Se a caixa ficou torta, solte a traseira e ajuste o esquadro.',
       conf: 'Encaixe cada caixa nos trilhos: ela entra e sai lisa, sem raspar' + (r.p.opt.corredica.amort ? ', e fecha sozinha no fim.' : '.'), fig: gi === 0 ? 'gaveta' : null });
   };
+  // caixa da gaveta com puxador cava: 2 laterais, a traseira entre elas e a frente larga por fora das pontas, que fecha o vão da cava (Klaus 22/12)
+  const lugarGav = (d, varios) => { const nl = d.g.nl, u = d.unica; return (nl < 2 ? (u ? 'cesto' : 'gaveta única do vão') : `${u ? 'cesto' : 'gaveta'} ${d.lin === 0 ? 'de baixo' : d.lin === nl - 1 ? 'de cima' : (d.lin + 1) + (u ? 'º' : 'ª') + ' de baixo para cima'}`) + (varios ? ` do andar ${d.g.ai + 1}` : ''); };
+  const porLugar = (ds, f, varios) => { const m = new Map(); ds.forEach(d => { const k = f(d); if (!m.has(k)) m.set(k, new Set()); m.get(k).add(lugarGav(d, varios)); }); return [...m].map(([k, l]) => { const q = [...l].join(' e '); return m.size > 1 ? `${q[0].toUpperCase() + q.slice(1)}: ${k}.` : `${k[0].toUpperCase() + k.slice(1)}.`; }); };
+  const passoCaixaCava = (g, tit, gi, oc) => {
+    const ds = g.gavs, itc = idTira(r.pecas), lados = [...new Set(ds.map(d => n((d.cavT.w - d.bw) / 2)))], larg = [...new Set(ds.map(d => d.bw))], comp = ds[0].cl || g.cor;
+    const latD = d => itc('glat', { w: comp, h: d.bh }), trD = d => itc('gfr', { w: d.bw - 2 * t, h: Math.round((d.bh - (oc ? g.cf.rebaixo + t : 0)) * 10) / 10 }), un = f => [...new Set(ds.map(f))].join(' ou '), iL = un(latD), iT = un(trD), iF = un(d => itc('cavT', d.cavT)), iB = un(d => itc('gfun', oc ? { w: comp, h: d.bw - 2 * t } : { w: g.cor, h: d.bw })), misto = iL.includes(' ou ');
+    const med = porLugar(ds, d => `${itc('cavT', d.cavT)} (${n(d.cavT.w)} × ${n(d.cavT.h)} mm)${misto ? `, laterais ${latD(d)} e traseira ${trD(d)}` : ''}, com a borda de baixo das laterais a ${n(d.yb - d.cavT.y)} mm da borda de baixo dela; furos a ${lst(MOVEL.pos(d.bh, MOVEL.nPar(d.bh, esp)).map(y => Math.round((y + d.yb - d.cavT.y) * 10) / 10))} mm da borda de baixo dela`);
+    return { t: `Caixas das gavetas${oc ? ' (corrediça oculta)' : ''}${tit}`, tp: `${(oc ? 25 : 20) * ds.length} min · 1 pessoa`, usa: `Para cada gaveta: 2 laterais ${iL}, 1 traseira ${iT}, 1 frente larga ${iF}, 1 fundo ${iB}, cola, parafusos 4,0 × 40${oc ? '' : ' e 3,5 × 16'}, esquadro.`,
+      sub: [oc ? `Nas laterais ${iL} (${n(comp)} mm), risque uma linha a ${n(g.cf.rebaixo)} mm da borda de baixo. O fundo ${iB} fica entre as laterais, com a face de baixo nessa linha. Parafuse pelas laterais, a cada 15 cm.` : `As laterais ${iL} (${n(comp)} mm) ficam por fora e a traseira ${iT} atrás, entre elas. Fure as laterais a ${n(t / 2)} mm da ponta de trás, passe cola e parafuse.`,
+        ...(oc ? [`Apoie a traseira ${iT} em cima do fundo, atrás, entre as laterais, e parafuse pelas laterais. Por baixo do fundo fica livre: é ali que o trilho corre.`] : []),
+        `A frente larga ${iF} vai por fora, na ponta da frente das laterais. Ela é maior que a caixa de propósito: é ela que fecha o vão da cava. Deite a peça e risque onde vão as laterais: a ${lados.join(' ou ')} mm de cada ponta.`,
+        `Use estas medidas. ${med.join(' ')}`,
+        `Os furos ficam no meio da espessura da lateral, a ${lados.map(v => n(+String(v).replace(',', '.') + t / 2)).join(' ou ')} mm de cada ponta. Fure com broca de 3 mm e escareie na face da frente (o parafuso fica escondido). Passe cola nas pontas das laterais, encoste nos riscos e parafuse os 4,0 × 40. Confira o esquadro pelas diagonais.`,
+        ...(oc ? ['Faça os furos e encaixes que o manual da corrediça pede (furo atrás nas laterais e as travas da frente, embaixo do fundo). Cada marca é diferente.'] : [`Apoie o fundo ${iB} (6 mm) por baixo, encostado na frente larga, e parafuse nas laterais e na traseira com os 3,5 × 16 a cada 10 cm.`,
+          'Risque uma linha a 28 mm de baixo nas laterais da gaveta e parafuse a parte de dentro da corrediça nela, encostada na frente larga.'])],
+      at: `Confira a largura de cada caixa, por fora das laterais, antes de parafusar a corrediça: ${lst(larg)} mm.${oc ? ' Não use fundo de 6 mm pregado por baixo: ele bateria no trilho.' : ''}`,
+      se: `Se a frente larga raspar no móvel, ela ficou fora do meio: confira se sobram ${lados.join(' ou ')} mm dos dois lados, solte e ajuste.`,
+      conf: 'Encaixe cada caixa nos trilhos: ela entra e sai lisa, sem raspar, e olhando de frente não se vê dentro da gaveta' + (r.p.opt.corredica.amort ? '. Ela fecha sozinha no fim.' : '.'), fig: gi === 0 ? 'gaveta' : null };
+  };
   // frente da gaveta (ou frente única) com puxador cava reto: os calços vão na caixa e a frente, neles
   const passoFrenteCava = (gs, unica) => {
     const ds = gs.flatMap(g => g.gavs), itc = idTira(r.pecas), cx = unica ? 'cesto' : 'gaveta', art = unica ? 'o' : 'a', fr = [...new Set(ds.filter(d => !d.sem).map(d => (r.pecas.find(x => x.cod === 'frente' && Math.abs(x.L - Math.max(d.fw, d.fh)) < 0.11 && Math.abs(x.C - Math.min(d.fw, d.fh)) < 0.11) || {}).id || id('frente')))];
     // cada gaveta pelo lugar dela (de baixo, 2ª, de cima): caixas do mesmo tamanho podem ter calços diferentes
-    const lugar = d => { const nl = d.g.nl; return (nl < 2 ? (unica ? 'cesto' : 'gaveta única do vão') : `${cx} ${d.lin === 0 ? 'de baixo' : d.lin === nl - 1 ? 'de cima' : (d.lin + 1) + (unica ? 'º' : 'ª') + ' de baixo para cima'}`) + (gs.length > 1 ? ` do andar ${d.g.ai + 1}` : ''); };
-    const porTxt = new Map();
-    ds.filter(d => d.cavS).forEach(d => { const k = `${d.cavS.map(q => `calço ${itc('cavG', q)} (${n(q.w)} × ${n(q.h)} mm) com a borda de baixo a ${n(q.y - d.yb)} mm da borda de baixo da caixa`).join('; ')}`; if (!porTxt.has(k)) porTxt.set(k, new Set()); porTxt.get(k).add(lugar(d)); });
-    const pos = [...porTxt].map(([k, l]) => { const q = [...l].join(' e '); return `${q[0].toUpperCase() + q.slice(1)}: ${k}.`; });
-    if (pos.length) pos.push('Deixe 1 cm livre em cada ponta do calço.');
+    const pos = porLugar(ds.filter(d => d.cavS), d => d.cavS.map(q => `calço ${itc('cavG', q)} (${n(q.w)} × ${n(q.h)} mm) com a borda de baixo a ${n(q.y - d.cavT.y)} mm da borda de baixo da ${itc('cavT', d.cavT)}`).join('; '), gs.length > 1);
+    if (pos.length) pos.push(`Centralize: sobram ${n((ds.find(d => d.cavS).cavT.w - ds.find(d => d.cavS).cavS[0].w) / 2)} mm livres em cada ponta.`);
     return { t: unica ? `Frente única do porta-temperos (${fr.join(', ')}), com puxador cava` : 'Frentes das gavetas, com puxador cava', tp: `${15 + 15 * ds.length} min · 2 pessoas`, usa: `Frente${fr.length > 1 ? 's' : ''} ${fr.join(', ')}, calços ${id('cavG')}, parafusos 4,0 × ${r.fix.compCav}, fita dupla face, calços de 2 mm, broca de 3 mm, escareadora, fita crepe, trena, lápis.`,
-      sub: [`Prenda os calços na frente de cada caixa com fita dupla face, com a borda fitada ${o.parede ? 'para baixo' : 'para cima'}. ${pos.join(' ')}`,
+      sub: [`Prenda os calços na frente larga de cada caixa (${[...new Set(ds.filter(d => d.cavT).map(d => itc('cavT', d.cavT)))].join(', ')}) com fita dupla face, com a borda fitada ${o.parede ? 'para baixo' : 'para cima'}. ${pos.join(' ')}`,
         `Coloque ${art} ${cx} no trilho e feche. A frente vai ${o.frentes === 'embutidas' ? 'por dentro do vão, rente às laterais' : 'por fora, cobrindo a caixa'}: a borda da cava fica ${o.parede ? 'embaixo' : 'em cima'}.`,
         `Cole fita dupla face nos calços e encoste a frente na altura certa: ${o.parede ? 'a borda de cima dela' : 'a borda de baixo dela'} fica com ${o.frentes === 'embutidas' ? '2 mm de folga da caixa ou 3 mm da frente vizinha' : 'a fresta normal da frente vizinha'}, e do lado da cava sobra a abertura de ${n(r.cava.h)} mm.`,
         `Abra com cuidado. Por dentro, no meio da largura de cada calço, faça furos de 3 mm atravessando a caixa e o calço, a 5 cm das pontas e a cada 20 cm no máximo. Enrole fita crepe na broca a ${2 * t + 8} mm, para não furar a frente. Escareie.`,

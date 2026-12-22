@@ -68,7 +68,7 @@
     const zf = o.frentes === 'embutidas' ? Dcx - eP : Dcx;
     (r.gav || []).forEach(g => {
       (g.divX || []).forEach(cx => B(X(g.x0 + cx - t / 2), by + g.andar.y0, z0, t, g.andar.hh, Din, corIn, { cod: 'div' }));
-      const interno = g.andar && g.andar.interno, zc = !interno && r.cava ? t : 0;   // cava reta: a caixa da gaveta começa uma chapa atrás da frente
+      const interno = g.andar && g.andar.interno, zc = !interno && r.cava ? 2 * t : 0;   // cava reta: o calço e a frente larga da caixa ficam entre a frente e a caixa
       g.gavs.forEach(d => {
         const sai = abertas ? Math.min(d.cor || 400, 450) * 0.6 : 0;
         if (interno && !abertas) return;
@@ -77,7 +77,7 @@
         if (!d.sem) B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, interno ? t : eP, interno ? corIn : corG, { frente: true, cod: interno ? 'gfi' : 'frente' });
         if (d.perf && !d.sem) B(X(d.fx), by + d.fy + d.fh, fz + sai, d.fw, d.perf, eP, 0x9aa3ad);
         if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - zc - dc + sai, yb = by + (d.yb !== undefined ? d.yb : d.fy + 15);
-          B(bx, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + d.bw - t, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + t, yb, bz, d.bw - 2 * t, bh, t, corIn, { cod: 'gfr' }); B(bx, yb - 6, bz, d.bw, 6, dc, corIn, { cod: 'gfun' });
+          B(bx, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + d.bw - t, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + t, yb, bz, d.bw - 2 * t, bh, t, corIn, { cod: 'gfr' }); if (d.cavT) B(X(d.cavT.x), by + d.cavT.y, fz - 2 * t + sai, d.cavT.w, d.cavT.h, t, corG, { cod: 'cavT' }); B(bx, yb - 6, bz, d.bw, 6, dc, corIn, { cod: 'gfun' });
           // corrediças: a parte fixa presa na lateral e a parte que corre junto com a gaveta
           const fo = (bx - X(d.x0)), yc = by + d.y0 + 40, z0c = fz - zc - dc;
           (d.cavS || []).forEach(q => B(X(q.x), by + q.y, fz - t + sai, q.w, q.h, t, corG, { cod: 'cavG' }));

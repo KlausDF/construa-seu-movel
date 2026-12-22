@@ -205,8 +205,8 @@ function vistas(r) {
         const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF;
         if (!d.sem) { R(fz, by + d.fy, d.eF, d.fh, C.frente); if (d.perf) R(fz, by + d.fy + d.fh, d.eF, d.perf, C.perfil); }
         (d.cavS || []).forEach(q => R(o.frentes === 'embutidas' ? D0 + d.eF : D0, by + q.y, t, q.h, C.mdf2));
-        const bz = D0 + d.recuo;
-        const dl = d.cl || d.cor; R(bz, by + d.y0 + 6, dl, 6, C.mdf2); R(bz, by + d.y0 + 12, t, d.bh); R(bz + dl - t, by + d.y0 + 12, t, d.bh);
+        const bz = D0 + d.recuo; if (d.cavT) R(bz - t, by + d.cavT.y, t, d.cavT.h);
+        const dl = d.cl || d.cor; R(bz, by + d.y0 + 6, dl, 6, C.mdf2); if (!d.cavT) R(bz, by + d.y0 + 12, t, d.bh); R(bz + dl - t, by + d.y0 + 12, t, d.bh);
         if (d.corr !== '') it.push({ k: 'l', x1: bz, y1: by + d.y0 + d.g.cf.linha, x2: bz + d.cor, y2: by + d.y0 + d.g.cf.linha, col: C.cinza, dash: true });
       });
     }
@@ -375,10 +375,16 @@ function figRod(r) {
 function figGaveta(r) {
   const g0 = r.gavs[0], oc = g0.g.cf.tipo === 'oculta', g = Object.assign({}, g0, { cor: g0.cl || g0.cor }), it = [], t = r.t, nn = MOVEL.nPar(g.bh, r.fix.esp);
   it.push({ k: 'r', x: 0, y: 0, w: g.cor, h: g.bh, f: C.mdf });
-  MOVEL.pos(g.bh, nn).forEach(y => { it.push({ k: 'c', x: t / 2, y, r: 9, f: C.red }); it.push({ k: 'c', x: g.cor - t / 2, y, r: 9, f: C.red }); });
+  const cT = g.cavT;   // cava: a frente da caixa é larga e vai por fora das pontas das laterais
+  MOVEL.pos(g.bh, nn).forEach(y => { if (!cT) it.push({ k: 'c', x: t / 2, y, r: 9, f: C.red }); it.push({ k: 'c', x: g.cor - t / 2, y, r: 9, f: C.red }); });
   if (oc) { it.push({ k: 'l', x1: 0, y1: g0.g.cf.rebaixo + t, x2: g.cor, y2: g0.g.cf.rebaixo + t, col: C.orange, dash: true }); it.push({ k: 't', x: g.cor / 2, y: g0.g.cf.rebaixo + t + 10, s: `fundo ${n(g0.g.cf.rebaixo)} mm acima da borda`, sz: 8, a: 'middle', col: C.orange }); it.push({ k: 't', x: g.cor / 2, y: -20, s: '(a corrediça passa por baixo do fundo)', sz: 8, a: 'middle', col: C.orange }); }
   else { it.push({ k: 'l', x1: 0, y1: 28, x2: g.cor, y2: 28, col: C.orange, dash: true }); it.push({ k: 't', x: g.cor / 2, y: 36, s: 'linha da corrediça a 28 mm', sz: 8, a: 'middle', col: C.orange }); }
   it.push({ k: 't', x: g.cor / 2, y: -45, s: 'Lateral da gaveta ' + g.cor + ' × ' + n(g.bh), sz: 9, b: true });
+  if (cT) { const ex = g.cor + 90, dy = Math.round((cT.y - g.yb) * 10) / 10, lx = (cT.w - g.bw) / 2, id = c => (r.idDe ? r.idDe(c) : '') || '';
+    it.push({ k: 'r', x: ex, y: dy, w: cT.w, h: cT.h, f: C.mdf });
+    [lx, cT.w - lx - t].forEach(x => { it.push({ k: 'r', x: ex + x, y: 0, w: t, h: g.bh, f: C.mdf2 }); MOVEL.pos(g.bh, nn).forEach(y => it.push({ k: 'c', x: ex + x + t / 2, y, r: 9, f: C.red })); });
+    it.push({ k: 't', x: ex + cT.w / 2, y: Math.min(0, dy) - 45, s: `Frente larga ${id('cavT')} por trás: onde vão as laterais`, sz: 9, b: true, a: 'middle' });
+    return { w: ex + cT.w + 20, h: Math.max(g.bh, dy + cT.h) + 20, x0: -10, y0: Math.min(0, dy) - 70, items: it }; }
   const ex = g.cor + 90, w9 = g.bw - 2 * t;
   it.push({ k: 'r', x: ex, y: 0, w: w9, h: g.bh, f: C.mdf });
   [50, w9 - 50].forEach(x => [60, g.bh - 60].forEach(y => it.push({ k: 'c', x: ex + x, y, r: 9, f: C.red })));
@@ -413,10 +419,10 @@ function figCava(r, k) {
   // desenhado com a abertura para cima; no aéreo a mesma figura vale de cabeça para baixo, e na porta alta ela é vista de cima
   const alt = (canal + tr + 45) * e, topo = alt + cav * e, y0c = alt - (canal + tr) * e;
   R(0, 0, eF, alt, C.frente); R(eF, y0c, t, tr * e, C.mdf2);
-  if (g) R(eF + t, 0, t, topo - 12 * e, C.mdf); else R(eF + t, y0c, t, topo - 3 * e - y0c, C.mdf);
+  if (g) R(eF + t, 0, t, topo + 8 * e, C.mdf); else R(eF + t, y0c, t, topo - 3 * e - y0c, C.mdf);
   const yp = y0c + tr * e / 2, cP = r.fix.compCav * e; it.push({ k: 'l', x1: eF + 2 * t, y1: yp, x2: eF + 2 * t - cP, y2: yp, col: C.red, lw: 2 }, { k: 'c', x: eF + 2 * t, y: yp, r: 14, f: C.red });
   const xt = eF + 2 * t + 60;
-  T(xt, topo - 90, g ? `${id('gfr')} frente da caixa da gaveta` : `${id('cavF')} fundo da cava`); T(xt, yp + 34, `parafuso 4,0 × ${r.fix.compCav}, por dentro`, { col: C.red }); T(xt, yp - 60, `${id(g ? 'cavG' : 'cavC')} calço`);
+  T(xt, topo - 90, g ? `${id('cavT')} frente larga da caixa, fecha o vão` : `${id('cavF')} fundo da cava`); T(xt, yp + 34, `parafuso 4,0 × ${r.fix.compCav}, por dentro`, { col: C.red }); T(xt, yp - 60, `${id(g ? 'cavG' : 'cavC')} calço`);
   T(-250, 60, `${id(g ? 'frente' : 'porta')} ${g ? 'frente' : 'porta'}`, { a: 'end' });
   D(0, alt, 0, topo, n(cav), -60); D(0, y0c + tr * e, 0, alt, n(canal), -60); D(eF, topo, eF + t, topo, n(r.t), 40);
   T(-250, topo - 60, 'abertura', { a: 'end' }); T(-250, alt - canal * e / 2 - 20, 'dedos', { a: 'end' });
