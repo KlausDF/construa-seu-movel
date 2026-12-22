@@ -205,6 +205,7 @@ function vistas(r) {
         const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF;
         if (!d.sem) { R(fz, by + d.fy, d.eF, d.fh, C.frente); if (d.perf) R(fz, by + d.fy + d.fh, d.eF, d.perf, C.perfil); }
         (d.cavS || []).forEach(q => R(o.frentes === 'embutidas' ? D0 + d.eF : D0, by + q.y, t, q.h, C.mdf2));
+        if (d.cavL) { const z0 = D0 + d.cavL.z; R(z0, by + d.cavL.h.y, d.cavL.h.d, t, C.mdf2); R(z0 + t, by + d.cavL.v.y, t, d.cavL.v.h, C.mdf2); }
         const bz = D0 + d.recuo; if (d.cavT) R(bz - t, by + d.cavT.y, t, d.cavT.h);
         const dl = d.cl || d.cor; R(bz, by + d.y0 + 6, dl, 6, C.mdf2); if (!d.cavT) R(bz, by + d.y0 + 12, t, d.bh); R(bz + dl - t, by + d.y0 + 12, t, d.bh);
         if (d.corr !== '') it.push({ k: 'l', x1: bz, y1: by + d.y0 + d.g.cf.linha, x2: bz + d.cor, y2: by + d.y0 + d.g.cf.linha, col: C.cinza, dash: true });
@@ -385,9 +386,9 @@ function figGaveta(r) {
     [lx, cT.w - lx - t].forEach(x => { it.push({ k: 'r', x: ex + x, y: 0, w: t, h: g.bh, f: C.mdf2 }); MOVEL.pos(g.bh, nn).forEach(y => it.push({ k: 'c', x: ex + x + t / 2, y, r: 9, f: C.red })); });
     it.push({ k: 't', x: ex + cT.w / 2, y: Math.min(0, dy) - 45, s: `Frente larga ${id('cavT')} por trás: onde vão as laterais`, sz: 9, b: true, a: 'middle' });
     return { w: ex + cT.w + 20, h: Math.max(g.bh, dy + cT.h) + 20, x0: -10, y0: Math.min(0, dy) - 70, items: it }; }
-  const ex = g.cor + 90, w9 = g.bw - 2 * t;
+  const ex = g.cor + 90, w9 = g.bw - 2 * t, fu = Math.min(60, Math.round(g.bh / 4));
   it.push({ k: 'r', x: ex, y: 0, w: w9, h: g.bh, f: C.mdf });
-  [50, w9 - 50].forEach(x => [60, g.bh - 60].forEach(y => it.push({ k: 'c', x: ex + x, y, r: 9, f: C.red })));
+  [50, w9 - 50].forEach(x => [fu, g.bh - fu].forEach(y => it.push({ k: 'c', x: ex + x, y, r: 9, f: C.red })));
   it.push({ k: 't', x: ex + w9 / 2, y: -45, s: 'Frente interna: 4 parafusos para a frente', sz: 9, b: true });
   return { w: ex + w9 + 20, h: g.bh + 20, x0: -10, y0: -70, items: it };
 }
@@ -412,6 +413,7 @@ function figPorta(r, k) {
 }
 // puxador cava reto em corte, ampliado 5 vezes: a frente, o calço e o que fecha a cava por trás (k: 'gav' ou 'porta')
 function figCava(r, k) {
+  const dL = k === 'gav' && (r.gavs || []).find(x => x.cavL); if (dL) return figCavaL(r, dL);
   const e = 5, t = r.t * e, it = [], id = c => (r.idDe ? r.idDe(c) : '') || '', g = k === 'gav', o = r.p.opt;
   const d = (g ? r.gavs || [] : (r.portas || []).concat(r.portasExt || [])).find(x => x.cavS && !x.sem); if (!d) return null;
   const R = (x, y, w, h, f) => it.push({ k: 'r', x, y, w, h, f }), T = (x, y, s, ex) => it.push(Object.assign({ k: 't', x, y, s, sz: 8, a: 'start' }, ex || {})), D = (x1, y1, x2, y2, txt, off) => it.push({ k: 'd', x1, y1, x2, y2, txt, off });
@@ -429,6 +431,21 @@ function figCava(r, k) {
   const vira = d.cavPos === 'baixo' ? ' (no móvel, virado para baixo)' : d.cavPos === 'lado' ? ' (visto de cima)' : '';
   T((eF + 2 * t) / 2 + 100, -90, `Puxador cava reto ${g ? 'da gaveta' : 'da porta'}, em corte${vira}`, { a: 'middle', b: true, sz: 9 });
   return { w: 1000, h: topo + 130, x0: -620, y0: -140, items: it };
+}
+// cava em L em corte, ampliada 5 vezes: as 2 tiras presas no móvel, a frente encostada nelas e a caixa da gaveta passando por baixo
+function figCavaL(r, d) {
+  const e = 5, t = r.t * e, it = [], id = c => (r.idDe ? r.idDe(c) : '') || '', L = d.cavL, f = d.sem ? d.g.gavs.find(x => !x.sem && x.col === d.col) : d, eF = d.eF * e;
+  const R = (x, y, w, h, c) => it.push({ k: 'r', x, y, w, h, f: c }), T = (x, y, s, ex) => it.push(Object.assign({ k: 't', x, y, s, sz: 8, a: 'start' }, ex || {})), D = (x1, y1, x2, y2, txt, off) => it.push({ k: 'd', x1, y1, x2, y2, txt, off });
+  const y0 = L.h.y - 40, Y = y => (y - y0) * e, topo = Y(f.fy + f.fh), yh = Y(L.h.y), yv = Y(L.v.y), wH = L.h.d * e, cav = (f.cav || r.cava.h) * e, cx = Y(d.yb + d.bh);
+  R(0, 0, eF, topo, C.frente); R(eF, 0, t, cx, C.mdf); R(eF, yh, wH, t, C.mdf2); R(eF + t, yv, t, L.v.h * e, C.mdf2);
+  const xp = eF + 1.5 * t; it.push({ k: 'l', x1: xp, y1: yh, x2: xp, y2: yh + 40 * e, col: C.red, lw: 2 }, { k: 'c', x: xp, y: yh, r: 14, f: C.red });
+  R(eF + 2 * t, yv + 3 * e, 13 * e, 13 * e, C.orange);
+  const xt = eF + Math.max(wH, 2 * t + 13 * e) + 60;
+  T(xt, Y(L.v.y + L.v.h) - 50, `${id('cavV')} tira em pé, fecha o vão`); T(xt, yv + 8 * e, 'cadeirinha, 2 em cada ponta', { col: C.orange }); T(xt, yh + 10, `${id('cavH')} tira deitada`); T(xt, yh - 75, 'parafuso 4,0 × 40, por baixo', { col: C.red }); T(xt, 30, 'caixa da gaveta');
+  T(-250, 40, `${id('frente')} frente`, { a: 'end' }); D(0, topo, 0, topo + cav, n(cav / e), -60); D(0, yv, 0, topo, n(L.canal), -60);
+  T(-250, topo + cav / 2 - 20, 'abertura', { a: 'end' }); T(-250, yv + L.canal * e / 2 - 20, 'dedos', { a: 'end' });
+  T(eF + 100, -90, 'Cava em L da gaveta, em corte (as 2 tiras ficam presas no móvel)', { a: 'middle', b: true, sz: 9 });
+  return { w: 1100, h: Math.max(Y(L.v.y + L.v.h), topo + cav) + 90, x0: -620, y0: -140, items: it };
 }
 const DES = { abertas: false };
 const FIGS = { forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, divisoria: figDiv, porta: figPorta, cava: figCava };
