@@ -65,6 +65,16 @@ const dobLivre = (dy, hTot, y0, faixas) => {
 };
 const parafTamp = soma => [40, 35, 30, 25, 20, 16].find(v => v <= soma - 3) || 16;   // tamponamento: maior parafuso de loja que não atravessa (chapas somadas menos 3 mm)
 const parafPassa = soma => [40, 45, 50, 60].find(v => v >= soma + 24) || 60;   // parafuso de loja que atravessa a soma (lateral + forro) e entra pelo menos 24 mm na peça seguinte
+// fita de borda só na máquina da loja (Klaus 22/12: nunca à mão). Cada loja fita chapa a partir de uma espessura (o.fitaMin); o app escolhe a chapa que ela consegue entregar
+const FITA_MIN = 6, ESP_FORRO = [3, 6, 9, 15], ESP_FUNDO = [6, 9, 15, 18], fitaMinDe = o => +o.fitaMin > 0 ? +o.fitaMin : FITA_MIN, espFita = (lista, quer, min) => lista.find(e => e >= Math.max(quer, min)) || lista[lista.length - 1];
+// o fundo sobreposto leva fita quando as costas aparecem ou quando encosta no chão
+const fundoFitado = o => o.fundo.tipo !== 'embutido' && !!(o.costas || !o.rodizio.usa && !o.parede && !o._abaixo && !(o.baseSolta && o.baseSolta.usa) && !(o.rodape && o.rodape.usa));
+function ajustaFita(o, min) {   // muda o mínimo da loja e troca o forro e o fundo; "quer" guarda o que a pessoa tinha escolhido, para voltar se a loja conseguir
+  o.fitaMin = min;
+  const f = o.forro && o.forro.usa ? o.forro : null, qf = o.fundo.quer || o.fundo.esp; let junto = 0;
+  if (f) { const q = f.quer || f.esp || 6, e = espFita(ESP_FORRO, q, min); f.quer = q; if (e !== f.esp) { f.esp = e; delete f.real; } if (qf === q && o.fundo.tipo !== 'embutido') junto = e; }   // forro e fundo da mesma chapa continuam na mesma chapa: não se compra uma a mais
+  if (junto || fundoFitado(o)) { const e = espFita(ESP_FUNDO, Math.max(qf, junto), fundoFitado(o) ? min : 0); if (e !== o.fundo.esp) { o.fundo.quer = qf; o.fundo.esp = e; } }
+}
 const FORRO_REC = 2, NICHO_MIN = 100;   // forro 2 mm para dentro da frente (sombra que esconde diferença de corte); nicho lado a lado com no mínimo 10 cm
 const nPar = (L, esp) => Math.max(2, Math.ceil((L - 100) / esp - 1e-9) + 1);
 const nCad = L => Math.max(2, Math.ceil((L - 100) / 200 - 1e-9) + 1);
@@ -565,7 +575,10 @@ function calcular(p) {
   }
   if (fo0 && !foOk) al.push({ tipo: 'erro', id: 'forroConf', txt: 'O forro interno é para móvel aberto, de 1 coluna, só com vãos e prateleiras: com portas, gavetas, forno, colunas, baú ou tampo em travessas ele não entra.', fix: 'Tirar o forro' });
   if (forro) av.push(`Forro interno: a caixa de ${t} mm fica por fora e uma chapa de ${String(fe).replace('.', ',')} mm reveste por dentro as laterais, a base e o tampo. O vão livre fica ${String(r1(2 * fe)).replace('.', ',')} mm menor na largura e na altura; o tamanho de fora não muda. Meça a chapa fina com paquímetro antes de cortar: se ela não tiver ${String(fe).replace('.', ',')} mm, digite a medida real na opção "Forro interno" e o app refaz as peças.`);
-  if (forro) av.push(`Fita na borda da frente do forro: nem toda coladeira passa fita em chapa de ${foEsp} mm. Pergunte à loja. Se ela não passar, cole a fita à mão ou pinte a borda na cor do forro.`);
+  const fMin = fitaMinDe(o), e1 = espFita(ESP_FORRO, foEsp, fMin), e2 = espFita(ESP_FUNDO, tf, fMin);
+  if (forro && foEsp < fMin) al.push({ tipo: 'erro', id: 'forroFita', txt: `A loja passa fita em chapa a partir de ${fMin} mm, e o forro tem ${foEsp} mm: a borda da frente dele ficaria sem fita.`, fix: `Usar forro de ${e1} mm` });
+  if (fundoFitado(o) && tf < fMin) al.push({ tipo: 'erro', id: 'fundoFita', txt: `A loja passa fita em chapa a partir de ${fMin} mm, e o fundo tem ${tf} mm: a borda que ${o.costas ? 'aparece' : 'encosta no chão'} ficaria sem fita.`, fix: `Usar fundo de ${e2} mm` });
+  if (forro && foEsp < 15) av.push(`Fita na borda da frente do forro: confirme se a loja passa fita em chapa de ${foEsp} mm. Se não passar, marque em "Fita: a partir de que chapa a loja passa" o que ela faz e o app troca o forro e refaz as medidas.`);
   if (bau) {
     if (o.tamp.usa || o.travessas || o.parede) al.push({ tipo: 'erro', id: 'bauConf', txt: `O baú abre a tampa para cima, então não leva ${[o.tamp.usa ? 'tamponamento' : '', o.travessas ? 'tampo em travessas' : '', o.parede ? 'fixação na parede (aéreo)' : ''].filter(Boolean).join(' nem ')}.`, fix: 'Deixar como baú' });
     if (nCol > 1) al.push({ tipo: 'erro', id: 'bauCol', txt: 'O baú é um vão só de lado a lado, embaixo da tampa: ele não pode ter colunas.', fix: 'Usar 1 coluna' });
@@ -1012,6 +1025,7 @@ function verificar(R) {
     }
     const cs = r.colunas || []; if (cs.length > 1) ok(perto(cs.reduce((s, k) => s + k.w, 0) + (cs.length - 1) * t, r.WiF), `${nm}colunas + divisórias fecham a largura por dentro (${r.Wi})`);
     cs.forEach(k => { const lst = k.andares; ok(perto(lst.reduce((s, a) => s + a.hh, 0) + (lst.length - 1) * t, r.HiF), `${nm}coluna ${k.c + 1}: andares + prateleiras fecham a altura por dentro (${r.HiF})`); });
+    r.pecas.filter(x => /^(foLat|foHor|fundo)$/.test(x.cod) && x.mais + x.menos > 0).forEach(x => ok(x.esp >= fitaMinDe(o), `${nm}${x.id} ${x.nome}: ${x.esp} mm, e a loja passa fita a partir de ${fitaMinDe(o)} mm`));
     if (r.forro) {   // forro (Klaus 22/12): as peças finas fecham exatamente o vão da caixa, com a folga combinada, e nenhum parafuso aparece
       const fo = r.forro, e = fo.e, tem = (cod, a, b) => r.pecas.find(x => x.cod === cod && x.esp === fo.esp && x.qtd % 2 === 0 && (perto(x.L, a) && perto(x.C, b) || perto(x.L, b) && perto(x.C, a)));
       ok(tem('foLat', fo.altL, fo.prof) && tem('foHor', fo.comp, fo.prof), `${nm}forro: 2 peças de ${fo.altL} × ${fo.prof} (laterais) e 2 de ${fo.comp} × ${fo.prof} (base e tampo) na lista`);
@@ -1157,6 +1171,6 @@ function calcCliente(lista) {
   const quase = []; cores.forEach((c, i) => cores.slice(i + 1).forEach(d => { if (c.tipo === 'Branco' && d.tipo === 'Branco' && c.txt !== d.txt) quase.push([c.txt, d.txt]); }));
   return { separa, quase, projs, pecas, ferragens: F, fita, chapas, sep, jun, nSep: soma(sep), nJun: soma(jun), economia: soma(sep) - soma(jun), chapaDiferente: difCh, cores: cores.map(c => ({ txt: c.txt, tipo: c.tipo })) };
 }
-const API = { parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
+const API = { fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);

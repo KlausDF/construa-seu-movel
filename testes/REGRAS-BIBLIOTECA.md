@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 19 · 22/12/2026 01h22 (Brasília) · app 2026-12-18y**
+**Código REG-BIB · versão 20 · 22/12/2026 01h30 (Brasília) · app 2026-12-18y**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -58,12 +58,14 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - **Kit de caixas soltas** (`p.kit`): as caixas não são unidas entre si; saem os parafusos de união e o passo "Juntar os módulos". `o.baixoEm` diz no manual a altura da caixa na parede (nicho da escrivaninha: 120 cm, 45 cm acima do tampo).
   - **Módulos lado a lado** (`p.lado`, Estante escada): 5 torres de alturas diferentes, unidas pelas laterais; o manual não fala em empilhar.
   - Ficaram de fora, porque pedem peça que o app ainda não faz: Casinha para gatos (recorte redondo), Mesa infantil com 2 bancos (mesa com pés) e Kit gatificação (degraus com mão francesa, sem caixa).
-- **A23. Forro interno (Klaus, 22/12, app 18y).** Caixa de 15 mm por fora numa cor (ex.: amadeirada) e chapa fina (3, 6 ou 9 mm) de outra cor revestindo por dentro as laterais, a base e o tampo (`o.forro {usa, esp, real}`).
-  - Juntas: o forro da lateral vai inteiro (vão da caixa − 1 mm); o da base e do tampo entra entre eles (vão livre − 1 mm, 0,5 mm em cada ponta). Tudo 2 mm para dentro da frente, com fita na borda da frente.
+- **A23. Forro interno (Klaus, 22/12, app 18y).** Caixa de 15 mm por fora numa cor (ex.: amadeirada) e chapa fina (3, 6, 9 ou 15 mm) de outra cor revestindo por dentro as laterais, a base e o tampo (`o.forro {usa, esp, real}`).
+  - Juntas: o forro da lateral vai inteiro (vão da caixa − 1 mm); o da base e do tampo entra entre eles (vão livre − 1 mm, 0,5 mm em cada ponta). Tudo 2 mm para dentro da frente, com fita na borda da frente, feita na loja (A25).
   - A medida de fora não muda. Vão livre = vão da caixa − 2 forros: prateleira, divisória e andares saem dele. `real` é a espessura medida no paquímetro.
   - Forro só colado, com adesivo para superfície revestida. Prateleira e divisória: parafuso que atravessa chapa + forro e entra pelo menos 24 mm. O rodapé é preso na base antes de forrar.
   - Só em móvel aberto de 1 coluna, com vãos; fora disso, alerta `forroConf`. Por enquanto só o Cantinho do café abre com ele; os outros abertos têm a opção no painel.
 - **A24. Nichos lado a lado (app 18y).** Um vão pode ser dividido em 2 a 6 nichos (`a.nv`, larguras em `a.larg`, mínimo 10 cm); a fita da frente da divisória pode ter a cor de fora (`a.nvFita`).
+- **A25. Fita só na máquina da loja (Klaus, 22/12, app 18y).** O app nunca manda fitar à mão. `o.fitaMin` diz a partir de que espessura a loja passa fita (padrão 6 mm, confirmar na loja; fica salvo com a loja). `MOVEL.ajustaFita` troca o forro e o fundo fitado pela chapa que a loja entrega; escolha fora disso dá alerta `forroFita` ou `fundoFita` com conserto.
+- **A26. Sempre há solução no app (Klaus, 22/12).** Quando a loja não consegue entregar uma peça como o app pediu, o app precisa ter o ajuste que resolve e refaz o móvel. Nunca deixar a solução para ser improvisada na mão.
 
 ## B. Medidas e limites (com fonte)
 
