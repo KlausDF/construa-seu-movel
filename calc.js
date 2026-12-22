@@ -1259,6 +1259,36 @@ function calcCliente(lista) {
   const quase = []; cores.forEach((c, i) => cores.slice(i + 1).forEach(d => { if (c.tipo === 'Branco' && d.tipo === 'Branco' && c.txt !== d.txt) quase.push([c.txt, d.txt]); }));
   return { separa, quase, projs, pecas, ferragens: F, fita, chapas, sep, jun, nSep: soma(sep), nJun: soma(jun), economia: soma(sep) - soma(jun), chapaDiferente: difCh, cores: cores.map(c => ({ txt: c.txt, tipo: c.tipo })) };
 }
-const API = { porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
+// Medidas de dentro (Klaus 22/12): cada espaço aberto ou atrás de porta, separado por prateleira e por divisória, com a altura livre
+function vaosDe(r) {
+  const out = [];
+  (r.andares || []).forEach(a => {
+    if (a.tipo !== 'vao' && a.tipo !== 'portas' || r.bau && r.bau.a === a) return;
+    const porta = a.tipo === 'portas', col = colDe(r.p, a), q = (r.nichos || []).find(x => x.andar === a), pi = (r.pints || []).find(x => x.andar === a), cab = !!(r.cabs || []).find(x => x.andar === a);
+    const add = (x, larg, y0, y1, extra) => out.push(Object.assign({ a, col, porta, cab, x, larg: r1(larg), y0, y1, alt: r1(y1 - y0) }, extra || {}));
+    if (q) { let x = q.x0; q.cols.forEach((c, i) => { add(x, c, a.y0, a.y0 + a.hh, { lado: i + 1, lados: q.cols.length }); x += c + r.t; }); }
+    else if (pi) [pi.yb || a.y0].concat(pi.ys.map(y => y + r.t)).forEach((y0, k) => add(a.x0, a.w, y0, k < pi.ys.length ? pi.ys[k] : a.y1, { prat: true }));
+    else { const gi = (r.gis || []).find(k => k.andar === a), y0 = gi ? (gi.prat ? gi.prat.y + r.t : gi.y0 + gi.hg) : a.y0;   // com gaveteiro interno: só o espaço em cima dele
+      if (a.y0 + a.hh - y0 > 50) add(a.x0, a.w, y0, a.y0 + a.hh); }
+  });
+  return out;
+}
+// Tabela "Medidas das gavetas e dos vãos": de cima para baixo, da esquerda para a direita. Vale para o móvel de 1 caixa e para o conjunto de módulos
+function medidasDentro(R) {
+  const gav = [], vaos = [];
+  (R.mods || [R]).forEach(r => {
+    const nC = r.nCol || 1, md = R.mods ? r.mod.nome + ': ' : '', t = r.t, onde = c => nC > 1 ? `, coluna ${c + 1}` : '';
+    const pos = d => d.y0, porCol = Array.from({ length: nC }, () => []);
+    (r.gav || []).forEach(g => g.gavs.forEach(d => porCol[colDe(r.p, g.andar)].push({ d, g })));
+    porCol.forEach((l, c) => { l.sort((a, b) => Math.abs(pos(b.d) - pos(a.d)) > 1 ? pos(b.d) - pos(a.d) : a.d.col - b.d.col).forEach(({ d, g }, i) => {
+      const oc = d.g ? d.g.cf : g.cf, alt = oc.rebaixo ? d.bh - oc.rebaixo - t : d.bh, dist = x => Math.abs(x.L - Math.max(d.fw, d.fh)) + Math.abs(x.C - Math.min(d.fw, d.fh)), pc = d.sem ? null : r.pecas.filter(x => (x.cod === 'frente' || x.cod === 'gfi') && dist(x) < 2.2).sort((x, y) => dist(x) - dist(y))[0];   // a mais parecida: há gavetas com 1 mm de diferença
+      gav.push({ nome: `${md}Gaveta ${i + 1}${onde(c)}${l.length > 1 && !i ? ' (a de cima)' : l.length > 1 && i === l.length - 1 ? ' (a de baixo)' : ''}`, id: pc ? pc.id : '', frente: d.sem ? null : [r1(d.fw), r1(d.fh)], dentro: [r1(d.bw - 2 * t), r1((d.cl || d.cor) - 2 * t), r1(alt)] }); }); });
+    const vs = vaosDe(r); for (let c = 0; c < nC; c++) vs.filter(v => v.col === c).sort((a, b) => Math.abs(b.y0 - a.y0) > 1 ? b.y0 - a.y0 : a.x - b.x).forEach((v, i, l) =>
+      vaos.push({ nome: `${md}Vão ${i + 1}${onde(c)}${l.length > 1 && !i ? ' (o de cima)' : l.length > 1 && i === l.length - 1 ? ' (o de baixo)' : ''}${v.porta ? ', atrás da porta' : ''}${v.cab ? ', com cabideiro' : ''}`, larg: v.larg, alt: v.alt }));
+  });
+  return { gav, vaos };
+}
+
+const API = { vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);
