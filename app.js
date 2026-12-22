@@ -848,23 +848,32 @@ function cliBox() {
   const cn = nomeCli(p), outros = cn ? doCliente(cn).filter(x => x.id !== p.id) : [];
   const par = parDe(p);
   el.innerHTML = (par ? `<button id="bEspelhar" title="${esc(par.nome)}">⇆ Ver o ${p.par.papel === 'espelho' ? 'original' : 'espelhado'}</button>` : `<button id="bEspelhar" title="Cria uma cópia deste móvel com as colunas e a porta do outro lado">⇆ Duplicar espelhado</button>`) +
-    (outros.length ? `<button class="pri" data-junta="${esc(cn)}">♻ Juntar sobras: ${outros.length + 1} móveis de ${esc(cn.split(' ')[0])}</button>`
+    (outros.length ? (() => { const fora = juntaFora(cn), tot = outros.length + 1, nJ = tot - fora.filter(id => id === p.id || outros.some(x => x.id === id)).length, aqui = !fora.includes(p.id);
+      return `<button class="pri" data-junta="${esc(cn)}">♻ Juntar sobras: ${nJ === tot ? tot : nJ + ' de ' + tot} móveis de ${esc(cn.split(' ')[0])}</button><button data-jeste="1" class="${aqui ? '' : 'jsepb'}" title="Escolha se este móvel entra no plano de corte junto">${aqui ? '✓ Este móvel está junto' : '✕ Este móvel está separado'}</button>`; })()
       : `<span class="hint">${cn ? `Os outros móveis de ${esc(cn.split(' ')[0])} aparecem aqui quando tiverem o mesmo nome de cliente. Aí dá para juntar as sobras das chapas.` : 'Preencha o nome do cliente (acima) em todos os móveis dele para juntar as sobras das chapas.'}</span>`);
 }
 let JSEL = null, JC = null;
+// quais móveis do cliente entram no plano junto (Klaus 22/12): fica guardado; móvel novo entra junto. O cliente pode pedir para separar.
+const JKEY = 'csm_junta_v1';
+function juntaFora(cli) { try { return (JSON.parse(localStorage.getItem(JKEY)) || {})[normCli(cli)] || []; } catch (e) { return []; } }
+function juntaSalvar(cli, fora) { try { const j = JSON.parse(localStorage.getItem(JKEY)) || {}; j[normCli(cli)] = fora; localStorage.setItem(JKEY, JSON.stringify(j)); } catch (e) { } }
+function juntaGuardar() { if (!JSEL) return; juntaSalvar(JSEL.nome, doCliente(JSEL.nome).map(x => x.id).filter(id => !JSEL.ids.includes(id))); cliBox(); }
+const coresTxt = x => { try { return MOVEL.coresDe(x.opt).lista.map(c => c.txt); } catch (e) { return []; } };
 function juntarSobras(nome) {
   salvar();
   const ls = doCliente(nome);
   if (ls.length < 2) { dialogo(`<h3 style="margin-top:0">Juntar sobras</h3><p>Só achei ${ls.length} móvel com o cliente <b>${esc(nome)}</b>. Abra os outros móveis dele e preencha o mesmo nome de cliente em "Profissional e cliente".</p>`); return; }
-  if (!JSEL || JSEL.cli !== normCli(nome)) JSEL = { cli: normCli(nome), nome, ids: ls.map(x => x.id) };
+  if (!JSEL || JSEL.cli !== normCli(nome)) { const fora = juntaFora(nome); JSEL = { cli: normCli(nome), nome, ids: ls.map(x => x.id).filter(id => !fora.includes(id)) }; }
   const sel = ls.filter(x => JSEL.ids.includes(x.id));
-  let h = `<h3 style="margin-top:0">♻ Juntar sobras: ${esc(nome)}</h3><p class="hint">Os móveis marcados entram num plano de corte só: a sobra da chapa de um vira peça do outro. Cada móvel ganha uma letra, e as peças ficam A01, B01...</p><div class="jlista">`;
-  h += ls.map(x => { const k = sel.indexOf(x); return `<label class="jchk"><input type="checkbox" data-jsel="${x.id}" ${k >= 0 ? 'checked' : ''}> ${k >= 0 ? `<span class="jl">${String.fromCharCode(65 + k)}</span>` : ''}<b>${esc(x.nome)}</b> <small>${nf(x.L / 10)} × ${nf(x.A / 10)} × ${nf(x.P / 10)} cm · v${x.versao}</small></label>`; }).join('') + '</div>';
+  let h = `<h3 style="margin-top:0">♻ Juntar sobras: ${esc(nome)}</h3><p class="hint">Marque os móveis que entram no plano de corte junto. Desmarcado, o móvel fica separado, com o plano de corte dele. A escolha fica guardada: se o cliente pedir para tirar um móvel, é só desmarcar. Nada muda dentro dos móveis.</p><div class="acts" style="margin:4px 0"><button data-jtodos="1">Juntar todos</button><button data-jtodos="0">Separar todos</button></div><div class="jlista">`;
+  h += ls.map(x => { const k = sel.indexOf(x); return `<label class="jchk"><input type="checkbox" data-jsel="${x.id}" ${k >= 0 ? 'checked' : ''}> ${k >= 0 ? `<span class="jl">${String.fromCharCode(65 + k)}</span>` : ''}<span><b>${esc(x.nome)}</b> <small>${nf(x.L / 10)} × ${nf(x.A / 10)} × ${nf(x.P / 10)} cm · v${x.versao}</small> ${k >= 0 ? '' : '<small class="jfora">separado</small>'}<br><small class="jcor">MDF: ${esc(coresTxt(x).join(' + '))}</small></span></label>`; }).join('') + '</div>';
   JC = null;
-  if (sel.length < 2) h += '<div class="al aviso">Marque pelo menos 2 móveis.</div>';
+  if (sel.length < 2) h += `<div class="al aviso">${sel.length ? 'Só 1 móvel marcado' : 'Nenhum móvel marcado'}: cada móvel sai com o seu próprio plano de corte, como sempre. Para juntar, marque pelo menos 2.</div>`;
   else {
     let C; try { C = MOVEL.calcCliente(sel); } catch (er) { console.error(er); dialogo(h + '<div class="al erro">Não consegui juntar estes móveis: ' + esc(er.message) + '</div>'); return; }
     JC = { C, nome, sel };
+    { const usa = {}; C.projs.forEach(x => coresTxt(x.p).forEach(c => (usa[c] = usa[c] || []).push(x.letra)));
+      h += `<div class="jcores">${Object.keys(usa).map(c => usa[c].length > 1 ? `<div><b>MDF ${esc(c)}</b>: os móveis ${usa[c].join(', ')} dividem as chapas</div>` : `<div><b>MDF ${esc(c)}</b>: só no móvel ${usa[c][0]}, não junta com outro</div>`).join('')}</div>`; }
     const comAl = C.projs.filter(x => x.R.alertas.length);
     if (comAl.length) h += `<div class="al erro">${comAl.map(x => `${x.letra} (${esc(x.p.nome)})`).join(', ')}: tem ponto em vermelho para corrigir. Abra o móvel e corrija antes de mandar cortar.</div>`;
     const ks = [...new Set(Object.keys(C.sep).concat(Object.keys(C.jun)))], fch = v => v === 0.5 ? 'meia' : nf(v);
@@ -900,12 +909,14 @@ document.addEventListener('click', e => {
   if (e.target.closest('#bEspelhar')) return espelharProjeto(p);
   const j = e.target.closest('[data-junta]'); if (j) { JSEL = null; return juntarSobras(j.dataset.junta); }
   const pf = e.target.closest('[data-jpdf]'); if (pf) return enviarJunto(pf.dataset.jpdf === 'env');
+  const jt = e.target.closest('[data-jtodos]'); if (jt && JSEL) { JSEL.ids = jt.dataset.jtodos === '1' ? doCliente(JSEL.nome).map(x => x.id) : []; juntaGuardar(); return juntarSobras(JSEL.nome); }
+  const js = e.target.closest('[data-jeste]'); if (js) { const cn = nomeCli(p), fora = juntaFora(cn); juntaSalvar(cn, fora.includes(p.id) ? fora.filter(x => x !== p.id) : fora.concat(p.id)); cliBox(); toast(fora.includes(p.id) ? 'Este móvel voltou para o plano junto.' : 'Este móvel ficou separado: sai com o plano de corte dele.'); return; }
 });
 document.addEventListener('change', e => {
   if (e.target.closest('[data-jetq]')) { try { localStorage.setItem('csm_etq_v1', e.target.checked ? '1' : '0'); } catch (er) { } toast(e.target.checked ? 'As etiquetas vão no PDF.' : 'O PDF sai sem etiquetas.'); return; }
   const c = e.target.closest('[data-jsel]'); if (!c || !JSEL) return;
   const id = c.dataset.jsel; JSEL.ids = c.checked ? JSEL.ids.concat(id) : JSEL.ids.filter(x => x !== id);
-  juntarSobras(JSEL.nome);
+  juntaGuardar(); juntarSobras(JSEL.nome); toast(c.checked ? 'Móvel junto no plano de corte.' : 'Móvel separado: ele sai com o plano de corte dele.');
 });
 // ---------- Montar do zero (Klaus 18/12): escolhe tudo em botões e vê o desenho na hora ----------
 let WZ = null;
