@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 17 · 19/12/2026 17h00 (Brasília) · app 2026-12-18x**
+**Código REG-BIB · versão 18 · 22/12/2026 01h00 (Brasília) · app 2026-12-18y**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -53,6 +53,11 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - Puxador, passante, perfil, cores (frente = cor das frentes de gaveta; cestos = cor de dentro) e base seguem as opções do móvel.
   - O `verificar` confere: 1 frente só que cobre o andar, corrediças em diagonal (direita embaixo, esquerda em cima) ou em par, e o gabarito de cima. O teste sorteia a frente única em todo móvel com gavetas.
 
+- **A22. Móveis do Kit Marceneiro (Klaus, 22/12, app 18y).** Seis móveis com ideias da página "Kit Marceneiro, 50 móveis" (a página só dá os nomes; medidas e construção são nossas): Penteadeira suspensa, Escrivaninha suspensa e Gaveteiro volante (categoria nova Escritório), Cantinho do café, Banco com sapateira e Kit 3 nichos cubo.
+  - **Mesa suspensa** (`o.mesa` {usa, topo}, opção "Usar como mesa" em todo móvel preso na parede): o manual diz a altura para marcar na parede (tampo a 72, 75, 78 ou 90 cm do chão) e entram mãos francesas embaixo: 2 até 120 cm de largura e 3 acima, com pelo menos 8 cm a menos que o fundo da mesa. O número de mãos francesas é proposta nossa; a carga é a da embalagem.
+  - **Kit de caixas soltas** (`p.kit`): as caixas não são unidas entre si; saem os parafusos de união e o passo "Juntar os módulos".
+  - Ficaram de fora, porque pedem peça que o app ainda não faz: Casinha para gatos (recorte redondo), Estante escada (laterais inclinadas), Mesa infantil com 2 bancos (mesa com pés) e Kit gatificação (degraus com mão francesa, sem caixa).
+
 ## B. Medidas e limites (com fonte)
 
 - **B1. Chapa.** Toda peça deve caber na chapa de 2750 × 1830 mm, a menor chapa comum. Com veio (amadeirado), a peça não gira: o comprimento fica no sentido de 2750.
@@ -99,7 +104,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 
 ## C. O que o teste automático confere (TB-BIB)
 
-O teste roda para cada um dos 32 modelos, na chapa de 1850 e na de 1830, e em 150 variações aleatórias de cada modelo:
+O teste roda para cada um dos 38 modelos, na chapa de 1850 e na de 1830, e em 150 variações aleatórias de cada modelo:
 
 1. **C1.** O modelo pronto abre com 0 alertas.
 2. **C2.** O `MOVEL.verificar` passa com 0 falhas: encaixe em mm, gavetas, corrediças, portas sem sobrepor, dobradiças, fita, chapa, plano de corte e veio.

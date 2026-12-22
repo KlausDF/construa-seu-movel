@@ -63,6 +63,7 @@ const dobLivre = (dy, hTot, y0, faixas) => {
   });
   return out;
 };
+const parafTamp = soma => [40, 35, 30, 25, 20, 16].find(v => v <= soma - 3) || 16;   // tamponamento: maior parafuso de loja que não atravessa (chapas somadas menos 3 mm)
 const nPar = (L, esp) => Math.max(2, Math.ceil((L - 100) / esp - 1e-9) + 1);
 const nCad = L => Math.max(2, Math.ceil((L - 100) / 200 - 1e-9) + 1);
 const pos = (L, n) => Array.from({ length: n }, (_, i) => n === 1 ? L / 2 : +(50 + i * (L - 100) / (n - 1)).toFixed(1));
@@ -431,7 +432,7 @@ function calcular(p) {
   if (o.tamp.usa) {
     const nx = Math.max(2, Math.round(Wi / 190)), nz = Math.max(2, Math.round(Dcx / 200));
     nTp = nx * nz; const xs = Array.from({ length: nx }, (_, i) => r1((Wi - (nx - 1) * 190) / 2 + i * 190)).map(x => { const d = divCol.find(cx => Math.abs(cx - x) < 40); return d === undefined ? x : r1(x < d ? d - 45 : d + 45); }); tGrid = { nx, nz, xs };
-    const comp = t + tE - 3;
+    const comp = parafTamp(t + tE);
     F.push({ item: `Parafuso 4,0 × ${comp} mm cabeça chata`, qtd: compra(nTp), un: '', esp: `Tamponamento, por baixo (não usar maior que ${comp} mm)` });
   }
   if (!emb) { const pf = tf <= 6 ? '3,5 × 16' : tf <= 10 ? '3,5 × 25' : '4,0 × 30'; F.push({ item: `Parafuso ${pf} mm cabeça chata para o fundo`, qtd: compra(2 * nPar(W, 150) + 2 * nPar(H, 150)), un: '', esp: 'Fundo sobreposto, parafusado (nunca pregado), a cada 15 cm, com furo-piloto' }); }
@@ -463,6 +464,15 @@ function calcular(p) {
     paredeFix = { xs, ys, n: nx * 2 };
     F.push({ item: 'Parafuso 5 × 60 mm com bucha 8 mm', qtd: compra(nx * 2), un: '', esp: `Prende o aéreo na parede pelo fundo: ${nx} a 5 cm abaixo do tampo e ${nx} a 5 cm acima da base. Tijolo ou concreto; drywall pede bucha própria` });
     F.push({ item: 'Arruela lisa 5 mm', qtd: compra(nx * 2), un: '', esp: 'Uma em cada parafuso da parede, para não afundar no MDF' });
+  }
+  // mesa suspensa (penteadeira, escrivaninha): a pessoa apoia o peso na frente, longe da parede; mãos francesas embaixo ajudam o fundo a segurar
+  let mesaFix = null;
+  if (o.parede && o.mesa && o.mesa.usa) {
+    const nm = p.L > 1200 ? 3 : 2, tam = [400, 350, 300, 250, 200, 150].find(v => v <= D - 80) || 150, topo = Math.max(p.A + 100, +o.mesa.topo || 750);
+    mesaFix = { n: nm, tam, topo, baixo: r1(topo - p.A), xs: Array.from({ length: nm }, (_, i) => r1(100 + i * (W - 200) / (nm - 1))) };
+    F.push({ item: `Mão francesa reforçada de ${tam / 10} cm`, qtd: nm, un: '', esp: 'Embaixo da mesa, presa na parede e na base. Confira na embalagem a carga que o par aguenta' });
+    F.push({ item: 'Parafuso 5 × 60 mm com bucha 8 mm, para as mãos francesas', qtd: compra(nm * 3), un: '', esp: 'Parede: até 3 em cada mão francesa' });
+    F.push({ item: 'Parafuso 3,5 × 14 mm, para as mãos francesas', qtd: compra(nm * 3), un: '', esp: 'Na base da mesa: até 3 em cada. Maior que 14 mm atravessa a chapa' });
   }
   if (o.rodizio.usa) F.push({ item: 'Parafuso 4,0 × 12 mm', qtd: compra(16), un: '', esp: 'Rodízios' });
   // ---------- baú: dobradiças da tampa, pistões (ou compassos) e pega ----------
@@ -526,6 +536,7 @@ function calcular(p) {
     av.push('Segurança: com criança em casa, use pistão ou compasso com freio (a tampa não cai sozinha) e não coloque tranca.');
   }
   if (o.travessas && o.tamp.usa) av.push('Tampo em travessas com tamponamento por cima: o tamponamento fica apoiado só nas travessas. Para pia, desligue o tamponamento.');
+  if (mesaFix) av.push(`Mesa suspensa: o tampo fica a ${r1(mesaFix.topo / 10)} cm do chão (a parte de baixo, a ${r1(mesaFix.baixo / 10)} cm). ${mesaFix.n} mãos francesas embaixo ajudam a segurar o peso. Não sente nem suba nela.`);
   if (o.parede) av.push('Armário de parede: prenda em parede de tijolo ou concreto, com os suportes e buchas da lista. Em drywall, use bucha própria e reforço.');
   if (portas.some(d => d.parede)) { const ld = { esq: 'da esquerda', dir: 'da direita', ambos: 'dos dois lados' }[o.encParede]; av.push(`Encostado na parede ${ld}: a porta desse lado fica ${RECUO_PAR} mm para dentro da lateral e leva dobradiça curva, para abrir sem bater na parede.${portas.some(d => d.parede && d.andar._np === 1) ? ' Porta de 1 folha: se der, ponha a dobradiça do lado longe da parede (opção do andar), que ela abre para o lado livre.' : ''} Puxador grande ou alça também pode pegar na parede: prefira perfil ou botão pequeno.`); }
   else if (o.encParede && nPor && embP) av.push('Encostado na parede: com portas embutidas a porta já fica por dentro da caixa e abre sem bater na parede.');
@@ -562,7 +573,7 @@ function calcular(p) {
   const vistos = new Set(), alertas = al.filter(x => { x.txt = x.txt.replace(/(\d)\.(\d)/g, '$1,$2'); if (vistos.has(x.txt)) return false; vistos.add(x.txt); return true; });
   av.forEach((x, i) => av[i] = x.replace(/(\d)\.(\d)/g, '$1,$2'));
   const avisos = av.filter((x, i) => av.indexOf(x) === i);
-  return { p, W, D, H, bau: bauR, pas, pasE, hPasB, hPasC, tampP, Wi, Hi, Din, Dcx, t, tf, emb, portasExt, hRod, rp, bs, recorte: rp ? recorte : null, paredeFix, tE, sob, andares, prats, colunas, nCol, divCol, cadDiv, cadFundo, cadPint, nGavInt, gis, pratsDiv, usin, portas, pints, suportes, cabs, nPor, eP, pecas: lista, gav, gavs, ferragens: F, fita, fitaC, fix, cad, nTp, tGrid, kg: r1(kg), total, alertas, avisos, chapas, idDe, nGav, nDiv, forno };
+  return { p, W, D, H, bau: bauR, pas, pasE, hPasB, hPasC, tampP, Wi, Hi, Din, Dcx, t, tf, emb, portasExt, hRod, rp, bs, recorte: rp ? recorte : null, paredeFix, mesaFix, tE, sob, andares, prats, colunas, nCol, divCol, cadDiv, cadFundo, cadPint, nGavInt, gis, pratsDiv, usin, portas, pints, suportes, cabs, nPor, eP, pecas: lista, gav, gavs, ferragens: F, fita, fitaC, fix, cad, nTp, tGrid, kg: r1(kg), total, alertas, avisos, chapas, idDe, nGav, nDiv, forno };
 }
 
 function nomeAndar(a, g) { const nc = g ? g.nc : a.n, nl = g ? g.nl : (a.lin || 1); if (a.tipo === 'gavetas' && a.unica && !a.interno) return `porta-temperos (frente única com ${nl} cesto${nl > 1 ? 's' : ''})`; return a.tipo === 'gavetas' ? (nc * nl === 1 ? '1 gaveta' : nc > 1 && nl > 1 ? `${nc * nl} gavetas (${nc} lado a lado × ${nl} empilhadas)` : nl > 1 ? `${nl} gavetas empilhadas` : nc ? `${nc} gavetas lado a lado` : 'gavetas') : a.tipo === 'forno' ? 'nicho do forno' : (a.tipo === 'portas' ? ((a._np || a.np || 0) === 1 ? '1 porta' : (a._np || a.np) ? (a._np || a.np) + ' portas' : 'portas') : 'vão aberto') + (a.pint ? `, ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : '') + (a.cab ? ', cabideiro' : ''); }
@@ -851,7 +862,7 @@ function calcProjeto(p) {
   barra('Tubo de cabideiro', rs.flatMap(r => (r.cabs || []).map(c => [c.comp, r.mod.qtd])));
   barra('Perfil puxador', rs.flatMap(r => r.gavs.filter(d => !d.sem).map(d => [d.fw, r.mod.qtd]).concat((r.portas || []).map(d => [d.perfPos === 'lado' ? d.hTot : d.w, r.mod.qtd]))));
   const cola = F.find(f => f.item.startsWith('Cola')); if (cola) cola.qtd = Math.max(1, Math.ceil(nMods / 2));
-  if (nMods > 1) { const cola = F.findIndex(f => f.item.startsWith('Cola')); F.splice(cola < 0 ? F.length : cola, 0, { item: 'Parafuso 4,0 × 25 mm cabeça chata', qtd: compra(6 * (nMods - 1)), un: '', esp: 'Para unir os módulos vizinhos e o de cima no de baixo, por dentro' }); }
+  if (nMods > 1 && !p.kit) { const cola = F.findIndex(f => f.item.startsWith('Cola')); F.splice(cola < 0 ? F.length : cola, 0, { item: 'Parafuso 4,0 × 25 mm cabeça chata', qtd: compra(6 * (nMods - 1)), un: '', esp: 'Para unir os módulos vizinhos e o de cima no de baixo, por dentro' }); }
   const vf = v => String(r1(v)).replace('.', ',');
   const altas = [];
   // vista por andar (a torre 1 representa todas, porque as medidas são iguais)
@@ -940,6 +951,7 @@ function verificar(R) {
       ok(b.nTr === Math.max(0, Math.ceil(b.Wb / 300 - 1e-9) - 1) && b.Wb / (b.nTr + 1) <= 300 + tol, `${nm}base solta: ${b.nTr} travessas, espaço entre elas de no máximo 30 cm`);
       ['bsF', 'bsT', 'bsLE', 'bsLD'].forEach(k => ok(r.pecas.some(x => x.cod === k), `${nm}base solta: peça ${k} na lista`));
     }
+    if (o.parede && o.mesa && o.mesa.usa) { const m = r.mesaFix; ok(m && m.n >= 2 && m.tam < r.D && m.xs.every(x => x > 0 && x < r.W) && perto(m.topo - m.baixo, p.A) && r.ferragens.some(f => /^Mão francesa/.test(f.item) && f.qtd === m.n), `${nm}mesa suspensa: mãos francesas na lista, menores que o fundo da mesa e dentro da largura`); }
     if (!r.bs && !r.rp && !o.rodizio.usa && !o.parede && !o._abaixo) { const bs = r.pecas.find(x => x.cod === 'base'); ok(bs && bs.mais === 2 && bs.menos === 2, `${nm}direto no chão: base com fita nos 4 lados (umidade)`); }
     ok(perto(r.Dcx + (r.emb ? 0 : r.tf) + r.sob + pg, p.P), `${nm}profundidade: caixa ${r.Dcx}${r.emb ? '' : ' + fundo ' + r.tf}${r.sob ? ' + sobra ' + r.sob : ''}${pg ? ' + pega da tampa ' + pg : ''} = ${p.P}`);
     if (r.bau) {   // baú (Klaus 19/12): tampa cobre a caixa toda e passa a pega na frente; frente fixa fecha o andar de cima; dobradiças e pistões na lista
@@ -1089,6 +1101,6 @@ function calcCliente(lista) {
   const quase = []; cores.forEach((c, i) => cores.slice(i + 1).forEach(d => { if (c.tipo === 'Branco' && d.tipo === 'Branco' && c.txt !== d.txt) quase.push([c.txt, d.txt]); }));
   return { separa, quase, projs, pecas, ferragens: F, fita, chapas, sep, jun, nSep: soma(sep), nJun: soma(jun), economia: soma(sep) - soma(jun), chapaDiferente: difCh, cores: cores.map(c => ({ txt: c.txt, tipo: c.tipo })) };
 }
-const API = { espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
+const API = { parafTamp, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);

@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18x', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-18y', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -281,7 +281,7 @@ function loja(r) {
 }
 
 function descricao(r) {
-  if (r.mods) return `${r.p.nome}: conjunto de ${r.nMods} módulos em MDF ${corDesc(r.p.opt)} de ${r.p.opt.t} mm. ` + r.mods.map(m => `${m.mod.nome}${m.mod.qtd > 1 ? ' (' + m.mod.qtd + ' iguais)' : ''}: ${n(m.p.L / 10)} × ${n(m.p.A / 10)} × ${n(m.p.P / 10)} cm`).join('; ') + '. Cada módulo é uma caixa própria; no fim, os módulos são unidos com parafusos por dentro.';
+  if (r.mods) return `${r.p.nome}: conjunto de ${r.nMods} módulos em MDF ${corDesc(r.p.opt)} de ${r.p.opt.t} mm. ` + r.mods.map(m => `${m.mod.nome}${m.mod.qtd > 1 ? ' (' + m.mod.qtd + ' iguais)' : ''}: ${n(m.p.L / 10)} × ${n(m.p.A / 10)} × ${n(m.p.P / 10)} cm`).join('; ') + (r.p.kit ? '. São caixas soltas: cada uma é presa sozinha na parede, na posição que você escolher.' : '. Cada módulo é uma caixa própria; no fim, os módulos são unidos com parafusos por dentro.');
   const p = r.p, o = p.opt, cols = r.colunas || [{ andares: r.andares }], partes = cols.map((k, c) => (cols.length > 1 ? `coluna ${c + 1}: ` : '') + k.andares.map(a => MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))).join(' + '));
   return `${p.nome}: ${CORS(o).duas ? `MDF de ${o.t} mm (${corDesc(o)})` : `caixa em MDF ${CORS(o).caixa.txt} de ${o.t} mm`}, ${cols.length > 1 ? cols.length + ' colunas (' + partes.join('; ') + ')' : partes[0]} (de baixo para cima)${o.tamp.usa ? ', com tamponamento de ' + o.tamp.esp + ' mm por cima' : ''}${o.rodizio.usa ? ', sobre rodízios' : ''}. Montagem com parafusos${r.emb ? ' e cadeirinhas' : ''}.`;
 }
@@ -346,7 +346,7 @@ function manual(r) {
     c.y += 2;
   });
   });
-  if (r.mods) {
+  if (r.mods && !p.kit) {
     c.need(60); doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...NAVY); doc.text(san(`Passo ${++iP}: Juntar os módulos`), 14, c.y + 5); c.y += 7;
     c.p('30 min · 2 pessoas', { fs: 8.5, cor: GRAY, after: 1 });
     c.box('Você vai usar:', 'Os módulos montados, parafusos 4,0 × 25, parafusadeira, broca de 3 mm, grampos, nível.', [234, 242, 252], [160, 190, 230]);

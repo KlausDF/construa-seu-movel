@@ -255,7 +255,7 @@ function passos(r) {
     se: 'Se o fundo sobrar de um lado, a caixa está fora de esquadro: solte, acerte as diagonais e fixe de novo.', conf: 'O fundo está rente em volta e a caixa não balança.' });
 
   if (r.p.opt.tamp.usa) {
-    const tg = r.tGrid, comp = t + r.tE - 3;
+    const tg = r.tGrid, comp = MOVEL.parafTamp(t + r.tE);
     const xs = tg.xs || Array.from({ length: tg.nx }, (_, i) => (r.Wi - (tg.nx - 1) * 190) / 2 + i * 190);
     const zs = Array.from({ length: tg.nz }, (_, i) => (r.Dcx - (tg.nz - 1) * 210) / 2 + i * 210);
     P.push({ t: `Tamponamento (${id('tamp')})`, tp: '30 min · 2 pessoas', usa: `Tamponamento ${id('tamp')}, cola, ${r.nTp} parafusos 4,0 × ${comp}, broca de 3 mm, fita crepe, trena.`,
@@ -528,12 +528,19 @@ function passos(r) {
     sub: ['Esta etapa é feita por 2 adultos. Antes de furar, confira se não passa cano ou fio no lugar (nunca fure em linha reta acima ou abaixo de tomadas e interruptores).',
       `No fundo do armário, por dentro, marque os furos: uma fileira a ${n(r.H - r.t - pf.ys[0])} mm abaixo do tampo e outra a ${n(pf.ys[1] - r.t)} mm acima da base. Em cada fileira, ${pf.xs.length} furos a ${lst(pf.xs.map(x => x + r.t))} mm da lateral esquerda (por fora).`,
       'Fure as marcas no fundo com a broca de 5 mm.',
-      'Marque na parede, com o nível, a linha onde vai ficar a parte de baixo do armário. Apoie o armário na linha (os 2 apoios ou a escora seguram o peso) e, pelos furos do fundo, marque a parede com o lápis.',
+      `Marque na parede, com o nível, a linha onde vai ficar a parte de baixo do ${r.mesaFix ? `móvel: ${n(r.mesaFix.baixo / 10)} cm do chão (o tampo fica a ${n(r.mesaFix.topo / 10)} cm)` : 'armário'}. Apoie o armário na linha (os 2 apoios ou a escora seguram o peso) e, pelos furos do fundo, marque a parede com o lápis.`,
       'Tire o armário, fure a parede com a broca de 8 mm, coloque as buchas.',
-      'Volte o armário nos apoios, no nível, e parafuse os de cima primeiro, com arruela. Depois os de baixo. Só tire os apoios no fim.'],
+      'Volte o armário nos apoios, no nível, e parafuse os de cima primeiro, com arruela. Depois os de baixo. ' + (r.mesaFix ? 'Deixe os apoios: eles só saem no próximo passo.' : 'Só tire os apoios no fim.')],
     at: 'O fundo precisa ser de 15 mm: é ele que segura o armário na parede. Não pendure com as portas: tire as portas antes.',
     se: 'Se a parede for de gesso (drywall), pare: use bucha própria para drywall e prenda nos montantes de metal. Se um furo cair num tijolo oco que esfarela, mude o furo 3 cm para o lado.',
     conf: 'O armário está no nível, firme, e não mexe quando você puxa a porta.' }); }
+  if (r.mesaFix) { const m = r.mesaFix; P.push({ t: 'Mãos francesas embaixo da mesa', tp: '20 min · 2 adultos', usa: `${m.n} mãos francesas de ${n(m.tam / 10)} cm, parafusos 5 × 60 com bucha 8 mm (parede), parafusos 3,5 × 14 (base), furadeira, broca de 8 mm para parede, broca de 2,5 mm para madeira, nível, lápis.`,
+    sub: [`Com a mesa já presa pelo fundo e ainda nos apoios, encoste cada mão francesa embaixo da base e na parede, a ${lst(m.xs)} mm da lateral esquerda (por fora).`,
+      'Com o lápis, marque os furos dela na parede e na base. Tire a mão francesa.', 'Fure a parede com a broca de 8 mm e coloque as buchas. Na base, fure com 2,5 mm só até 10 mm de fundo (marque a broca com fita crepe).',
+      'Parafuse primeiro na parede e depois na base. Só então tire os apoios.'],
+    at: 'Na base use parafuso de 14 mm no máximo: um maior atravessa a chapa de 15 mm e aparece por dentro. Não sente nem suba na mesa.',
+    se: 'Se a mão francesa não encostar na base e na parede ao mesmo tempo, encoste bem na base e calce atrás com uma arruela.',
+    conf: `O tampo está no nível, a ${n(m.topo / 10)} cm do chão, e não mexe quando você apoia as mãos na frente.` }); }
   if (r.forno) P.push({ t: 'Forno', tp: '10 min · 2 pessoas', usa: 'O forno.',
     sub: ['Passe o fio do forno pelo furo do plugue, por trás.', 'Apoie o forno direto no MDF, no meio do nicho.', `Confira ${r.forno.folga / 10} cm livres nos lados e em cima, e ${MOVEL.folgaTras(r.forno) / 10} cm atrás.`],
     at: 'Não encoste nada atrás nem em cima do forno: o ar quente sai pela grelha.',
