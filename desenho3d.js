@@ -15,12 +15,12 @@
     const emb = r.emb, tf = r.tf || 6, Dcx = r.Dcx, Din = r.Din || Dcx - (emb ? tf : 0), eP = r.eP || t;
     const CC = MOVEL.coresDe(o), cor = CORES[CC.caixa.tipo] || CORES.Branco, corF = CORES[CC.frente.tipo] || cor, corG = CORES[CC.gaveta.tipo] || cor, corIn = CORES[CC.dentro.tipo] || cor;
     const B = (x, y, z, w, h, d, c, extra) => { if (w > 0.5 && h > 0.5 && d > 0.5) out.push(Object.assign({ x: ox + x, y: oy + y, z, w, h, d, c: c === undefined ? cor : c }, extra || {})); };
-    const X = v => sob + t + v, by = hR;
+    const X = v => sob + t + v, by = hR, fg = r.forro ? r.forro.fg : 0, rec = r.forro ? r.forro.rec : 0;   // rec: filete da frente, tudo de dentro para 1 cm antes
     // rodízios ou rodapé
     if (o.rodizio && o.rodizio.usa) [[sob + 60, 60], [sob + r.W - 60, 60], [sob + 60, Dcx - 60], [sob + r.W - 60, Dcx - 60]].forEach(([cx, cz]) => { B(cx - 35, hR - 8, cz - 35, 70, 8, 70, 0x555555); out.push({ roda: true, x: ox + cx, y: oy + (o.rodizio.roda || 50) / 2, z: cz, r: (o.rodizio.roda || 50) / 2 }); });
     // cod: a peça da lista que a caixa 3D mostra; o teste confere que a cor do 3D é a cor da peça (Klaus 19/12)
     const L = { cod: 'lat' };
-    if (r.rp) { B(sob, 0, 0, t, r.H - t + hR, Dcx, undefined, L); B(sob + r.W - t, 0, 0, t, r.H - t + hR, Dcx, undefined, L); B(X(0), 0, Dcx - ((o.rodape && o.rodape.recuo) || 30) - t, r.Wi, hR, t, CC.rod ? corF : cor, { cod: 'rodape' }); }
+    if (r.rp) { B(sob, 0, 0, t, r.H - t + hR, Dcx, undefined, L); B(sob + r.W - t, 0, 0, t, r.H - t + hR, Dcx, undefined, L); B(X(0), 0, Dcx - (o.rodape && o.rodape.recuo != null ? +o.rodape.recuo : 30) - t, r.Wi, hR, t, CC.rod ? corF : cor, { cod: 'rodape' }); B(X(0), 0, r.recorte ? r.recorte.e : 0, r.Wi, hR, t, o.costas ? cor : corIn, { cod: 'rodapeT' }); }
     else { B(sob, by, 0, t, r.H - t, Dcx, undefined, L); B(sob + r.W - t, by, 0, t, r.H - t, Dcx, undefined, L); }
     if (r.bs) { const b = r.bs, cb = CC.rod ? corF : cor, x0 = sob + b.recL, z0 = (emb ? 0 : -tf) + b.recT;   // base solta: quadro recuado embaixo da caixa (frente, trás, lados e travessas)
       B(x0, 0, z0, b.Wb, b.h, t, cb, { cod: 'bsT' }); B(x0, 0, z0 + b.Db - t, b.Wb, b.h, t, cb, { cod: 'bsF' }); B(x0, 0, z0 + t, t, b.h, b.Ls, cb, { cod: 'bsLE' }); B(x0 + b.Wb - t, 0, z0 + t, t, b.h, b.Ls, cb, { cod: 'bsLD' });
@@ -44,23 +44,24 @@
       furos.push({ x: f.x0 + f.w - 100, y: f.y0 - t + 80, r: 40 });
     }
     // fundo: cor de dentro ("Por dentro: igual à caixa" = cor da caixa). Antes era um bege fixo (erro visto pelo Klaus em 19/12)
-    if (emb) B(X(0), by + t, 0, r.Wi, r.Hi, tf, corIn, { furos, fx: 0, fy: 0, cod: 'fundo' }); else B(sob, by, -tf, r.W, r.H, tf, corIn, { furos, fx: t, fy: t, cod: 'fundo' });
+    if (emb) B(X(0), by + t, 0, r.Wi, r.Hi, tf, r.forro ? cor : corIn, { furos, fx: 0, fy: 0, cod: 'fundo' }); else B(sob, by, -tf, r.W, r.H, tf, r.forro ? cor : corIn, { furos, fx: t, fy: t, cod: 'fundo' });
     furos.filter(q => q.ret).forEach(q => {   // grelha de alumínio no recorte: moldura + aletas
       const gx = X(q.x), gy = by + t + q.y, gz = (emb ? 0 : -tf) - 4, al = 0xb9c0c8;
       B(gx - 8, gy - 8, gz, q.w + 16, 8, 4, al); B(gx - 8, gy + q.h, gz, q.w + 16, 8, 4, al); B(gx - 8, gy, gz, 8, q.h, 4, al); B(gx + q.w, gy, gz, 8, q.h, 4, al);
       for (let y = 12; y < q.h - 4; y += 14) B(gx, gy + y, gz + 1, q.w, 3, 3, al);
     });
     // forro interno: laterais inteiras, base e tampo entre elas, recuado na frente
-    if (r.forro) { const q = r.forro, zf0 = Dcx - Din, L2 = { cod: 'foLat' }, H2 = { cod: 'foHor' };
+    if (r.forro) { const q = r.forro, zf0 = Dcx - Din - rec, L2 = { cod: 'foLat' }, H2 = { cod: 'foHor' };
+      B(X(0.5), by + t + 0.5, emb ? tf : 0, q.funL, q.funA, q.ff, corIn, { cod: 'foFun' });
       B(X(0), by + t + 0.5, zf0, q.e, q.altL, q.prof, corIn, L2); B(X(r.Wi - q.e), by + t + 0.5, zf0, q.e, q.altL, q.prof, corIn, L2);
       B(X(q.e + 0.5), by + t, zf0, q.comp, q.e, q.prof, corIn, H2); B(X(q.e + 0.5), by + r.H - t - q.e, zf0, q.comp, q.e, q.prof, corIn, H2); }
-    (r.nichos || []).forEach(q => q.divX.forEach(cx => { const x = X(q.x0 + cx - t / 2), y = by + q.andar.y0; B(x, y, Dcx - Din, t, q.andar.hh, Din, corIn, { cod: 'div' }); if (q.fora) B(x, y, Dcx, t, q.andar.hh, 1, cor); }));
-    const z0 = Dcx - Din;   // divisórias e prateleiras ficam na frente do fundo embutido
+    (r.nichos || []).forEach(q => q.divX.forEach(cx => { const x = X(q.x0 + cx - t / 2), y = by + q.andar.y0; B(x, y + fg / 2, Dcx - Din - rec, t, q.andar.hh - fg, Din, corIn, { cod: 'div' }); if (q.fora) B(x, y, Dcx - rec, t, q.andar.hh, 1, cor); }));
+    const z0 = Dcx - Din - rec;   // divisórias e prateleiras ficam na frente do fundo embutido
     (r.divCol || []).forEach(cx => B(X(cx - t / 2), by + t, z0, t, r.Hi, Din, corIn, { cod: 'dcol' }));
     (r.andares || []).forEach(a => {
-      if (a.pratY !== undefined) B(X(a.x0), by + a.pratY, z0, a.w, t, Din, corIn, { cod: 'prat' });
+      if (a.pratY !== undefined) B(X(a.x0 + fg / 2), by + a.pratY, z0, a.w - fg, t, Din, corIn, { cod: 'prat' });
       if (a.tipo === 'forno') { const fl = a.fL, fa = a.fA, fp = a.fP || 450; const x0 = X(a.x0 + (a.w - fl) / 2); B(x0, by + a.y0, Dcx - fp - 5, fl, fa, fp, 0x2f3440); B(x0 + 30, by + a.y0 + 40, Dcx - 4, fl * 0.62, fa - 90, 3, 0x111418); }
-      const pi = (r.pints || []).find(k => k.andar === a); if (pi) pi.ys.forEach(y => B(X(a.x0 + (a.w - pi.larg) / 2), by + y, Dcx - (pi.prof || Din), pi.larg, t, pi.prof || Din, corIn, { cod: 'pint' }));
+      const pi = (r.pints || []).find(k => k.andar === a); if (pi) pi.ys.forEach(y => B(X(a.x0 + (a.w - pi.larg) / 2), by + y, Dcx - rec - (pi.prof || Din), pi.larg, t, pi.prof || Din, corIn, { cod: 'pint' }));
       const cb = (r.cabs || []).find(k => k.andar === a); if (cb) out.push({ tubo: true, x: ox + X(a.x0) + 5, y: oy + by + cb.y, z: z0 + Din / 2, w: a.w - 10 });
     });
     // gavetas: frente + caixa (a caixa só aparece com a gaveta aberta)

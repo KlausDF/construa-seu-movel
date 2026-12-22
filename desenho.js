@@ -139,7 +139,7 @@ function vistas(r) {
   if (r.rp) PL(fx + sob + r.W / 2, hR / 2 - 4, idP('rodape'));
   if (fo) { PL(fx + sob + r.W - t - fo.e - 8, by + r.H * 0.8, idP('foLat'), 'end'); PL(fx + sob + r.W * 0.75, by + r.H - t - fo.e - 22, idP('foHor')); }
   if (o.tamp.usa && !((r.nCol || 1) > 1)) PL(fx + p.L / 2, by + r.H + r.tE + 6, idP('tamp'));
-  (r.andares || []).forEach(a => { if (a.pratY === undefined) return; const cima = (r.colunas[a.col] || {}).andares || [], prox = cima[cima.indexOf(a) + 1]; if (prox && (prox.tipo === 'vao' || DES.abertas)) PL(fx + sob + t + a.x0 + a.w / 2, by + a.pratY + t + 8, idP('prat', a.w, r.Din)); });
+  (r.andares || []).forEach(a => { if (a.pratY === undefined) return; const cima = (r.colunas[a.col] || {}).andares || [], prox = cima[cima.indexOf(a) + 1]; if (prox && (prox.tipo === 'vao' || DES.abertas)) PL(fx + sob + t + a.x0 + a.w / 2, by + a.pratY + t + 8, idP('prat', a.w - (fo ? fo.fg : 0), r.Din)); });
   if (CC && CC.duas) T(fx - 60, -110, 'Cores: ' + MOVEL.corResumo(o), 8, 'start', { col: C.cota });
   lab.forEach(i => it.push(i));
   // parede encostada do lado (opção "Olhando o móvel de frente, tem parede encostada do lado?"): faixa cinza; as cotas desse lado vão para fora dela
@@ -182,10 +182,12 @@ function vistas(r) {
     else T(D0 + r.Dcx / 2, by + r.H - t - 45, 'tampa abre', 8, 'middle', { col: C.cota });
   } else R(D0, by + r.H - t, r.Dcx, t);
   if (fo) { F(D0 + fo.rec, by + t, fo.prof, fo.e); F(D0 + fo.rec, by + r.H - t - fo.e, fo.prof, fo.e); }
+  const rcF = fo ? fo.rec : 0;   // filete da frente: tudo de dentro começa 1 cm para trás
   if (r.emb) R(D0 + r.Dcx - r.tf, by + t, r.tf, r.Hi);
+  if (fo) F(D0 + r.Dcx - (r.emb ? r.tf : 0) - fo.ff, by + t, fo.ff, r.Hi);
   else R(D0 + r.Dcx, by, r.tf, r.H);
   (r.colunas ? r.colunas[0].andares : r.andares).forEach(a => {
-    if (a.pratY !== undefined) R(D0, by + a.pratY, r.Din, t);
+    if (a.pratY !== undefined) R(D0 + rcF, by + a.pratY, r.Din, t);
     if (a.tipo === 'gavetas') {
       const g = r.gav.find(g => g.andar === a || g.andar.y0 === a.y0);
       g.gavs.filter(d => d.col === 0).forEach(d => {
@@ -197,8 +199,8 @@ function vistas(r) {
       });
     }
     if (a.tipo === 'forno') { R(D0 + 10, by + a.y0, a.fP, a.fA, C.forno); }
-    const pi = (r.pints || []).find(x => x.andar === a); if (pi) pi.ys.forEach(y => R(D0 + r.Din - pi.prof, by + y, pi.prof, t, C.mdf2));
-    const cb = (r.cabs || []).find(x => x.andar === a); if (cb) it.push({ k: 'c', x: D0 + r.Din / 2, y: by + cb.y, r: 14, f: C.perfil });
+    const pi = (r.pints || []).find(x => x.andar === a); if (pi) pi.ys.forEach(y => R(D0 + rcF + r.Din - pi.prof, by + y, pi.prof, t, C.mdf2));
+    const cb = (r.cabs || []).find(x => x.andar === a); if (cb) it.push({ k: 'c', x: D0 + rcF + r.Din / 2, y: by + cb.y, r: 14, f: C.perfil });
     if (a.tipo === 'portas') (r.portas || []).filter(d => d.andar === a).slice(0, 1).forEach(d => { const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF; R(fz, by + d.y, d.eF, d.h, C.frente); if (d.perf && d.perfPos !== 'lado') R(fz, by + d.y + d.h, d.eF, d.perf, C.perfil); });
   });
   if (o.tamp.usa) { const tp = r.tampP || p.P; R(sx + p.P - tp, by + r.H, tp, r.tE, C.mdf2); }
@@ -209,6 +211,7 @@ function vistas(r) {
   const tx = sx + p.P + gap;
   if (o.rodizio.usa) [tx + sob + 60, tx + sob + r.W - 60].forEach(cx => { R(cx - 36, hR - 8, 72, 8, C.rod); it.push({ k: 'c', x: cx, y: o.rodizio.roda / 2, r: o.rodizio.roda / 2, f: C.rod }); });
   if (r.bs) R(tx + sob + r.bs.recR, 0, r.bs.Wb, r.bs.h, C.mdf2);   // vista de trás: o lado direito do móvel fica à esquerda
+  if (r.rp) { R(tx + sob, 0, r.W, hR, C.linha); R(tx + sob + t, 0, r.Wi, hR, C.mdf2); if (r.recorte) { R(tx + sob, 0, t, r.recorte.h, '#ffffff'); R(tx + sob + r.W - t, 0, t, r.recorte.h, '#ffffff'); } }   // rodapé do móvel: laterais até o chão e a travessa de trás
   R(tx + sob, by, r.W, r.H, r.emb ? C.linha : undefined);   // fundo embutido: as bordas da caixa em volta viram uma linha firme
   if (r.emb) R(tx + sob + t, by + t, r.Wi, r.Hi, C.mdf2);
   if (r.forno) {
@@ -236,10 +239,10 @@ function figFaixas(r, lado) {
   const div = typeof lado === 'number', L = div ? r.Din : r.Dcx, Hh = div ? r.Hi : r.H - t, y0 = div ? t : 0;
   it.push({ k: 'r', x: 0, y: 0, w: L, h: Hh, f: C.mdf });
   if (!div) { it.push({ k: 'r', x: 0, y: 0, w: L, h: t, f: '#fde8e8' }); MOVEL.pos(L, nb).forEach(z => it.push({ k: 'c', x: z, y: t / 2, r: 9, f: C.red })); it.push({ k: 't', x: L + 20, y: 0, s: '0 a ' + t + ' (base)', sz: 8, a: 'start' }); }
-  const rot = {};
+  const rot = {}, rc = r.forro ? r.forro.rec : 0;
   const marca = (lst, furo, txtLado) => lst.forEach(a => { if (a.pratY === undefined) return; const y = a.pratY - y0;
-    if (!rot[y]) it.push({ k: 'r', x: 0, y, w: r.Din, h: t, f: furo ? '#fde8e8' : '#e3eefc' });
-    if (furo) MOVEL.pos(r.Din, np).forEach(z => it.push({ k: 'c', x: z, y: y + t / 2, r: 9, f: C.red }));
+    if (!rot[y]) it.push({ k: 'r', x: rc, y, w: r.Din, h: t, f: furo ? '#fde8e8' : '#e3eefc' });
+    if (furo) MOVEL.pos(r.Din, np).forEach(z => it.push({ k: 'c', x: z + rc, y: y + t / 2, r: 9, f: C.red }));
     else MOVEL.pos(r.Din, MOVEL.nCad(r.Din)).forEach(z => it.push({ k: 'q', x: z, y: y - 12, a: 22, f: C.blue }));
     rot[y] = rot[y] ? rot[y].replace(')', ' e DIR)') : n(y) + ' a ' + n(y + t) + (txtLado ? ' ' + txtLado : ''); });
   if (lado === 'esq') marca(cols[0].andares, true);
@@ -274,7 +277,12 @@ function figForro(r) {
   const x3 = x2 + t + comp + 420, yb = 200; canto(x3, 'Canto de baixo (base)');
   R(x3 + t, yb, comp, t, m); R(x3 + t, yb + t + 5, e, alt - 2 * t - yb - 5, p); R(x3 + t + e + gp / 2, yb + t, comp - e - gp / 2, e, p);
   T(x3 + t + comp + 16, yb + t / 2 - 8, id('base') + ' caixa'); T(x3 + t + comp + 16, yb + t + e / 2 - 8, id('foHor') + ' forro'); T(x3 + t + e + 30, yb + t + e + 60, id('foLat') + ' em cima da base');
-  return { w: x3 + t + comp + 260, h: alt + 40, x0: -30, y0: -140, items: it };
+  // canto de trás visto de cima: o fundo da caixa entre as laterais, o fundo do forro na frente dele e o forro da lateral por último, escondendo a borda
+  const x4 = x3 + t + comp + 420, tf = r.tf * 10, ff = fo.ff * 10; canto(x4, 'Canto de trás, visto de cima');
+  R(x4 + t, 0, comp, tf, m); R(x4 + t + 5, tf, comp - 5, ff, p); R(x4 + t, tf + ff + 10, e, alt - t - tf - ff - 10 - fo.rec * 10, p);
+  T(x4 + t + comp + 16, tf / 2 - 8, id('fundo') + ' caixa'); T(x4 + t + comp + 16, tf + ff / 2 - 8, id('foFun') + ' forro do fundo'); T(x4 + t + e + 30, alt - t - 230, id('foLat') + ' forro da lateral');
+  T(x4 + t + 30, alt - t - 60, `filete: ${n(fo.rec)} mm até a frente`);
+  return { w: x4 + t + comp + 330, h: alt + 40, x0: -30, y0: -140, items: it };
 }
 // linha do meio das divisórias dos nichos, na peça de baixo
 function figNicho(r, k) {
