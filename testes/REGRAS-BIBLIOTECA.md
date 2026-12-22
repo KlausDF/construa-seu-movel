@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 26 · 22/12/2026 11h58 (Brasília) · app 2026-12-19d**
+**Código REG-BIB · versão 27 · 22/12/2026 13h36 (Brasília) · app 2026-12-19e**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -85,6 +85,13 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - A altura do móvel não muda (A7). Sem lugar para o calço: alerta `cavaBaixa`, com conserto para o passante. Loja que não fita tira de 4 cm: tira de 6 ou 8 cm (A26).
   - O `verificar` confere abertura, espaço dos dedos, tiras dentro do vão, dobradiças, prateleiras e lista de corte; o teste R17, o 3D e as ferragens.
 - **A30. De fora não se vê dentro da gaveta (Klaus, 22/12, app 19d).** Com a cava reta, a frente da caixa da gaveta (`cavT`) é mais alta e vai quase de lado a lado do vão (3 mm de folga): sobe até 5 mm da caixa de cima, por trás da frente vizinha (no aéreo, desce). Ela substitui a frente interna, então não há peça a mais. As laterais encostam atrás dela, com parafusos 4,0 × 40 escondidos pela frente. A corrediça começa 2 chapas para dentro e a folga atrás dela passa de 20 para 5 mm. Leva a cor das frentes e fita nos 4 lados. O `verificar` confere vão fechado e folgas em toda gaveta com cava.
+- **A31. Cava em L, 2ª opção de cava (Klaus, 22/12, app 19e).** Ideia vista no canal Marcenaria de Hoje. `o.puxador` {tipo: 'cava', modelo: 'L'}. Em cima de cada gaveta vão 2 tiras fixas no móvel: `cavH`, deitada, rente à frente da caixa, e `cavV`, em pé em cima dela, 1 chapa para dentro. São elas que fecham o vão.
+  - A gaveta é comum e a corrediça não recua. A caixa passa por baixo do L e fica uns 6 cm mais baixa que na cava reta.
+  - Todas as tiras em pé do móvel têm a mesma altura, e gavetas de mesmo vão têm caixas iguais. A descida dos dedos é de 20 mm ou mais (15 mm em gaveta baixa).
+  - As 2 tiras são unidas com 4,0 × 40 por baixo. O L é preso com 2 cadeirinhas em cada ponta, por trás, depois das corrediças (o gabarito delas passa por ali).
+  - Onde não vale: no aéreo (o L ficaria embaixo, no lugar da corrediça) as gavetas usam a cava reta; nas portas também. No porta-temperos, só o cesto de cima tem o L.
+  - Gaveta baixa demais (caixa com menos de 5,2 cm, ou 6 cm com corrediça oculta): alerta `cavaL`, com conserto para a cava reta.
+  - O `verificar` confere tiras na lista, vão fechado, dedos, e a passagem da caixa, da corrediça e da gaveta de cima. O teste R17 confere o 3D.
 
 ## B. Medidas e limites (com fonte)
 

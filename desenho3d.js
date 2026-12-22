@@ -68,11 +68,12 @@
     const zf = o.frentes === 'embutidas' ? Dcx - eP : Dcx;
     (r.gav || []).forEach(g => {
       (g.divX || []).forEach(cx => B(X(g.x0 + cx - t / 2), by + g.andar.y0, z0, t, g.andar.hh, Din, corIn, { cod: 'div' }));
-      const interno = g.andar && g.andar.interno, zc = !interno && r.cava ? 2 * t : 0;   // cava reta: o calço e a frente larga da caixa ficam entre a frente e a caixa
+      const interno = g.andar && g.andar.interno, zc = !interno && r.cava && !(g.gavs[0] || {}).semRec ? 2 * t : 0;   // cava reta: o calço e a frente larga da caixa ficam entre a frente e a caixa
       g.gavs.forEach(d => {
         const sai = abertas ? Math.min(d.cor || 400, 450) * 0.6 : 0;
         if (interno && !abertas) return;
         const fz = interno ? zf - 120 : zf;
+        if (d.cavL) [d.cavL.h, d.cavL.v].forEach(q => B(X(q.x), by + q.y, zf - (q.cod === 'cavV' ? t : 0) - q.d, q.w, q.h, q.d, corG, { cod: q.cod }));   // cava em L: fixa no móvel, não corre com a gaveta
         const ini = out.length, mv = { gav: sai, interno: !!interno };   // tudo o que corre com a gaveta (para o movimento de abrir)
         if (!d.sem) B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, interno ? t : eP, interno ? corIn : corG, { frente: true, cod: interno ? 'gfi' : 'frente' });
         if (d.perf && !d.sem) B(X(d.fx), by + d.fy + d.fh, fz + sai, d.fw, d.perf, eP, 0x9aa3ad);
