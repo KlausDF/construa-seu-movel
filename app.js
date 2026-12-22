@@ -146,6 +146,11 @@ function htmlAndares() {
       corpo += `<div class="row"><div><label>Prateleiras dentro</label>${so('pint', [0, 1, 2, 3, 4, 5, 6].map(v => [v, v === 0 ? 'Nenhuma' : v]), a.pint || 0)}</div>
         ${a.pint ? `<div><label>Tipo</label>${so('pfix', [[0, 'Regulável (pino)'], [1, 'Fixa (cadeirinha)']], a.pfix ? 1 : 0)}</div>` : ''}
         <div><label>Cabideiro</label>${so('cab', [[0, 'Não'], [1, 'Sim']], a.cab ? 1 : 0)}</div></div>`;
+      if (a.tipo === 'vao' && !a.pint && !a.cab) {
+        const q = r && (r.nichos || []).find(x => x.ai === i), nv = a.nv || 1;
+        corpo += `<div class="row2"><div><label>Dividir em nichos, lado a lado</label>${so('nv', [1, 2, 3, 4, 5, 6].map(v => [v, v === 1 ? 'Não dividir' : v + ' nichos']), nv)}</div>${nv > 1 ? `<div><label>Fita da frente da divisória</label>${so('nvFita', [[0, 'Cor de dentro'], [1, 'Cor de fora']], a.nvFita ? 1 : 0)}</div>` : ''}</div>`;
+        if (nv > 1) corpo += `<label>Largura de cada nicho, da esquerda para a direita (cm). Vazio = automático.</label><div class="row">${Array.from({ length: nv }, (_, k) => `<input data-a="${i}" data-k="larg" data-ix="${k}" type="number" step="0.1" placeholder="${q && q.cols[k] ? nf(q.cols[k] / 10) : 'auto'}" value="${a.larg && a.larg[k] ? a.larg[k] / 10 : ''}" aria-label="Nicho ${k + 1}">`).join('')}</div>`;
+      }
       const pi = r && r.pints && r.pints.find(x => x.ai === i), pt = r && r.portas && r.portas.filter(x => x.ai === i);
       const dica = [];
       if (pt && pt.length) dica.push(`${pt.length} porta${pt.length > 1 ? 's' : ''} de ${nf(pt[0].w / 10)} × ${nf(pt[0].hTot / 10)} cm, ${pt[0].nd} dobradiças em cada`);
@@ -226,7 +231,7 @@ function lojasEd() {
 const sobEf = () => p.opt.tamp.usa ? p.opt.tamp.sobra : 0;
 function ajustaSob(antes) { const d = sobEf() - antes; if (!d) return; p.L += 2 * d; p.P += d; }
 // código de cada opção do painel (O1, O2..., na ordem em que aparece) e as peças que ela muda, para acompanhar pelo número
-const OP_PECAS = { fundo: ['fundo'], grelha: ['fundo'], rod: ['rodape', 'rodapeT', 'lat', 'base', 'bsF', 'bsT', 'bsLE', 'bsLD', 'bsTr'], tamp: ['tamp'], tampoT: ['tampo', 'bauT', 'bauF'], bau: ['bauT', 'bauF', 'fundo'], frentes: ['frente', 'porta', 'gfi'], cobre: ['porta'], encPar: ['porta'], pux: ['frente', 'gfi', 'porta', 'tamp', 'lat'], corr: ['glat', 'gfr', 'gfun', 'gab', 'gabt'], costas: ['lat', 'tampo', 'base', 'fundo'] };
+const OP_PECAS = { fundo: ['fundo'], forro: ['foLat', 'foHor', 'prat', 'div'], grelha: ['fundo'], rod: ['rodape', 'rodapeT', 'lat', 'base', 'bsF', 'bsT', 'bsLE', 'bsLD', 'bsTr'], tamp: ['tamp'], tampoT: ['tampo', 'bauT', 'bauF'], bau: ['bauT', 'bauF', 'fundo'], frentes: ['frente', 'porta', 'gfi'], cobre: ['porta'], encPar: ['porta'], pux: ['frente', 'gfi', 'porta', 'tamp', 'lat'], corr: ['glat', 'gfr', 'gfun', 'gab', 'gabt'], costas: ['lat', 'tampo', 'base', 'fundo'] };
 function opRef(id, k) { const cods = OP_PECAS[id]; let ps = ''; if (cods && R) { const nm = x => x.id + (x.qtd > 1 ? ' (×' + x.qtd + ')' : ''), sel = R.pecas.filter(x => cods.includes(x.cod));
     // base solta (Klaus 19/12): separa as peças da base das peças da caixa que mudam junto, para a contagem bater com o desenho
     const bs = sel.filter(x => /^bs/.test(x.cod)), cx = sel.filter(x => !/^bs/.test(x.cod));
@@ -252,6 +257,7 @@ function htmlCor(o) {
   if (temP && temG) h += `<div class="parede"><h4>Frentes de gaveta</h4>${modo('gv', [['porta', 'Igual às portas'], ['caixa', 'Igual à caixa'], ['outra', 'Outra cor']], gm)}${gm === 'outra' ? zona('gv', Object.assign({ cor: 'Amadeirado' }, gv)) : ''}</div>`;
   return h;
 }
+const forroPode = () => !!p && !ehBau() && !p.opt.travessas && !((p.colL || []).length > 1) && p.andares.every(a => a.tipo === 'vao');
 const ehBau = () => !!(p && p.opt.bau && p.opt.bau.usa);
 function OPCOES() {
   const o = p.opt, CF = MOVEL.corrDe(o), fichaK = o.corredica.ficha || (CF.tipo === 'oculta' ? 'oculta' : 'tele');
@@ -269,6 +275,9 @@ function OPCOES() {
     { id: 'veio', so: () => MOVEL.coresDe(o).lista.some(c => c.tipo !== 'Branco'), aj: 'No MDF amadeirado, o desenho da madeira (veio) corre no sentido do comprimento da chapa. Respeitando o veio, o plano de corte não gira as peças e o veio fica no sentido do lado maior de cada peça (em pé nas portas e laterais). Gasta um pouco mais de chapa.', t: 'Veio da madeira', v: MOVEL.veioDe(o) ? 'Respeitar o veio (as peças não giram no plano de corte)' : 'Pode girar as peças (cor lisa)', seg: [[true, 'Respeitar o veio'], [false, 'Pode girar']], cur: MOVEL.veioDe(o), set: v => o.veio = v === 'true' },
     { id: 'fundo', aj: 'Embutido (por dentro) deixa o móvel mais firme e no esquadro: bom para móvel que anda ou leva peso. Sobreposto (pregado atrás) é mais simples e barato: bom para estante encostada na parede.',  t: 'Fundo', v: `${o.fundo.esp} mm, ${o.fundo.tipo}`, seg: [['embutido', 'Embutido (por dentro)'], ['sobreposto', 'Sobreposto (por trás)']], cur: o.fundo.tipo, set: v => o.fundo.tipo = v,
       seg2: [[6, '6 mm'], [9, '9 mm'], [15, '15 mm'], [18, '18 mm']], cur2: o.fundo.esp, set2: v => o.fundo.esp = +v },
+    { id: 'forro', so: () => forroPode() || !!(o.forro && o.forro.usa), aj: 'A caixa fica por fora numa cor (ex.: amadeirada) e uma chapa fina de outra cor reveste por dentro as laterais, a base e o tampo, como acabamento. O tamanho de fora não muda: o app desconta o forro da prateleira, das divisórias e dos vãos. O forro das laterais vai inteiro e o da base e do tampo entra entre eles, então a emenda fica no canto. Vale para móvel aberto, de 1 coluna, com vãos e prateleiras.', t: 'Forro interno (chapa fina de acabamento)', v: o.forro && o.forro.usa ? `${o.forro.esp} mm, ${MOVEL.coresDe(o).dentro.txt}${o.forro.real > 0 ? ', chapa medida: ' + nf(o.forro.real) + ' mm' : ''}` : 'Sem forro', seg: [[0, 'Sem forro'], [3, '3 mm'], [6, '6 mm'], [9, '9 mm']], cur: o.forro && o.forro.usa ? o.forro.esp : 0,
+      set: v => { o.forro = { usa: +v > 0, esp: +v || 6 }; if (+v && !(o.corIn && o.corIn.usa)) o.corIn = { usa: true, cor: o.cor === 'Preto' ? 'Branco' : 'Preto', marca: '', nome: '' }; },
+      ed: o.forro && o.forro.usa ? `<label>Espessura medida da chapa, em mm (vazio = ${o.forro.esp})</label><input data-edi="foreal" type="number" step="0.1" min="2" max="10" value="${o.forro.real || ''}"><p class="hint">Meça com paquímetro na loja, antes de cortar. Meio milímetro de diferença já muda a prateleira. A cor do forro é a "Por dentro", em Cor e marca do MDF.</p>` : '' },
     { id: 'costas', aj: 'Se o fundo do móvel vai aparecer (ilha, divisória de ambiente), as bordas de trás levam fita.',  t: 'Costas do móvel aparecem?', v: o.costas ? 'Sim (ilha ou meio da sala)' : 'Não (encostado na parede)', seg: [[true, 'Sim, aparecem'], [false, 'Não, fica na parede']], cur: o.costas, set: v => o.costas = v === 'true' },
     { id: 'rod', aj: 'Rodízio: o móvel anda (padrão 7 cm). Rodapé do móvel: as laterais vão até o chão e uma tira recuada fecha embaixo. Base solta: um quadro montado à parte, todo fitado, recuado do rodapé da casa; o móvel vai por cima e encosta na parede atrás e do lado. A altura da base sai da altura do móvel. Direto no chão: a caixa apoia no piso, com a base toda fitada (umidade).', t: 'Base do móvel', so: () => !o.parede && !(MOVEL.emTorres(p) && p.modulos[p.mi || 0].nivel > 0),
       v: o.rodizio.usa ? `Rodízio de ${nf(o.rodizio.h / 10)} cm, ${o.rodizio.cap} kg cada` : o.rodape && o.rodape.usa ? `Rodapé do móvel de ${nf(o.rodape.h / 10)} cm` : o.baseSolta && o.baseSolta.usa ? `Base solta de ${nf(o.baseSolta.h / 10)} cm, toda fitada` : 'Direto no chão',
@@ -410,16 +419,17 @@ function renderTab() {
   else {
     const V = TESTE || { total: 0, falhas: [], itens: [] };
     const cab = `<div class="al ${V.falhas.length ? 'erro' : 'ok'}"><b>Teste automático de encaixe e fita:</b> ${V.falhas.length ? V.falhas.length + ' problema(s) em ' + V.total + ' verificações. Não mande cortar.' : 'todas as ' + V.total + ' verificações passaram.'}<details><summary>Ver cada verificação</summary><ul style="margin:4px 0 0;padding-left:18px;font-size:13px">${V.itens.map(x => `<li>${x.ok ? '✔' : '✘'} ${esc(x.txt)}</li>`).join('')}</ul></details></div>`;
-    const altC = k => { const np = k.andares.length - 1, soma = k.andares.reduce((s, a) => s + a.hh, 0) + np * r.t + 2 * r.t; return `<tr><td>Altura${r.nCol > 1 ? ' (coluna ' + (k.c + 1) + ')' : ''}</td><td>${r.hRod - (r.hPasB || 0) ? 'rodízio ' + (r.hRod - (r.hPasB || 0)) + ' + ' : ''}${r.hPasB ? 'porta passante ' + r.hPasB + ' + ' : ''}base ${r.t} + ${k.andares.map(a => nf(a.hh)).join(' + ')}${np ? ' + prateleiras ' + np + ' × ' + r.t : ''} + tampo ${r.t}${r.tE ? ' + tamponamento ' + r.tE : ''}${r.hPasC ? ' + porta passante ' + r.hPasC : ''} = <b>${nf(r.hRod + soma + r.tE + (r.hPasC || 0))} mm</b></td></tr>`; };
+    const altC = k => { const np = k.andares.length - 1, soma = k.andares.reduce((s, a) => s + a.hh, 0) + np * r.t + 2 * r.t + (r.forro ? 2 * r.forro.e : 0); return `<tr><td>Altura${r.nCol > 1 ? ' (coluna ' + (k.c + 1) + ')' : ''}</td><td>${r.hRod - (r.hPasB || 0) ? 'rodízio ' + (r.hRod - (r.hPasB || 0)) + ' + ' : ''}${r.hPasB ? 'porta passante ' + r.hPasB + ' + ' : ''}base ${r.t}${r.forro ? ' + forro ' + nf(r.forro.e) : ''} + ${k.andares.map(a => nf(a.hh)).join(' + ')}${np ? ' + prateleiras ' + np + ' × ' + r.t : ''}${r.forro ? ' + forro ' + nf(r.forro.e) : ''} + tampo ${r.t}${r.tE ? ' + tamponamento ' + r.tE : ''}${r.hPasC ? ' + porta passante ' + r.hPasC : ''} = <b>${nf(r.hRod + soma + r.tE + (r.hPasC || 0))} mm</b></td></tr>`; };
     h = cab + `<table><tbody>
     ${r.colunas.map(altC).join('')}
-    <tr><td>Largura</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}lateral ${r.t} + ${r.nCol > 1 ? r.colunas.map(k => 'coluna ' + nf(k.w)).join(' + divisória ' + r.t + ' + ') : 'vão ' + nf(r.Wi)} + lateral ${r.t}${r.sob ? ' + sobra ' + r.sob : ''} = <b>${nf(r.Wi + 2 * r.t + 2 * r.sob)} mm</b></td></tr>
+    <tr><td>Largura</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}lateral ${r.t} + ${r.nCol > 1 ? r.colunas.map(k => 'coluna ' + nf(k.w)).join(' + divisória ' + r.t + ' + ') : (r.forro ? 'forro ' + nf(r.forro.e) + ' + ' : '') + 'vão livre ' + nf(r.WiF) + (r.forro ? ' + forro ' + nf(r.forro.e) : '')} + lateral ${r.t}${r.sob ? ' + sobra ' + r.sob : ''} = <b>${nf(r.Wi + 2 * r.t + 2 * r.sob)} mm</b></td></tr>
     <tr><td>Profundidade</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}caixa ${nf(r.Dcx)}${r.emb ? '' : ' + fundo ' + r.tf} = <b>${nf(r.Dcx + r.sob + (r.emb ? 0 : r.tf))} mm</b></td></tr>
     ${r.gavs.map((d, k) => `<tr><td>${d.unica ? 'Cesto' : 'Gaveta'} ${k + 1}</td><td>vão ${nf(d.abre)} × ${nf(d.hr)} → ${d.sem ? 'preso na frente única' : `frente${d.unica ? ' única' : ''} ${d.fw} × ${nf(d.fh)}`}${d.perf ? ' + perfil ' + d.perf : ''}; ${d.corr === '' ? 'sem corrediça' : `corrediça ${d.cor} mm${d.corr === 'dir' ? ' (só a da direita)' : d.corr === 'esq' ? ' (só a da esquerda)' : ''}`}; caixa ${d.bw} × ${nf(d.bh)} × ${d.cl || d.cor} mm</td></tr>`).join('')}
     ${(r.portas || []).map((d, k) => `<tr><td>Porta ${k + 1}</td><td>${d.w} × ${nf(d.hTot)} mm${d.perf ? (d.perfPos === 'lado' ? ' (chapa ' + nf(d.wc) + ' + perfil ' + d.perf + ' em pé, do lado da abertura)' : ' (chapa ' + nf(d.h) + ' + perfil ' + d.perf + ')') : ''}; dobradiça ${d.dob} no lado ${d.lado === 'esq' ? 'esquerdo' : 'direito'}, ${d.nd} unidades a ${d.dy.map(nf).join(', ')} mm de baixo da porta</td></tr>`).join('')}
     ${(r.pints || []).map(x => `<tr><td>Prateleiras internas</td><td>${x.ys.length} × ${nf(x.larg)} × ${nf(x.prof)} mm, ${x.fixa ? 'fixas' : 'reguláveis'}, a ${x.ys.map(nf).join(', ')} mm do chão da caixa (vão de ${nf(x.vao)} mm)</td></tr>`).join('')}
     ${(r.cabs || []).map(c => `<tr><td>Cabideiro</td><td>tubo de ${c.comp} mm, centro a ${nf(c.andar.y1 - c.y)} mm abaixo do teto do vão</td></tr>`).join('')}
-    <tr><td>Parafusos 4,0 × 40</td><td>${r.fix.nLatBase} base + ${r.fix.nLatPrat} prateleiras + ${r.fix.nTampo} tampo + ${r.fix.nDivP} divisórias + ${r.fix.nDcolP ? r.fix.nDcolP + ' divisórias entre colunas + ' : ''}${r.fix.nGavP} gavetas = <b>${r.fix.p40}</b> (compra ${MOVEL.compra(r.fix.p40)})</td></tr>
+    <tr><td>Parafusos 4,0 × 40</td><td>${r.fix.nLatBase} base + ${r.forro ? 0 : r.fix.nLatPrat} prateleiras + ${r.fix.nTampo} tampo + ${r.fix.nDivP + r.fix.nNi40} divisórias + ${r.fix.nDcolP ? r.fix.nDcolP + ' divisórias entre colunas + ' : ''}${r.fix.nGavP} gavetas = <b>${r.fix.p40}</b> (compra ${MOVEL.compra(r.fix.p40)})</td></tr>
+    ${r.fix.nLongo ? `<tr><td>Parafusos 4,0 × ${r.fix.compL}</td><td>prateleiras e o que atravessa a chapa e o forro = <b>${r.fix.nLongo}</b> (compra ${MOVEL.compra(r.fix.nLongo)})</td></tr>` : ''}
     <tr><td>Peso</td><td>MDF ${nf(r.kg)} kg + carga = ${nf(r.total)} kg${r.p.opt.rodizio.usa ? ' → ' + nf(r.total / 3) + ' kg por rodízio (conta com 3 apoiando)' : ''}</td></tr></tbody></table>`;
   }
   $('#tab').innerHTML = h;
@@ -522,6 +532,8 @@ $('#form').addEventListener('change', e => {
       else if (k === 'peso') a.peso = v || 0;
       else if (k === 'np' || k === 'pint' || k === 'gi' || k === 'grec') { a[k] = +i.value; if (k === 'np' && a.np !== 1) delete a.lado; }
       else if (k === 'pfix' || k === 'cab' || k === 'gtira') a[k] = i.value === '1';
+      else if (k === 'nv') { a.nv = +i.value; a.larg = []; }
+      else if (k === 'nvFita') a.nvFita = i.value === '1';
       else if (k === 'lado') a.lado = i.value;
       else if (k === 'folgaTcm' || k === 'folgacm') { if (v >= 0) { const mm = Math.round(v * 10), ok = Math.max(FORNO_MIN, mm); ajustarForno(+i.dataset.a, k === 'folgacm' ? ok : null, k === 'folgaTcm' ? ok : null, mm < FORNO_MIN); } }
       else if (k.endsWith('cm') && v > 0) a[k.slice(0, -2)] = Math.round(v * 10);
@@ -530,7 +542,7 @@ $('#form').addEventListener('change', e => {
   }
   if (i.dataset.edi) {
     const o = p.opt;
-    mudar(() => ({ rph: () => { if (v > 0) o.rodape.h = Math.round(v * 10); }, bsh: () => { if (v > 0) o.baseSolta.h = Math.round(v * 10); }, rch: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.h = v > 0 ? Math.round(v * 10) : 0; baseAuto(o); }, rce: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.e = v > 0 ? Math.round(v * 10) : 0; baseAuto(o); }, chL: () => { if (v >= 1000) p.chapa = { L: v, C: MOVEL.chapaDe(p).C, outra: true }; }, chC: () => { if (v >= 600) p.chapa = { L: MOVEL.chapaDe(p).L, C: v, outra: true }; }, rodh: () => o.rodizio.h = v, perfh: () => o.puxador.h = v, pash: () => { if (v >= 10 && v <= 50) o.puxador.pas = v; }, corrf: () => o.corredica.folga = v, corrA: () => { if (v > 0) o.corredica.alt = v; }, corrOc: () => { if (v >= 0) o.corredica.folgaOc = v; }, corrMC: () => { if (v >= 0) o.corredica.menosComp = v; }, corrRb: () => { if (v >= 0) o.corredica.rebaixo = v; }, grL: () => o.grelha.L = v, grA: () => o.grelha.A = v })[i.dataset.edi]());
+    mudar(() => ({ foreal: () => { if (v > 0) { const m = Math.max(2, Math.min(10, Math.round(v * 10) / 10)); o.forro.esp = [3, 6, 9].reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a); o.forro.real = Math.max(o.forro.esp - 1, Math.min(o.forro.esp + 1, m)); } else delete o.forro.real; }, rph: () => { if (v > 0) o.rodape.h = Math.round(v * 10); }, bsh: () => { if (v > 0) o.baseSolta.h = Math.round(v * 10); }, rch: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.h = v > 0 ? Math.round(v * 10) : 0; baseAuto(o); }, rce: () => { o.rodCasa = o.rodCasa || { h: 0, e: 0 }; o.rodCasa.e = v > 0 ? Math.round(v * 10) : 0; baseAuto(o); }, chL: () => { if (v >= 1000) p.chapa = { L: v, C: MOVEL.chapaDe(p).C, outra: true }; }, chC: () => { if (v >= 600) p.chapa = { L: MOVEL.chapaDe(p).L, C: v, outra: true }; }, rodh: () => o.rodizio.h = v, perfh: () => o.puxador.h = v, pash: () => { if (v >= 10 && v <= 50) o.puxador.pas = v; }, corrf: () => o.corredica.folga = v, corrA: () => { if (v > 0) o.corredica.alt = v; }, corrOc: () => { if (v >= 0) o.corredica.folgaOc = v; }, corrMC: () => { if (v >= 0) o.corredica.menosComp = v; }, corrRb: () => { if (v >= 0) o.corredica.rebaixo = v; }, grL: () => o.grelha.L = v, grA: () => o.grelha.A = v })[i.dataset.edi]());
   }
 });
 $('#form').addEventListener('click', e => {
@@ -582,6 +594,8 @@ $('#alertas').addEventListener('click', e => {
     fornoP: () => p.P = MOVEL.profForno(p, f),
     corr: () => { const m = r.alertas.find(x => x.id === 'corr'); const d = m && m.falta || 50; p.P += d; toast(`Profundidade aumentada em ${d / 10} cm para caber a corrediça.`); },
     rod: () => { const m = r.alertas.find(x => x.id === 'rod'); o.rodizio.cap = [50, 60, 80, 100, 150].find(v => v >= ((m && m.need) || 0)) || 150; },
+    forroConf: () => { o.forro.usa = false; toast('Pronto: o móvel ficou sem o forro interno. A cor de dentro continua a mesma.'); },
+    nichos: () => { ga.nv = maxN('nichos'); ga.larg = []; },
     fundoAereo: () => o.fundo = { tipo: 'embutido', esp: 15 },
     bauConf: () => { o.tamp.usa = false; o.travessas = false; if (o.parede) { o.parede = false; o.rodape = { usa: true, h: 100, recuo: 30 }; } toast('Pronto: baú sem tamponamento, com a tampa que abre para cima.'); },
     bauCol: () => { delete p.colL; p.andares = p.andares.filter(a => !a.col); p.andares.forEach(a => delete a.col); toast('Pronto: o baú ficou com 1 coluna.'); },

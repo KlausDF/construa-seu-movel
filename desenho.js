@@ -81,6 +81,10 @@ function vistas(r) {
   R(fx + sob + t, by, r.Wi, t);
   if (bz) { R(fx + sob + t, by + bz.a.y0, r.Wi, bz.hF, C.frente); T(fx + sob + r.W / 2, by + bz.a.y0 + bz.hF / 2, 'baú: a tampa abre para cima', 8, 'middle', { col: C.cinza });
     if (!bz.pega) it.push({ k: 'c', x: fx + sob + r.W / 2, y: by + r.H - t / 2, r: 10, f: C.perfil }); }
+  // forro interno: cada chapa fina é uma linha firme encostada na caixa, na cor dela
+  const fo = r.forro, corFo = fo && CC ? ({ Preto: '#111111', Branco: '#c9c9c4', Cinza: '#7d8188', 'Cor lisa': '#5f7f9c', Amadeirado: '#b98552' }[CC.dentro.tipo] || C.cinza) : C.cinza, F = (x, y, w, h) => it.push({ k: 'r', x, y, w, h, f: corFo, s: corFo });
+  if (fo) { const xi = fx + sob + t, yi = by + t; F(xi, yi, fo.e, r.Hi); F(xi + r.Wi - fo.e, yi, fo.e, r.Hi); F(xi + fo.e, yi, r.WiF, fo.e); F(xi + fo.e, yi + r.Hi - fo.e, r.WiF, fo.e); }
+  (r.nichos || []).forEach(q => q.divX.forEach(cx => R(fx + sob + t + q.x0 + cx - t / 2, by + q.andar.y0, t, q.andar.hh)));
   (r.divCol || []).forEach(cx => R(fx + sob + t + cx - t / 2, by + t, t, r.Hi));
   r.andares.forEach(a => {
     if (a.pratY !== undefined) R(fx + sob + t + a.x0, by + a.pratY, a.w, t);
@@ -94,7 +98,9 @@ function vistas(r) {
       R(x0, by + a.y0, fl, fa, C.forno); R(x0 + 30, by + a.y0 + 40, fl * 0.62, fa - 90, C.vidro);
       T(x0 + fl / 2, by + a.y0 + fa + 18, `forno ${n(fl / 10)} × ${n(fa / 10)}`, 8);
     }
-    if (a.tipo === 'vao' && !a.pint && !a.cab && !(bz && bz.a === a)) T(fx + sob + t + a.x0 + a.w / 2, by + a.y0 + a.hh / 2, a.w < 300 ? 'vão' : 'vão aberto', 8, 'middle', { col: C.cinza });
+    const qn = (r.nichos || []).find(q => q.andar === a);
+    if (qn) { let x = qn.x0; qn.cols.forEach(c => { T(fx + sob + t + x + c / 2, by + a.y0 + a.hh / 2, c < 150 ? n(c) : 'nicho ' + n(c), 8, 'middle', { col: C.cota }); x += c + t; }); }
+    else if (a.tipo === 'vao' && !a.pint && !a.cab && !(bz && bz.a === a)) T(fx + sob + t + a.x0 + a.w / 2, by + a.y0 + a.hh / 2, a.w < 300 ? 'vão' : 'vão aberto', 8, 'middle', { col: C.cinza });
     const ver = a.tipo === 'vao' || (DES.abertas && a.tipo === 'portas');
     const pi = (r.pints || []).find(x => x.andar === a); if (pi && ver) { pi.ys.forEach(y => R(fx + sob + t + a.x0 + (a.w - pi.larg) / 2, by + y, pi.larg, t, C.mdf2)); if (DES.abertas) { const ys = [pi.yb || a.y0].concat(pi.ys.map(y => y + t)); ys.forEach((y0, k) => { const y1 = k < pi.ys.length ? pi.ys[k] : a.y1; T(fx + sob + t + a.x0 + a.w / 2, by + (y0 + y1) / 2 - 3, n(y1 - y0), 8, 'middle', { col: C.cota }); }); } }
     if (DES.abertas && a.tipo === 'portas' && !pi && !a.gi) { const cb0 = (r.cabs || []).find(x => x.andar === a); T(fx + sob + t + a.x0 + a.w / 2, by + a.y0 + a.hh / 2 - (cb0 ? 60 : 0), (cb0 ? 'cabideiro, vão de ' : 'vão de ') + n(a.hh), 8, 'middle', { col: C.cota }); }
@@ -131,6 +137,7 @@ function vistas(r) {
   if (!(r.andares || []).some(a => a.y0 <= t + 1 && (a.tipo === 'gavetas' && !a.interno || a.tipo === 'portas') && !DES.abertas)) PL(fx + sob + r.W / 2, by + t + 8, idP('base'));
   if (bz) PL(fx + sob + r.W / 2, by + bz.a.y0 + bz.hF / 2 - 44, idP('bauF'));
   if (r.rp) PL(fx + sob + r.W / 2, hR / 2 - 4, idP('rodape'));
+  if (fo) { PL(fx + sob + r.W - t - fo.e - 8, by + r.H * 0.8, idP('foLat'), 'end'); PL(fx + sob + r.W * 0.75, by + r.H - t - fo.e - 22, idP('foHor')); }
   if (o.tamp.usa && !((r.nCol || 1) > 1)) PL(fx + p.L / 2, by + r.H + r.tE + 6, idP('tamp'));
   (r.andares || []).forEach(a => { if (a.pratY === undefined) return; const cima = (r.colunas[a.col] || {}).andares || [], prox = cima[cima.indexOf(a) + 1]; if (prox && (prox.tipo === 'vao' || DES.abertas)) PL(fx + sob + t + a.x0 + a.w / 2, by + a.pratY + t + 8, idP('prat', a.w, r.Din)); });
   if (CC && CC.duas) T(fx - 60, -110, 'Cores: ' + MOVEL.corResumo(o), 8, 'start', { col: C.cota });
@@ -174,6 +181,7 @@ function vistas(r) {
     if (DES.abertas) { R(xb - t, by + r.H, t, bz.Dt, '#ffffff', { s: C.cota }); T(xb - t - 14, by + r.H + bz.Dt / 2, 'tampa aberta', 8, 'end', { col: C.cota }); }
     else T(D0 + r.Dcx / 2, by + r.H - t - 45, 'tampa abre', 8, 'middle', { col: C.cota });
   } else R(D0, by + r.H - t, r.Dcx, t);
+  if (fo) { F(D0 + fo.rec, by + t, fo.prof, fo.e); F(D0 + fo.rec, by + r.H - t - fo.e, fo.prof, fo.e); }
   if (r.emb) R(D0 + r.Dcx - r.tf, by + t, r.tf, r.Hi);
   else R(D0 + r.Dcx, by, r.tf, r.H);
   (r.colunas ? r.colunas[0].andares : r.andares).forEach(a => {
@@ -245,6 +253,38 @@ function figFaixas(r, lado) {
   return { w: L + 300, h: Hh + 60, x0: -10, y0: -95, items: it };
 }
 const figLateral = r => figFaixas(r, 'esq');
+// encontro das peças do forro, ampliado 10 vezes: canto de cima e ponta da prateleira, vistos de frente em corte
+function figForro(r) {
+  const fo = r.forro, t = r.t * 10, e = fo.e * 10, it = [], gp = 14, cL = r.fix.compL * 10, id = c => (r.idDe ? r.idDe(c) : '') || '';
+  const R = (x, y, w, h, f) => it.push({ k: 'r', x, y, w, h, f }), T = (x, y, s, a, ex) => it.push(Object.assign({ k: 't', x, y, s, sz: 8, a: a || 'start' }, ex || {}));
+  const m = '#e6cba6', p = '#8b8b90', alt = 620, comp = 560;
+  const canto = (x0, tit) => { R(x0, 0, t, alt - t, m); T(x0 + t / 2, -40, id('lat'), 'middle', { col: C.cota, b: true }); T(x0 + (t + comp) / 2, -110, tit, 'middle', { b: true }); };
+  // canto de cima: tampo por cima da lateral; forro da lateral inteiro; forro do tampo entre os forros
+  canto(0, 'Canto de cima (tampo)');
+  R(0, alt - t, t + comp, t, m); R(t, 0, e, alt - t - 5, p); R(t + e + gp / 2, alt - t - e, comp - e - gp / 2, e, p);
+  T(t + comp + 16, alt - t / 2 - 8, id('tampo') + ' caixa'); T(t + comp + 16, alt - t - e / 2 - 8, id('foHor') + ' forro'); T(t + e + 30, 120, id('foLat') + ' forro inteiro');
+  T(t + e + 30, alt - t - e - 70, 'folga de 0,5 mm'); it.push({ k: 'l', x1: t + e + 26, y1: alt - t - e - 60, x2: t + e + 3, y2: alt - t - e / 2, col: C.cinza });
+  // prateleira: encosta no forro, parafuso passa pela lateral e pelo forro
+  const x2 = t + comp + 560, yp = 260; canto(x2, 'Prateleira');
+  R(x2 + t, 0, e, alt - t, p); R(x2 + t + e, yp, comp - e, t, p);
+  it.push({ k: 'l', x1: x2, y1: yp + t / 2, x2: x2 + cL, y2: yp + t / 2, col: C.red, lw: 2 }); it.push({ k: 'c', x: x2 + 6, y: yp + t / 2, r: 16, f: C.red });
+  T(x2 + t + e + 30, yp + t + 40, `parafuso 4,0 × ${r.fix.compL}`, 'start', { col: C.red }); T(x2 + t + comp + 16, yp + t / 2 - 8, id('prat') || 'prateleira');
+  T(x2 + t + e + 30, 90, `lateral ${n(r.t)} + forro ${n(fo.e)} = ${n(r.t + fo.e)} mm`);
+  // canto de baixo: a base entra entre as laterais; o forro da lateral começa em cima dela e o da base encosta ao lado
+  const x3 = x2 + t + comp + 420, yb = 200; canto(x3, 'Canto de baixo (base)');
+  R(x3 + t, yb, comp, t, m); R(x3 + t, yb + t + 5, e, alt - 2 * t - yb - 5, p); R(x3 + t + e + gp / 2, yb + t, comp - e - gp / 2, e, p);
+  T(x3 + t + comp + 16, yb + t / 2 - 8, id('base') + ' caixa'); T(x3 + t + comp + 16, yb + t + e / 2 - 8, id('foHor') + ' forro'); T(x3 + t + e + 30, yb + t + e + 60, id('foLat') + ' em cima da base');
+  return { w: x3 + t + comp + 260, h: alt + 40, x0: -30, y0: -140, items: it };
+}
+// linha do meio das divisórias dos nichos, na peça de baixo
+function figNicho(r, k) {
+  const q = (r.nichos || [])[+k || 0], it = [], W = q.andar.w, Dd = r.Din, np = MOVEL.nPar(Dd, r.fix.esp);
+  it.push({ k: 'r', x: 0, y: 0, w: W, h: Dd, f: C.mdf });
+  q.divX.forEach((cx, i) => { const yy = Dd + 22 + (i % 2) * 32; it.push({ k: 'l', x1: cx, y1: 0, x2: cx, y2: yy - 8, col: C.cota }); MOVEL.pos(Dd, np).forEach(z => it.push({ k: 'c', x: cx, y: Dd - z, r: 9, f: C.red })); it.push({ k: 't', x: cx, y: yy, s: n(cx) + ' mm', sz: 8, a: 'middle' }); });
+  it.push({ k: 't', x: W / 2, y: Dd + 100, s: r.forro ? 'Medidas a partir do forro da lateral ESQ' : 'Medidas a partir da ponta esquerda do vão', sz: 8, a: 'middle' });
+  it.push({ k: 't', x: W / 2, y: -40, s: 'Linha do meio da divisória do nicho (frente em cima)', sz: 9, b: true, a: 'middle' });
+  return { w: W + 20, h: Dd + 120, x0: -10, y0: -60, items: it };
+}
 function figFundo(r) {
   const o = r.p.opt, it = [], W = r.Wi, Hh = r.Hi, f = r.forno;
   it.push({ k: 'r', x: 0, y: 0, w: W, h: Hh, f: C.mdf });
@@ -262,8 +302,9 @@ function figCad(r) {
   const it = [], W = r.Wi, Hh = r.Hi;
   it.push({ k: 'r', x: 0, y: 0, w: W, h: Hh, f: C.mdf2 });
   const q = (x, y) => it.push({ k: 'q', x, y, a: 22, f: C.blue });
-  MOVEL.pos(W, MOVEL.nCad(W)).forEach(x => { q(x, 12); q(x, Hh - 12); });
-  MOVEL.pos(Hh, MOVEL.nCad(Hh)).forEach(y => { q(12, y); q(W - 12, y); });
+  const e = r.forro ? r.forro.e : 0;
+  MOVEL.pos(W, MOVEL.nCad(W)).forEach(x => { q(x, e + 12); q(x, Hh - e - 12); });
+  MOVEL.pos(Hh, MOVEL.nCad(Hh)).forEach(y => { q(e + 12, y); q(W - e - 12, y); });
   r.andares.forEach(a => { if (a.pratY !== undefined) MOVEL.pos(a.w, MOVEL.nCad(a.w)).forEach(x => q(a.x0 + x, a.pratY - r.t - 12)); });
   (r.divCol || []).forEach(cx => MOVEL.pos(Hh, MOVEL.nCad(Hh)).forEach(y => q(cx, y)));
   r.gav.forEach(g => g.divX.forEach(cx => MOVEL.pos(g.andar.hh, MOVEL.nCad(g.andar.hh)).forEach(y => q(g.x0 + cx, g.andar.y0 - r.t + y))));
@@ -344,7 +385,7 @@ function figPorta(r, k) {
   return { w: W + 60, h: Hh + 60, x0: -60, y0: -60, items: it };
 }
 const DES = { abertas: false };
-const FIGS = { baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, divisoria: figDiv, porta: figPorta };
+const FIGS = { forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, divisoria: figDiv, porta: figPorta };
 
 // ---------- textos sem encavalar (Klaus 19/12) ----------
 // Nenhum texto pode ficar em cima de linha, de medida ou de outro texto, em nenhum móvel.

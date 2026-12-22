@@ -50,6 +50,11 @@
       B(gx - 8, gy - 8, gz, q.w + 16, 8, 4, al); B(gx - 8, gy + q.h, gz, q.w + 16, 8, 4, al); B(gx - 8, gy, gz, 8, q.h, 4, al); B(gx + q.w, gy, gz, 8, q.h, 4, al);
       for (let y = 12; y < q.h - 4; y += 14) B(gx, gy + y, gz + 1, q.w, 3, 3, al);
     });
+    // forro interno: laterais inteiras, base e tampo entre elas, recuado na frente
+    if (r.forro) { const q = r.forro, zf0 = Dcx - Din, L2 = { cod: 'foLat' }, H2 = { cod: 'foHor' };
+      B(X(0), by + t + 0.5, zf0, q.e, q.altL, q.prof, corIn, L2); B(X(r.Wi - q.e), by + t + 0.5, zf0, q.e, q.altL, q.prof, corIn, L2);
+      B(X(q.e + 0.5), by + t, zf0, q.comp, q.e, q.prof, corIn, H2); B(X(q.e + 0.5), by + r.H - t - q.e, zf0, q.comp, q.e, q.prof, corIn, H2); }
+    (r.nichos || []).forEach(q => q.divX.forEach(cx => { const x = X(q.x0 + cx - t / 2), y = by + q.andar.y0; B(x, y, Dcx - Din, t, q.andar.hh, Din, corIn, { cod: 'div' }); if (q.fora) B(x, y, Dcx, t, q.andar.hh, 1, cor); }));
     const z0 = Dcx - Din;   // divisórias e prateleiras ficam na frente do fundo embutido
     (r.divCol || []).forEach(cx => B(X(cx - t / 2), by + t, z0, t, r.Hi, Din, corIn, { cod: 'dcol' }));
     (r.andares || []).forEach(a => {

@@ -94,6 +94,7 @@ function atencao(r) {
   if (r.nGav && o.puxador.tipo === 'perfil') rows.push(['Perfil puxador', `Para MDF 18 mm, encaixe na borda (tipo SP0046); ${n(o.puxador.h)} mm acima da chapa`, 'Quanto o perfil sobe acima da chapa e se o encaixe é para 18 mm.', '1. Meça no perfil da loja quanto ele sobe acima da chapa. 2. No app, Perfil > Editar > digite a medida. 3. A frente das gavetas muda de altura. 4. Gere o pedido novo.']);
   if (r.recorte) rows.push(['Rodapé da casa', `${o.rodCasa.h} mm de altura × ${o.rodCasa.e} mm de espessura (recorte de ${r.recorte.h} × ${r.recorte.e} mm nas laterais)`, 'Altura e espessura do rodapé na parede onde o móvel vai encostar.', '1. Meça com a trena em 2 pontos. 2. No app, Base do móvel > Editar > Rodapé da casa. 3. O recorte das laterais muda. 4. Gere o pedido novo.']);
   if (r.bs && r.bs.temRc) rows.push(['Rodapé da casa', `${o.rodCasa.h} mm de altura × ${o.rodCasa.e} mm de espessura (base solta de ${r.bs.h} mm, ${r.bs.recT} mm longe da parede)`, 'Altura e espessura do rodapé na parede onde o móvel vai encostar.', '1. Meça com a trena em 2 pontos. 2. No app, Base do móvel > Editar > Rodapé da casa. 3. A base solta muda sozinha. 4. Gere o pedido novo.']);
+  if (r.forro) rows.push(['Forro interno (chapa fina)', `MDF ${r.forro.esp} mm ${MOVEL.coresDe(o).dentro.txt}, conta feita com ${n(r.forro.e)} mm de espessura real`, 'A espessura real da chapa fina, com paquímetro, e se a loja passa fita nela.', '1. Meça a chapa em 3 pontos. 2. No app, Forro interno > Editar > digite a espessura medida. 3. A prateleira, a divisória e o forro da base e do tampo mudam de medida. 4. Gere o pedido novo antes de cortar.']);
   if (o.rodizio.usa) rows.push(['Rodízio', `${o.rodizio.h} mm do chão até a placa, roda de ${o.rodizio.roda} mm, ${o.rodizio.cap} kg cada, 2 com freio`, 'A altura total do chão até a placa.', '1. Meça do chão até a placa de cima. 2. No app, Rodízio > Editar > escolha a altura. 3. A altura da caixa e dos andares muda. 4. Gere o pedido novo.']);
   const CF = MOVEL.corrDe(o);
   if (r.gav.length && CF.tipo === 'oculta') rows.push(['Corrediça oculta', `${CF.marca || CF.nome}${o.corredica.amort ? ', com amortecedor' : ''}, ${r.gavs.map(x => x.cor).filter((v, j, a) => a.indexOf(v) === j).join(' e ')} mm. Gaveta ${n(CF.folgaOc)} mm mais estreita que o vão, ${CF.menosComp ? n(CF.menosComp) + ' mm mais curta que a corrediça' : 'do comprimento da corrediça'}, fundo ${n(CF.rebaixo)} mm acima da borda`, 'No manual da marca: quanto a gaveta é mais estreita que o vão, o comprimento da gaveta, a altura do fundo e a grossura máxima da lateral. Cada marca é diferente.', '1. Leia o manual que vem na caixa. 2. No app, Corrediça > Editar > mude os números. 3. A caixa da gaveta muda. 4. Gere o pedido novo. Nunca troque de marca depois de cortar.']);
@@ -137,19 +138,38 @@ function passos(r) {
       conf: r.forno ? (nC > 1 ? 'Com a face "TRÁS" virada para você, o recorte e o furo ficam atrás da coluna do forno (vista de trás, ela fica do lado oposto ao da frente).' : 'Com a face "TRÁS" virada para você, o recorte fica em cima e o furo fica à esquerda (com o móvel de frente, ele fica à direita).') : 'A face "TRÁS" está marcada e a borda de cima também.', fig: r.forno ? 'fundo' : null });
   }
 
+  const fo = r.forro, cL = fo ? r.fix.compL : 40;
+  if (fo) {
+    const ld = fo.e + 0.5, corF = MOVEL.coresDe(o).dentro.txt;
+    P.push({ t: `Forro interno: conferir, colar e encontrar as juntas (${id('foLat')}, ${id('foHor')})`, tp: '90 min · 1 pessoa', usa: `2 laterais ${id('lat')}, base ${id('base')}, tampo ${id('tampo')}, 2 forros de lateral ${id('foLat')}, 2 forros de base e tampo ${id('foHor')}, adesivo de contato ou de montagem, lixa 120, esquadro, trena, lápis, rolinho ou taco de madeira, pesos${r.rp ? `, rodapé ${id('rodape')}, travessa ${id('rodapeT')}, ${2 * MOVEL.nPar(r.Wi, esp)} parafusos 4,0 × 40` : ''}.`,
+      sub: [`Como as peças se encontram (veja o desenho): a caixa de ${t} mm fica por fora. Por dentro, os forros das laterais (${id('foLat')}) vão inteiros, de cima a baixo. Os forros da base e do tampo (${id('foHor')}) entram <b>entre eles</b>. Assim a borda cortada de ${id('foHor')} fica escondida no canto.`,
+        `Confira antes de colar: ${id('foLat')} mede ${n(fo.altL)} × ${n(fo.prof)} mm e ${id('foHor')} mede ${n(fo.comp)} × ${n(fo.prof)} mm. Meça a espessura: ${n(fo.e)} mm. Se der diferente, corrija no app antes de continuar.`,
+        `Laterais: deite a lateral com a face de dentro para cima. Do ${r.rp ? `pé, marque ${n(r.hRod)} mm (rodapé) e mais ${t} mm (base)` : `lado de baixo, marque ${t} mm (base)`} e risque de lado a lado com o esquadro. O forro começa <b>depois</b> dessa linha. Na borda da frente, risque uma linha a ${fo.rec} mm.`,
+        `Ponha ${id('foLat')} no lugar sem cola: a fita fica para a frente, na linha de ${fo.rec} mm, e a borda de cima fica 0,5 mm abaixo da borda de cima da lateral. Ela nunca pode passar da lateral, senão o tampo não fecha. Risque o contorno.`,
+        `Base e tampo: na face que fica para dentro, risque uma linha a ${n(ld)} mm de cada ponta da base (é a espessura do forro da lateral mais meio milímetro). No tampo, risque a ${n(t + ld)} mm de cada ponta. Na frente, risque a ${fo.rec} mm. ${id('foHor')} fica entre essas linhas.`,
+        ...(r.rp ? [`Antes de forrar a base, prenda o rodapé nela: ${id('rodape')} embaixo, ${o.rodape.recuo ? `recuada ${n(o.rodape.recuo)} mm da` : 'rente com a'} frente, e ${id('rodapeT')} atrás${r.recorte ? `, ${n(r.recorte.e)} mm para a frente da borda de trás` : ''}, com cola branca e parafusos 4,0 × 40 por cima da base, a ${n(t / 2 + o.rodape.recuo)} mm da frente. O forro cobre as cabeças desses parafusos.`] : []),
+        'Lixe de leve, com lixa 120, as faces que vão colar (dentro do risco) e tire o pó. A cola branca não segura na face lisa do MDF revestido: use o adesivo próprio e siga o tempo da embalagem.',
+        'Cole começando por uma ponta, encostada nos riscos, e abaixe a peça devagar. O adesivo de contato pega na hora e não deixa corrigir. Aperte do meio para as bordas com o rolinho e ponha peso. Não use parafuso no forro.',
+        'Espere secar o tempo da embalagem antes de furar ou montar.'],
+      at: `A medida que manda é o vão livre: ${n(r.WiF)} mm entre os forros das laterais. A prateleira ${id('prat')} tem essa medida. O forro da base e do tampo tem 1 mm a menos, meio de cada lado, para entrar sem forçar.`,
+      se: 'Se sobrar uma fresta de até 1 mm no canto, passe um filete fino de selante da cor do forro. Se o forro passar da linha, corte com estilete e régua ou lixe antes de montar.',
+      conf: `Encoste a base na lateral, sem cola: o forro da base entra ao lado do forro da lateral e nada impede a base de encostar na madeira. Os forros (${corF}) ficam todos ${fo.rec} mm para dentro da frente.`, fig: 'forro' });
+  }
+
   const subL = ['Descubra a borda de cima de cada lateral: é a que vai ficar embaixo do tampo e por isso <b>não tem fita</b>.',
     'Escolha qual lateral vai ser a esquerda e qual a direita. Escreva "ESQ" e "DIR" na face que vai ficar <b>para dentro</b> do móvel.',
     'Escolha a borda da frente de cada lateral e escreva "FRENTE" nela. A partir de agora, todas as medidas saem <b>da frente</b> e <b>de baixo</b>.',
     `Deite uma lateral com a face de dentro para cima. A partir de baixo, marque ${t} mm e risque com o esquadro de lado a lado. A faixa de 0 a ${t} mm é o lugar da base.`];
   if (r.rp) subL.splice(3, 0, `Rodapé: esta lateral desce até o chão. No pé dela, marque ${n(r.hRod)} mm e risque de lado a lado. <b>Essa linha passa a ser o "baixo"</b>: todas as medidas deste passo saem dela, não do pé da lateral.`);
   if (r.recorte) subL.push(`Recorte do rodapé da casa: no canto de baixo, atrás (no pé da lateral, do lado oposto à FRENTE), marque ${n(r.recorte.h)} mm de altura e ${n(r.recorte.e)} mm de fundo e corte esse retângulo. Peça para a loja fazer, ou use serra tico-tico com um adulto. É por ele que o móvel passa por cima do rodapé da casa e encosta na parede.`);
+  if (fo) subL.push('Daqui em diante risque sobre o forro já colado, com lápis branco ou fita crepe se ele for escuro.');
   prats.forEach((a, i) => subL.push(`Ainda a partir de baixo, marque ${n(a.pratY)} mm e ${n(a.pratY + t)} mm e risque as duas linhas. A faixa entre elas é o lugar da prateleira ${prats.length > 1 ? i + 1 : ''}. Faça um "x" grande dentro dela.`));
   subL.push(`Pontos dos parafusos da base: no meio da faixa da base (${n(t / 2)} mm de baixo), marque ${nb} pontos a partir da frente: ${lst(posB)} mm.`);
   prats.forEach(a => subL.push(`Pontos da prateleira: no meio da faixa (${n(a.pratY + t / 2)} mm de baixo), marque ${np} pontos a partir da frente: ${lst(posP)} mm.`));
   const bz = r.bau, nbf = bz ? MOVEL.nPar(bz.hF, esp) : 0;
   if (bz) { subL[0] = 'Descubra a borda de cima de cada lateral: é a que vai ficar embaixo da tampa do baú e por isso <b>não tem fita</b>.';
     subL.push(`Frente fixa do baú: na borda da FRENTE, marque a faixa de 0 a ${t} mm (a espessura da frente fixa), de ${n(bz.a.y0)} mm até o topo (${n(bz.a.y1)} mm de baixo). No meio dela (${n(t / 2)} mm da frente), marque ${nbf} pontos a partir de ${n(bz.a.y0)} mm: ${lst(MOVEL.pos(bz.hF, nbf).map(v => v + bz.a.y0))} mm de baixo.`); }
-  subL.push(`Fure os ${nb + prats.length * np + nbf} pontos com a broca de 3 mm, de dentro para fora, atravessando a lateral.`, 'Vire a lateral. Pelo lado de fora, escareie os furos.');
+  subL.push(`Fure os ${nb + prats.length * np + nbf} pontos com a broca de 3 mm, de dentro para fora, atravessando a lateral${fo ? ' e o forro' : ''}.`, 'Vire a lateral. Pelo lado de fora, escareie os furos.');
   if (nC > 1) {
     subL.push('Na outra lateral (DIR), marque a base do mesmo jeito. As prateleiras dela são outras, porque ela fica do lado da última coluna:');
     pratsD.forEach(a => subL.push(`Faixa de ${n(a.pratY)} a ${n(a.pratY + t)} mm de baixo; no meio dela (${n(a.pratY + t / 2)} mm), ${np} pontos a partir da frente: ${lst(posP)} mm.`));
@@ -166,8 +186,8 @@ function passos(r) {
     'Pelo lado de fora da lateral, faça os furos-piloto entrando na base pelos furos que você já fez (técnica B).',
     `Parafuse os ${nb} parafusos 4,0 × 40. Comece pelos das pontas e termine pelos do meio.`];
   if (prats.length) subB.push(`Prateleira${prats.length > 1 ? 's' : ''} ${id('prat')}: ela tem ${n(r.Din)} mm de fundo, ${n(r.Dcx - r.Din)} mm a menos que a lateral, porque atrás dela entra o fundo. Coloque um calço de ${n(r.Dcx - r.Din)} mm no chão, embaixo dela, para a frente ficar rente à frente da lateral.`,
-    'Passe cola na ponta da prateleira, encoste na faixa marcada, faça os furos-piloto e parafuse, como na base.');
-  P.push({ t: nC > 1 ? 'Base e prateleiras da coluna 1 na lateral esquerda' : 'Base e prateleiras na lateral esquerda', tp: '40 min · 2 pessoas', usa: `Lateral ESQ, base ${id('base')}${prats.length ? ', prateleira ' + id('prat') : ''}, cola, ${nb + prats.length * np} parafusos 4,0 × 40, parafusadeira, broca de 3 mm, calço de ${n(r.Dcx - r.Din) || 15} mm (sobra de MDF), esquadro.`, sub: subB,
+    fo ? `A prateleira encosta no forro, não na lateral. Encoste na faixa marcada, faça os furos-piloto e parafuse com 4,0 × ${cL}: ele atravessa a lateral e o forro (${n(t + fo.e)} mm) e entra ${n(cL - t - fo.e)} mm na prateleira.` : 'Passe cola na ponta da prateleira, encoste na faixa marcada, faça os furos-piloto e parafuse, como na base.');
+  P.push({ t: nC > 1 ? 'Base e prateleiras da coluna 1 na lateral esquerda' : 'Base e prateleiras na lateral esquerda', tp: '40 min · 2 pessoas', usa: `Lateral ESQ, base ${id('base')}${prats.length ? ', prateleira ' + id('prat') : ''}, cola, ${fo ? `${nb} parafusos 4,0 × 40, ${prats.length * np} parafusos 4,0 × ${cL}` : `${nb + prats.length * np} parafusos 4,0 × 40`}, parafusadeira, broca de 3 mm, calço de ${n(r.Dcx - r.Din) || 15} mm (sobra de MDF), esquadro.`, sub: subB,
     at: 'Antes de cada parafuso, confira se a frente da peça está rente com a frente da lateral. Passe a mão: não pode ter degrau.',
     se: 'Se a frente ficar com degrau, solte o parafuso, alinhe passando a mão e aperte de novo. Se o parafuso espanou, use a técnica C (palitos com cola).',
     conf: 'Encoste o esquadro entre a lateral e cada peça: os cantos têm que fechar em 90°.' });
@@ -208,7 +228,26 @@ function passos(r) {
       conf: `Os vãos têm ${lst(ab)} mm, iguais na frente e atrás.`, fig: 'divisoria:' + r.gav.filter(x => x.nc > 1).indexOf(g) });
   });
 
-  P.push({ t: 'Segunda lateral', tp: '20 min · 2 pessoas', fig: nC > 1 ? 'lateralDir' : null, usa: `Lateral DIR, cola, ${nb + pratsD.length * np} parafusos 4,0 × 40, broca de 3 mm.`,
+  // nichos lado a lado: a divisória que vai até o tampo entra depois dele
+  const passoNicho = q => {
+    const pp = MOVEL.pos(r.Din, np), va = q.nv > 2, cB = fo && q.baixo === 'base' ? cL : 40, cC = fo && q.cima === 'tampo' ? cL : 40, k = q.nv - 1, nc = MOVEL.nCad(r.Din);
+    const lB = q.divX.map(x => x + (q.baixo === 'base' ? q.x0 : 0)), lC = q.divX.map(x => x + (q.cima === 'tampo' ? q.x0 + t : 0));
+    const nmB = q.baixo === 'base' ? 'base' : 'prateleira de baixo', nmC = q.cima === 'tampo' ? 'tampo' : 'prateleira de cima';
+    const usa40 = (q.cad ? 0 : cB === 40 ? k * np : 0) + (cC === 40 ? k * np : 0), usaL = (q.cad ? 0 : cB !== 40 ? k * np : 0) + (cC !== 40 ? k * np : 0);
+    P.push({ t: `Divisória${va ? 's' : ''} dos nichos (${id('div')})`, tp: `${10 + 15 * k} min · 2 pessoas`, usa: `${k} divisória${va ? 's' : ''} de ${n(r.Din)} × ${n(q.andar.hh)} mm, cola, ${[usa40 ? usa40 + ' parafusos 4,0 × 40' : '', usaL ? `${usaL} parafusos 4,0 × ${cL}` : '', q.cad ? 2 * k * nc + ' cadeirinhas com parafusos' : ''].filter(Boolean).join(', ')}, trena, esquadro, broca de 3 mm, escareadora.`,
+      sub: [`A divisória fica em pé e separa um nicho do outro. Os vãos têm ${q.cols.map(n).join(' e ')} mm, da esquerda para a direita.`,
+        ...(q.cad ? [] : [`${nmB[0].toUpperCase() + nmB.slice(1)}, pela face de baixo: risque de frente a trás, a ${lst(lB)} mm da ponta esquerda, o meio de cada divisória. Marque ${np} pontos a partir da frente: ${lst(pp)} mm. Fure com 3 mm e escareie por baixo.`]),
+        `${nmC[0].toUpperCase() + nmC.slice(1)}, pela face de cima: risque a ${lst(lC)} mm da ponta esquerda e marque os mesmos ${np} pontos. Fure com 3 mm e escareie por cima.`,
+        `Encaixe a divisória em pé, com a fita para a frente${q.fora ? ' (a fita é da cor de fora)' : ''} e a borda da frente rente com a da prateleira. ${fo ? 'Ela apoia no forro, que já está colado.' : 'Passe cola nas bordas de cima e de baixo.'}`,
+        'Confira o vão com a trena na frente e atrás e o canto com o esquadro.',
+        q.cad ? `Parafuse por cima com 4,0 × ${cC}. Embaixo, prenda com ${nc} cadeirinhas em cada divisória, encostadas nela: ali há outra divisória e o parafuso de baixo não entra.` : `Parafuse por baixo com 4,0 × ${cB} e por cima com 4,0 × ${cC}.${cB !== cC ? ` O de ${cL} mm é o que atravessa também o forro.` : ''}`],
+      at: 'Faça o furo-piloto no meio da espessura da divisória. Fora do meio, o parafuso estufa a chapa.',
+      se: 'Se o vão não der igual na frente e atrás, solte os parafusos de cima, acerte e aperte de novo.',
+      conf: `Os nichos medem ${q.cols.map(n).join(' e ')} mm na frente e atrás.`, fig: 'nicho:' + r.nichos.indexOf(q) });
+  };
+  (r.nichos || []).filter(q => q.cima !== 'tampo').forEach(passoNicho);
+
+  P.push({ t: 'Segunda lateral', tp: '20 min · 2 pessoas', fig: nC > 1 ? 'lateralDir' : null, usa: `Lateral DIR, cola, ${fo ? `${nb} parafusos 4,0 × 40 (base), ${pratsD.length * np} parafusos 4,0 × ${cL} (prateleira)` : `${nb + pratsD.length * np} parafusos 4,0 × 40`}, broca de 3 mm.`,
     sub: ['Passe cola nas pontas livres da base e das prateleiras.', 'Encoste a lateral DIR nas pontas, com a face de dentro virada para as peças. Cada peça entra na sua faixa marcada.',
       'Confira se as frentes estão rentes. Faça os furos-piloto pelos furos da lateral e parafuse, das pontas para o meio.'],
     at: 'Não force com martelo. Se não encaixar, confira as faixas marcadas.',
@@ -240,6 +279,8 @@ function passos(r) {
     se: `Se o tampo não ficar rente, confira se a caixa tem ${n(r.W)} mm na frente e atrás. Se a lateral estufou, solte o parafuso, faça um furo-piloto novo 2 cm ao lado e aperte devagar.`,
     conf: 'Passe a mão nos 4 lados: o tampo está rente às laterais, sem degrau.' });
 
+  (r.nichos || []).filter(q => q.cima === 'tampo').forEach(passoNicho);
+
   if (r.emb) P.push({ t: `Fundo (${id('fundo')}) e cadeirinhas`, tp: '40 min · 2 pessoas', usa: `Fundo ${id('fundo')}, ${r.cadFundo === undefined ? r.cad : r.cadFundo} cadeirinhas com parafusos, trena, parafusadeira, broca de 2,5 mm.`,
     sub: ['Com a caixa em pé, confira o esquadro pela parte de trás (técnica E): meça as duas diagonais e acerte até ficarem iguais.',
       'Encaixe o fundo por trás, com a face "TRÁS" para fora. Ele entra entre as laterais e fica rente atrás, apoiado nas prateleiras.',
@@ -255,7 +296,7 @@ function passos(r) {
     se: 'Se o fundo sobrar de um lado, a caixa está fora de esquadro: solte, acerte as diagonais e fixe de novo.', conf: 'O fundo está rente em volta e a caixa não balança.' });
 
   if (r.p.opt.tamp.usa) {
-    const tg = r.tGrid, comp = MOVEL.parafTamp(t + r.tE);
+    const tg = r.tGrid, comp = MOVEL.parafTamp(t + (r.forro ? r.forro.e : 0) + r.tE);
     const xs = tg.xs || Array.from({ length: tg.nx }, (_, i) => (r.Wi - (tg.nx - 1) * 190) / 2 + i * 190);
     const zs = Array.from({ length: tg.nz }, (_, i) => (r.Dcx - (tg.nz - 1) * 210) / 2 + i * 210);
     P.push({ t: `Tamponamento (${id('tamp')})`, tp: '30 min · 2 pessoas', usa: `Tamponamento ${id('tamp')}, cola, ${r.nTp} parafusos 4,0 × ${comp}, broca de 3 mm, fita crepe, trena.`,
@@ -268,16 +309,17 @@ function passos(r) {
       se: `Se o tamponamento não sobrar igual dos lados, solte os parafusos, centralize (${o.tamp.sobra} mm de cada lado) e parafuse de novo. Se um parafuso aparecer em cima, troque por um de ${comp} mm.`,
       conf: `Por cima não aparece nenhum parafuso, e o tamponamento sobra ${o.tamp.sobra} mm em volta.`, fig: 'tamp' });
   }
-  if (r.rp) P.push({ t: `Rodapé do móvel (${[id('rodape'), id('rodapeT')].filter(Boolean).join(', ')})`, tp: '20 min · 2 pessoas', usa: `Tira da frente ${id('rodape')}, travessa de trás ${id('rodapeT')}, ${r.fix.nRodP} parafusos 4,0 × 40, cola, parafusadeira, broca de 3 mm.`,
+  if (r.rp) P.push({ t: `Rodapé do móvel (${[id('rodape'), id('rodapeT')].filter(Boolean).join(', ')})`, tp: '20 min · 2 pessoas', usa: `Tira da frente ${id('rodape')}, travessa de trás ${id('rodapeT')}, ${fo ? 8 : r.fix.nRodP} parafusos 4,0 × 40, cola, parafusadeira, broca de 3 mm.`,
     sub: ['Deixe o móvel deitado de costas. A parte das laterais que sobra embaixo da base é o espaço do rodapé.',
-      `Tira da frente: fica embaixo da base, entre as laterais, recuada ${n(o.rodape.recuo)} mm da frente${o.rodape.recuo ? ' (assim o pé não bate nela)' : ' (rente com a frente)'}.`,
+      ...(fo ? ['Com forro, a tira e a travessa já estão presas na base (passo do forro). Falta prender as pontas.'] : []),
+      `Tira da frente: fica embaixo da base, entre as laterais, ${o.rodape.recuo ? `recuada ${n(o.rodape.recuo)} mm da frente (assim o pé não bate nela)` : 'rente com a frente'}.`,
       `Travessa de trás: fica embaixo da base, entre as laterais, ${r.recorte ? `${n(r.recorte.e)} mm para a frente da borda de trás, para não bater no rodapé da casa` : 'rente com a borda de trás'}.`,
-      'Passe cola nas pontas e na borda de cima de cada uma. Parafuse 2 parafusos em cada ponta, pelo lado de fora das laterais, e os outros por cima da base, descendo na borda da tira (furo-piloto antes).'],
+      fo ? 'Parafuse 2 parafusos em cada ponta, pelo lado de fora das laterais, com furo-piloto antes.' : 'Passe cola nas pontas e na borda de cima de cada uma. Parafuse 2 parafusos em cada ponta, pelo lado de fora das laterais, e os outros por cima da base, descendo na borda da tira (furo-piloto antes).'],
     at: 'O rodapé é que segura o peso do móvel. Não esqueça a cola.',
     se: 'Se o chão não for plano, coloque calços de plástico embaixo das laterais antes de encostar o móvel na parede.',
     conf: 'O móvel em pé fica firme, sem balançar, e encosta na parede por cima do rodapé da casa.' });
   if (r.bs) { const b = r.bs, rc = o.rodCasa || {}, ids = ['bsF', 'bsT', 'bsLE', 'bsLD', 'bsTr'].map(id).filter(Boolean).join(', ');
-    P.push({ t: `Base solta (${ids})`, tp: '40 min · 2 pessoas', usa: `Frente ${id('bsF')}, trás ${id('bsT')}, lateral esquerda ${id('bsLE')}, lateral direita ${id('bsLD')}${b.nTr ? ', ' + b.nTr + ' travessas ' + id('bsTr') : ''}, ${r.fix.nBsQ + r.fix.nBsM} parafusos 4,0 × 40, cola, 8 calços plásticos, esquadro, 2 grampos de canto (grampo sargento angular 90°), nível de bolha, trena, parafusadeira, broca de 3 mm.`,
+    P.push({ t: `Base solta (${ids})`, tp: '40 min · 2 pessoas', usa: `Frente ${id('bsF')}, trás ${id('bsT')}, lateral esquerda ${id('bsLE')}, lateral direita ${id('bsLD')}${b.nTr ? ', ' + b.nTr + ' travessas ' + id('bsTr') : ''}, ${fo ? `${r.fix.nBsQ} parafusos 4,0 × 40, ${r.fix.nBsM} parafusos 4,0 × ${cL}` : `${r.fix.nBsQ + r.fix.nBsM} parafusos 4,0 × 40`}, cola, 8 calços plásticos, esquadro, 2 grampos de canto (grampo sargento angular 90°), nível de bolha, trena, parafusadeira, broca de 3 mm.`,
       sub: [`A base é uma moldura fechada de 4 peças, de ${n(b.Wb)} × ${n(b.Db)} mm (veja o desenho): a frente ${id('bsF')} e a trás ${id('bsT')} (${n(b.Wb)} mm) ficam por fora; a lateral esquerda ${id('bsLE')} e a direita ${id('bsLD')} (${n(b.Ls)} mm) ficam entre elas, nas pontas.`,
         'Monte no chão, de cabeça para cima. Em cada canto, encoste a lateral na frente (ou na trás), prenda as duas com o grampo de canto e confira com o esquadro: 90°.',
         'Com o grampo apertando, passe cola, faça furo-piloto e parafuse 2 parafusos, pela frente (ou pela trás), entrando no topo da lateral. Faça os 4 cantos.',
@@ -569,7 +611,8 @@ function textoIA(r) {
     if (a.tipo === 'gavetas') return `${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : o.puxador.tipo === 'passante' ? ', sem puxador aparente (puxador passante: fresta de 2 cm entre as frentes)' : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`;
     if (a.tipo === 'forno') return `nicho aberto com um forno elétrico de bancada (${n(a.hh / 10)} cm, ${pct}%), com um palmo livre em volta do forno`;
     if (a.tipo === 'portas') return `${a._np === 1 ? '1 porta fechada' : (a._np || 2) + ' portas fechadas lado a lado'} (${n(a.hh / 10)} cm, ${pct}%)${o.puxador.tipo === 'perfil' ? (o.puxador.pos === 'lado' ? ', com perfil puxador de alumínio fino em pé, na borda do lado oposto às dobradiças' : ', com perfil puxador de alumínio fino no topo') : o.puxador.tipo === 'botao' ? ', com puxador pequeno' : o.puxador.tipo === 'passante' ? `, sem puxador aparente: a porta passa 2 cm da caixa ${o.parede ? 'para baixo' : 'para cima'} (puxador passante)` : ''}`;
-    return `vão aberto sem porta (${n(a.hh / 10)} cm, ${pct}%)${a.pint ? `, com ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : ''}${a.cab ? ', com cabideiro' : ''}`;
+    const q = (r.nichos || []).find(x => x.andar === a);
+    return `vão aberto sem porta (${n(a.hh / 10)} cm, ${pct}%)${q ? `, dividido em ${q.nv} nichos por ${q.nv - 1} divisória${q.nv > 2 ? 's' : ''} em pé (vãos de ${q.cols.map(c => n(c / 10)).join(' e ')} cm)${q.fora ? ', com a borda da frente da divisória na cor de fora' : ''}` : ''}${a.pint ? `, com ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : ''}${a.cab ? ', com cabideiro' : ''}`;
   };
   if (cols.length > 1) {
     const linhas = cols.map((k, c) => `Coluna ${c + 1} (${c === 0 ? 'esquerda' : c === cols.length - 1 ? 'direita' : 'do meio'}, ${Math.round(k.w / r.Wi * 100)}% da largura), de cima para baixo: ${k.andares.slice().reverse().map((a, i) => (i + 1) + ') ' + desc(a)).join('; ')}.`);
@@ -598,6 +641,7 @@ function textoIA(r) {
     o.tamp.usa ? `Em cima, um tampo de MDF ${o.tamp.sobra ? 'que passa ' + n(o.tamp.sobra / 10) + ' cm dos lados e da frente' : 'rente à caixa'}.` : '',
     o.rodizio.usa ? `O móvel fica sobre 4 rodízios pequenos (${n(o.rodizio.h / 10)} cm).` : '',
     'Não acrescente portas, prateleiras, puxadores ou vãos que não estão descritos. Não mude as proporções das faixas.',
+    r.forro ? `Todo o interior (laterais, base, tampo por dentro, fundo e prateleiras) é revestido na cor ${MOVEL.coresDe(o).dentro.txt.toLowerCase()}. As bordas da frente da caixa e o lado de fora ficam na cor ${MOVEL.coresDe(o).caixa.txt.toLowerCase()}.` : '',
     `Cenário: ${p.ambiente.toLowerCase()}, com o móvel em destaque no centro. Fundo ${claro ? 'em tom médio ou escuro, para o móvel claro contrastar' : 'claro, para o móvel contrastar'}.`,
     'Antes de gerar, confira: número de faixas, proporção entre elas e tamanho do forno dentro do nicho.'
   ].filter(Boolean).join('\n');
