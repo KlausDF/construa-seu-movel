@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 27 · 22/12/2026 13h36 (Brasília) · app 2026-12-19e**
+**Código REG-BIB · versão 28 · 22/12/2026 14h40 (Brasília) · app 2026-12-19f**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
 
@@ -90,6 +90,9 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - Todas as tiras em pé do móvel têm a mesma altura, e gavetas de mesmo vão têm caixas iguais. A descida dos dedos é de 20 mm ou mais (15 mm em gaveta baixa).
   - As 2 tiras são unidas com 4,0 × 40 por baixo. O L é preso com 2 cadeirinhas em cada ponta, por trás, depois das corrediças (o gabarito delas passa por ali).
   - Onde não vale: no aéreo (o L ficaria embaixo, no lugar da corrediça) as gavetas usam a cava reta; nas portas também. No porta-temperos, só o cesto de cima tem o L.
+- **A32. Gaveta pronta, frente aplicada (Klaus, 22/12, app 19f).** Em todo móvel a gaveta é uma caixa completa (2 laterais, frente da caixa, traseira e fundo) que funciona sozinha no trilho. A frente que aparece é aplicada por fora dela, por último, com parafusos de dentro para fora.
+  - Profundidade: a caixa tem o comprimento da corrediça e nunca ocupa o lugar da frente. Frente sobreposta: a caixa para rente à borda do móvel. Embutida ou interna: a caixa recua a espessura da frente. Cava reta: recua também o calço, e a frente larga (`cavT`) é a frente da caixa.
+  - 3D: na vista explodida a caixa anda inteira (`bloco`) e a frente se solta para a frente dela. O manual tem a figura `frenteGav`. O teste R18 confere caixa completa, profundidade e frente por fora.
   - Gaveta baixa demais (caixa com menos de 5,2 cm, ou 6 cm com corrediça oculta): alerta `cavaL`, com conserto para a cava reta.
   - O `verificar` confere tiras na lista, vão fechado, dedos, e a passagem da caixa, da corrediça e da gaveta de cima. O teste R17 confere o 3D.
 

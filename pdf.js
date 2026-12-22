@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19e', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19f', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -223,7 +223,7 @@ function ONDE(r, x) {
     foFun: 'Por dentro, encostado no fundo da caixa: é o primeiro forro a entrar', foLat: 'Por dentro, encostado nas laterais, de cima a baixo', foHor: 'Por dentro, em cima da base e embaixo do tampo, entre os forros das laterais',
     prat: 'Entre os andares', gfi: 'Frente da gaveta interna, atrás da porta', tira: 'Na frente, entre o módulo de cima e o teto', rodape: 'Embaixo da base, entre as laterais, recuada', rodapeT: 'Embaixo da base, atrás, entre as laterais', bsF: 'Base solta (no chão, embaixo do móvel): frente, por fora', bsT: 'Base solta: trás, por fora (lado da parede)', bsLE: 'Base solta: lateral esquerda, entre a frente e a trás', bsLD: 'Base solta: lateral direita, entre a frente e a trás', bsTr: 'Base solta: travessas por dentro, a cada 30 cm no máximo', gil: 'Lados da caixa do gaveteiro interno (montada fora do móvel)', git: 'Em cima e embaixo da caixa do gaveteiro interno, entre as laterais dela', gtf: 'Tiras de cima e de baixo do gaveteiro interno, na frente', gtt: 'Tiras de cima e de baixo do gaveteiro interno, atrás', gpr: 'Apoiada em cima do gaveteiro interno, de lateral a lateral', gef: 'Em pé, entre a lateral do móvel e o gaveteiro, 10 cm para dentro (fecha o espaço da dobradiça)', get: 'Em pé, entre a lateral do móvel e o gaveteiro, atrás', gab: 'Ferramenta: gabarito para pôr as corrediças (não vai no móvel)', gabt: 'Ferramenta: taco colado na ponta do gabarito (não vai no móvel)', gabp: 'Ferramenta: gabarito para furar os pinos das prateleiras (não vai no móvel)', porta: 'Na frente do vão, com dobradiças', pint: 'Dentro do vão (prateleira solta ou fixa)', dcol: 'Em pé, entre as colunas (da base ao tampo)', div: 'Entre as gavetas', frente: o.frentes === 'embutidas' ? 'No vão da gaveta' : 'Na frente da gaveta, por fora', glat: 'Lados das gavetas',
     cavT: 'Na frente da caixa da gaveta, por fora das laterais: fecha a cava', cavG: 'Entre a caixa da gaveta e a frente: abre o espaço dos dedos', cavH: 'Fixa no móvel, deitada, em cima de cada gaveta, rente à frente da caixa', cavV: 'Fixa no móvel, em pé em cima da tira deitada: fecha o vão da cava', cavC: 'Atrás da porta, perto da borda da cava', cavF: 'Atrás do calço da porta: fecha a cava por dentro',
-    gfr: /^Traseira/.test(x.nome) ? 'Atrás da caixa da gaveta, entre as laterais' : 'Frente e fundo da caixa da gaveta', gfun: 'Embaixo de cada gaveta', tamp: o.tamp.sobra ? `Por cima de tudo, sobra ${o.tamp.sobra} mm` : 'Por cima de tudo, justo' })[x.cod] || '';
+    gfr: /^Traseira/.test(x.nome) ? 'Atrás da caixa da gaveta, entre as laterais' : 'Frente e traseira da caixa da gaveta. A frente que aparece vai por fora, depois', gfun: 'Embaixo de cada gaveta', tamp: o.tamp.sobra ? `Por cima de tudo, sobra ${o.tamp.sobra} mm` : 'Por cima de tudo, justo' })[x.cod] || '';
 }
 function BORDAS(r, x) {
   r = x._r || r;
@@ -358,7 +358,7 @@ function manual(r) {
     c.p(s.tp, { fs: 8.5, cor: GRAY, after: 1 });
     c.box('Você vai usar:', s.usa, [234, 242, 252], [160, 190, 230]);
     c.p('Como fazer', { b: true, after: 1 }); c.lista(s.sub, true);
-    if (s.fig) { const [fn, fa] = String(s.fig).split(':'); if (DESENHO.FIGS[fn]) c.fig(DESENHO.FIGS[fn](r, fa), 62); }
+    [s.fig, s.fig2].filter(Boolean).forEach(q => { const [fn, fa] = String(q).split(':'), f = DESENHO.FIGS[fn] && DESENHO.FIGS[fn](r, fa); if (f) c.fig(f, 62); });
     if (s.at) c.box('Atenção:', s.at, [255, 243, 205], [224, 168, 0]);
     if (s.se) c.box('? Se der errado ou tiver dúvida:', s.se, [232, 241, 251], [21, 101, 192]);
     if (s.conf) c.box('Confira:', s.conf, [234, 246, 236], [140, 199, 154]);

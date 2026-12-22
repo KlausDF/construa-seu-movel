@@ -64,7 +64,7 @@
       const pi = (r.pints || []).find(k => k.andar === a); if (pi) pi.ys.forEach(y => B(X(a.x0 + (a.w - pi.larg) / 2), by + y, Dcx - rec - (pi.prof || Din), pi.larg, t, pi.prof || Din, corIn, { cod: 'pint' }));
       const cb = (r.cabs || []).find(k => k.andar === a); if (cb) out.push({ tubo: true, x: ox + X(a.x0) + 5, y: oy + by + cb.y, z: z0 + Din / 2, w: a.w - 10 });
     });
-    // gavetas: frente + caixa (a caixa só aparece com a gaveta aberta)
+    // gavetas: a caixa é uma peça pronta (2 laterais, frente, traseira e fundo) e a frente que aparece vai por fora dela, aplicada por último (Klaus 22/12)
     const zf = o.frentes === 'embutidas' ? Dcx - eP : Dcx;
     (r.gav || []).forEach(g => {
       (g.divX || []).forEach(cx => B(X(g.x0 + cx - t / 2), by + g.andar.y0, z0, t, g.andar.hh, Din, corIn, { cod: 'div' }));
@@ -72,21 +72,28 @@
       g.gavs.forEach(d => {
         const sai = abertas ? Math.min(d.cor || 400, 450) * 0.6 : 0;
         if (interno && !abertas) return;
-        const fz = interno ? zf - 120 : zf;
+        const fz = interno ? Dcx - d.recuo : zf;   // fz: onde a caixa (ou o calço) encontra a frente aplicada
         if (d.cavL) [d.cavL.h, d.cavL.v].forEach(q => B(X(q.x), by + q.y, zf - (q.cod === 'cavV' ? t : 0) - q.d, q.w, q.h, q.d, corG, { cod: q.cod }));   // cava em L: fixa no móvel, não corre com a gaveta
         const ini = out.length, mv = { gav: sai, interno: !!interno };   // tudo o que corre com a gaveta (para o movimento de abrir)
         if (!d.sem) B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, interno ? t : eP, interno ? corIn : corG, { frente: true, cod: interno ? 'gfi' : 'frente' });
         if (d.perf && !d.sem) B(X(d.fx), by + d.fy + d.fh, fz + sai, d.fw, d.perf, eP, 0x9aa3ad);
         if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - zc - dc + sai, yb = by + (d.yb !== undefined ? d.yb : d.fy + 15);
-          B(bx, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + d.bw - t, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + t, yb, bz, d.bw - 2 * t, bh, t, corIn, { cod: 'gfr' }); if (d.cavT) B(X(d.cavT.x), by + d.cavT.y, fz - 2 * t + sai, d.cavT.w, d.cavT.h, t, corG, { cod: 'cavT' }); B(bx, yb - 6, bz, d.bw, 6, dc, corIn, { cod: 'gfun' });
+          B(bx, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + d.bw - t, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); 
+          // com a cava reta, a frente larga (cavT) é a frente da caixa; nas outras há uma frente igual à traseira. Na oculta, o fundo fica entre as laterais e as duas se apoiam nele
+          const oc = o.corredica && o.corredica.tipo === 'oculta', reb = oc ? d.g.cf.rebaixo : 0, yF = oc ? reb + t : 0;
+          (d.cavT ? [bz] : [bz, bz + dc - t]).forEach(z => B(bx + t, yb + yF, z, d.bw - 2 * t, bh - yF, t, corIn, { cod: 'gfr' })); if (d.cavT) B(X(d.cavT.x), by + d.cavT.y, fz - 2 * t + sai, d.cavT.w, d.cavT.h, t, corG, { cod: 'cavT' }); if (oc) B(bx + t, yb + reb, bz, d.bw - 2 * t, t, dc, corIn, { cod: 'gfun' }); else B(bx, yb - 6, bz, d.bw, 6, dc, corIn, { cod: 'gfun' });
           // corrediças: a parte fixa presa na lateral e a parte que corre junto com a gaveta
           const fo = (bx - X(d.x0)), yc = by + d.y0 + 40, z0c = fz - zc - dc;
           (d.cavS || []).forEach(q => B(X(q.x), by + q.y, fz - t + sai, q.w, q.h, t, corG, { cod: 'cavG' }));
           const lados = d.corr === 'esq' ? [0] : d.corr === 'dir' ? [1] : d.corr === '' ? [] : [0, 1];   // porta-temperos em diagonal: só um lado por cesto
-          if (o.corredica && o.corredica.tipo === 'oculta') [bx + t / 2 - 6, bx + d.bw - t / 2 - 6].filter((v, k) => lados.includes(k)).forEach(cx => { B(cx, yb - 6 - 14, z0c, 12, 14, dc, 0x6f7780); B(cx + 2, yb - 6 - 10, bz, 8, 10, dc, 0xb8c0c8); });
+          if (oc) [bx + t, bx + d.bw - t - 12].filter((v, k) => lados.includes(k)).forEach(cx => { B(cx, yb + reb - 14, z0c, 12, 14, dc, 0x6f7780); B(cx + 2, yb + reb - 10, bz, 8, 10, dc, 0xb8c0c8); });
           else [[X(d.x0), 1], [bx + d.bw, 1]].filter((v, k) => lados.includes(k)).forEach(([cx]) => { const w = Math.max(fo, 6); B(cx, yc - 22.5, z0c, w * 0.5, 45, dc, 0x6f7780); B(cx + w * 0.5, yc - 17.5, bz, w * 0.5, 35, dc, 0xb8c0c8); });
         }
         for (let k = ini; k < out.length; k++) if (out[k].c !== 0x6f7780) Object.assign(out[k], mv); else if (interno) out[k].interno = true;
+        // vista explodida: a caixa anda inteira (mesmo centro para todas as peças dela) e a frente se solta para a frente; o calço da cava fica no meio do caminho
+        if (abertas && d.bw) { const dc = d.cl || d.cor || 400, cc = [ox + X(d.fx + d.fw / 2), oy + by + d.y0 + d.hr / 2, fz - zc - dc / 2 + sai], sol = 0.4 * dc + 60;
+          for (let k = ini; k < out.length; k++) { const q = out[k]; if (q.c === 0x6f7780) continue; const fr = q.frente || q.c === 0x9aa3ad;
+            q.bloco = { c: fr && d.unica ? [cc[0], q.y + q.h / 2, cc[2]] : cc, sol: fr ? sol : q.cod === 'cavG' ? sol / 2 : 0 }; } }
       });
     });
     // portas (abertas giram na dobradiça)
@@ -139,9 +146,9 @@
         const A = new THREE.Vector3(...P.A), Bv = new THREE.Vector3(bx, y, z), d = Bv.clone().sub(A), L = d.length();
         q.o.position.copy(A).add(Bv).multiplyScalar(0.5); q.o.scale.set(1, Math.max(1, L), 1); q.o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); q.o.visible = estE < 0.05; return;
       }
-      const ex = (estE > 0 && alvo) ? q.c.clone().sub(alvo).multiplyScalar(0.55 * estE).add(new THREE.Vector3(0, subE * estE, 0)) : null;
+      const ex = (estE > 0 && alvo) ? (q.bloco ? new THREE.Vector3(...q.bloco.c) : q.c.clone()).sub(alvo).multiplyScalar(0.55 * estE).add(new THREE.Vector3(0, subE * estE, q.bloco ? q.bloco.sol * estE : 0)) : null;
       q.o.position.copy(q.base); if (ex) q.o.position.add(ex);
-      if (q.gav) q.o.position.z -= q.gav * (1 - estA);
+      if (q.gav) q.o.position.z -= q.gav * (1 - estA * (1 - estE));   // explodida: a gaveta já sai do móvel, não precisa correr de novo
       if (q.interno) q.o.visible = estA > 0.03;
       if (q.ang) q.o.rotation.y = q.ang * estA;
       if (q.angX) q.o.rotation.x = q.angX * estA;
@@ -157,7 +164,7 @@
     if (grupo) { cena.remove(grupo); grupo.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
     grupo = new THREE.Group(); mov = [];
     const todasL = todas(R, true), lista = todasL.filter(b => !b.casa), casa = todasL.filter(b => b.casa), mats = {};
-    const reg = (o, b, extra) => mov.push(Object.assign({ o, base: o.position.clone(), c: new THREE.Vector3(b.x + (b.w || 0) / 2, b.y + (b.h || 0) / 2, b.z + (b.d || 0) / 2), hy: (b.h || 0) / 2, gav: b.gav || 0, interno: !!b.interno }, extra || {}));
+    const reg = (o, b, extra) => mov.push(Object.assign({ o, base: o.position.clone(), c: new THREE.Vector3(b.x + (b.w || 0) / 2, b.y + (b.h || 0) / 2, b.z + (b.d || 0) / 2), hy: (b.h || 0) / 2, gav: b.gav || 0, bloco: b.bloco, interno: !!b.interno }, extra || {}));
     const mat = c => mats[c] || (mats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: c === 0x9aa3ad ? 0.6 : 0 }));
     const linha = new THREE.LineBasicMaterial({ color: 0x3a3630, transparent: true, opacity: 0.55 });
     const caixa = b => { const g = new THREE.BoxGeometry(b.w, b.h, b.d), m = new THREE.Mesh(g, mat(b.c)); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), linha)); return m; };
@@ -199,7 +206,7 @@
     const caixaT = new THREE.Box3().setFromObject(grupo), tam = caixaT.getSize(new THREE.Vector3());
     alvo = caixaT.getCenter(new THREE.Vector3());
     // explodido: a peça mais baixa desce 0,55 × a distância ao centro; sobe tudo o bastante para ela ficar 4 cm acima do piso
-    subE = mov.filter(q => !q.pistao).reduce((m, q) => Math.max(m, -(q.c.y + 0.55 * (q.c.y - alvo.y) - (q.hy || 0))), 0); if (subE > 0) subE += 40;
+    subE = mov.filter(q => !q.pistao).reduce((m, q) => Math.max(m, -(q.c.y + 0.55 * ((q.bloco ? q.bloco.c[1] : q.c.y) - alvo.y) - (q.hy || 0))), 0); if (subE > 0) subE += 40;
     estE = eS; estA = aS; pose();
     casa.forEach(b => { const m = caixa(b); m.position.set(b.x + b.w / 2, b.y + b.h / 2, b.z + b.d / 2); grupo.add(m); });   // rodapé da casa: fixo, não explode nem conta no enquadramento
     tamMov = tam; esf.r = distancia();

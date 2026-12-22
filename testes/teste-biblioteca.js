@@ -1,5 +1,6 @@
 // TESTE DA BIBLIOTECA (código TB-BIB) – regras REG-BIB do app Construa seu Móvel.
 // Roda: node testes/teste-biblioteca.js [variações por modelo, padrão 150]
+// Em partes, ao mesmo tempo: SO=criado,buffet node testes/teste-biblioteca.js (SO=zero roda só o Montar do zero).
 // Todo modelo novo só entra na biblioteca se este teste passar com 0 falhas.
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..');
@@ -40,8 +41,15 @@ function regras(nome, R, padrao) {
       ok(pc, nome + ': o 3D mostra ' + b.cod + ', que não está na lista de peças');
       if (pc) ok(b.c === (CO[pc.corTipo] || CO.Branco), nome + ': no 3D, ' + pc.id + ' ' + pc.nome + ' não está na cor da peça (' + pc.corTxt + ')');
       // R12: o 3D tem a mesma medida de alguma peça da lista com esse código (desenho e corte batem)
-      if (pc && !/^(glat|gfr|gfun|porta|tampo)$/.test(b.cod)) { const m = [b.w, b.h, b.d].sort((x, y) => x - y), bate = rm.pecas.filter(x => x.cod === b.cod).some(x => { const q = [x.L, x.C, x.esp].sort((u, v) => u - v); return q.every((v, i) => Math.abs(v - m[i]) < 1.1); });
+      if (pc && !/^(porta|tampo)$/.test(b.cod)) { const m = [b.w, b.h, b.d].sort((x, y) => x - y), bate = rm.pecas.filter(x => x.cod === b.cod).some(x => { const q = [x.L, x.C, x.esp].sort((u, v) => u - v); return q.every((v, i) => Math.abs(v - m[i]) < 1.1); });
         ok(bate, nome + ': no 3D, ' + b.cod + ' mede ' + m.map(v => Math.round(v * 10) / 10).join(' × ') + ', diferente da lista de peças (' + rm.pecas.filter(x => x.cod === b.cod).map(x => x.L + ' × ' + x.C + ' × ' + x.esp).join(' / ') + ')'); } }))); }
+  // R18: gaveta pronta com frente aplicada (Klaus 22/12): no 3D toda gaveta tem a caixa completa, a caixa não passa da frente do móvel, cabe até o fundo, e a frente (ou o calço da cava) só encosta nela por fora
+  (R.mods || [R]).forEach(rm => { const bs = DESENHO3D.caixas(rm, true), nq = c => bs.filter(b => b.cod === c).length, gs = (rm.gavs || []).filter(d => d.cor && d.bw), cav = gs.filter(d => d.cavT).length, em = rm.p.opt.frentes === 'embutidas';
+    ok(nq('glat') === 2 * gs.length && nq('gfun') === gs.length && nq('gfr') + nq('cavT') === 2 * gs.length && nq('cavT') === cav, nome + ': no 3D, falta peça na caixa da gaveta');
+    gs.forEach((d, i) => { const q = nome + ': gaveta ' + (i + 1), rec = d.recuo - (d.cavT ? rm.t : 0); ok((d.cl || d.cor) + d.recuo <= rm.Din + 0.01, q + ': a caixa não cabe na profundidade');
+      ok(rec >= (d.g.andar.interno || em ? d.eF : 0) - 0.01, q + ': a frente aplicada não tem lugar na frente da caixa'); });
+    ['frente', 'gfi'].forEach(c => bs.filter(b => b.cod === c).forEach(f => { const cx = bs.filter(b => b.bloco && b.bloco.sol === 0 && /^(glat|gfr|gfun|cavT)$/.test(b.cod) && Math.abs(b.bloco.c[0] - f.bloco.c[0]) < 1 && b.bloco.c[1] > f.y && b.bloco.c[1] < f.y + f.h && Math.abs(b.bloco.c[2] - f.bloco.c[2]) < 1), fim = Math.max(...cx.map(b => b.z + b.d)), vao = f.z - fim;
+      ok(cx.length >= 5 && f.bloco.sol > 0 && (Math.abs(vao) < 0.1 || Math.abs(vao - rm.t) < 0.1 && bs.some(b => b.cod === 'cavG')), nome + ': no 3D, a frente aplicada não encosta na caixa por fora (vão ' + vao + ')'); })); });
   // R14: filete da frente (Klaus 22/12): com forro, nenhuma peça de dentro chega a menos de 1 cm da borda da frente no 3D, e o forro para exatamente nela
   (R.mods || [R]).filter(rm => rm.forro).forEach(rm => { const fr = DESENHO3D.caixas(rm, false).filter(b => /^(foLat|foHor|prat|div|pint)$/.test(b.cod || ''));
     ok(fr.length && fr.every(b => Math.abs(b.z + b.d - (rm.Dcx - 10)) < 0.6), nome + ': com forro, peça de dentro fora do filete de 1 cm'); });
@@ -116,7 +124,7 @@ for (const m of MODELOS.lista.filter(x => !process.env.SO || process.env.SO.spli
   resumo.push((falhas.length === f0 ? 'OK   ' : 'FALHA') + ' ' + m.nome + (falhas.length > f0 ? ' – ' + (falhas.length - f0) + ' falhas' : ''));
 }
 // R8: "Montar do zero" (Klaus 18/12): combinações sorteadas de base, colunas, o que vai em cada coluna, fundo, frentes e cores
-{ const f0 = falhas.length, lays = MODELOS.LAYOUTS.map(x => x[0]); let zOk = 0, zBloq = 0;
+if (!process.env.SO || process.env.SO.split(',').includes('zero')) { const f0 = falhas.length, lays = MODELOS.LAYOUTS.map(x => x[0]); let zOk = 0, zBloq = 0;
   for (let i = 0; i < NVAR * 2; i++) {
     const nc = 1 + Math.floor(rnd() * 4), base = pick(['rodizio', 'rodape', 'chao', 'parede']);
     const W = { L: Math.min(1800, Math.round(nc * (300 + rnd() * 300))), A: base === 'parede' ? Math.round(400 + rnd() * 500) : Math.round(600 + rnd() * 1400), P: Math.round(300 + rnd() * 300), base,
