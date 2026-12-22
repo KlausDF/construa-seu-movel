@@ -392,6 +392,24 @@ function figGaveta(r) {
   it.push({ k: 't', x: ex + w9 / 2, y: -45, s: 'Frente interna: 4 parafusos para a frente', sz: 9, b: true });
   return { w: ex + w9 + 20, h: g.bh + 20, x0: -10, y0: -70, items: it };
 }
+// gaveta vista de cima: a caixa pronta (4 lados e fundo) e, solta na frente dela, a frente que é aplicada por último (Klaus 22/12). k: 'gfi' mostra a gaveta interna
+function figFrenteGav(r, k) {
+  const vis = (r.gavs || []).filter(x => !x.sem), d = vis.find(x => k === 'gfi' ? x.g.andar.interno : !x.g.andar.interno) || vis[0]; if (!d || !d.cor) return null;
+  const it = [], t = r.t, dc = d.cl || d.cor, W = Math.max(d.fw, d.bw, d.cavT ? d.cavT.w : 0), xB = (W - d.bw) / 2, xF = (W - d.fw) / 2, id = c => (r.idDe ? r.idDe(c) : '') || '', int = d.g.andar.interno, solta = 110, dir = W + 60;
+  const R = (x, y, w, h, f) => it.push({ k: 'r', x, y, w, h, f }), T = (x, y, s, ex) => it.push(Object.assign({ k: 't', x, y, s, sz: 8, a: 'start' }, ex || {}));
+  R(xB, 0, t, dc, C.mdf2); R(xB + d.bw - t, 0, t, dc, C.mdf2); R(xB + t, dc - t, d.bw - 2 * t, t, C.mdf2);
+  if (d.cavT) R((W - d.cavT.w) / 2, -t, d.cavT.w, t, C.mdf2); else R(xB + t, 0, d.bw - 2 * t, t, C.mdf2);
+  const y0 = d.cavT ? -t : 0, yC = y0 - (d.cavS ? solta : 0), yF = yC - solta - d.eF - (d.cavS ? t : 0);
+  if (d.cavS) R((W - d.cavS[0].w) / 2, yC - t, d.cavS[0].w, t, C.mdf2);
+  R(xF, yF, d.fw, d.eF, C.frente);
+  [xB + 50, xB + d.bw - 50].forEach(x => it.push({ k: 'l', x1: x, y1: y0 + t + 25, x2: x, y2: yF + d.eF, col: C.red, dash: true }, { k: 'c', x, y: y0 + t + 25, r: 7, f: C.red }));
+  const fino = d.bw < 330, cx = fino ? dir : W / 2, al = fino ? 'start' : 'middle';   // caixa estreita (porta-temperos): o texto vai do lado
+  T(cx, dc / 2 + 20, '1. Caixa pronta', { a: al, b: true, sz: 9 }); T(cx, dc / 2 - 30, `${n(d.bw)} × ${n(dc + (d.cavT ? t : 0))} mm`, { a: al });
+  T(dir, y0 + t / 2 - 8, `${id(d.cavT ? 'cavT' : 'gfr')} frente da caixa`); if (d.cavS) T(dir, yC - t / 2 - 8, `${id('cavG')} calço da cava`);
+  T(dir, yF + d.eF / 2 - 8, `2. ${id(int ? 'gfi' : 'frente')} frente aplicada`, { b: true });
+  T(W / 2, yF - 60, 'Vista de cima. Vermelho = parafusos, de dentro da caixa para a frente', { a: 'middle', b: true, sz: 9 });
+  return { w: W + 420, h: dc + 20, x0: -20, y0: yF - 90, items: it };
+}
 function figDiv(r, gi) {
   const g = r.gav.filter(x => x.nc > 1)[gi || 0] || r.gav[0];
   const it = [], W = g.andar.w, Dd = r.Din, np = MOVEL.nPar(Dd, r.fix.esp);
@@ -448,7 +466,7 @@ function figCavaL(r, d) {
   return { w: 1100, h: Math.max(Y(L.v.y + L.v.h), topo + cav) + 90, x0: -620, y0: -140, items: it };
 }
 const DES = { abertas: false };
-const FIGS = { forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, divisoria: figDiv, porta: figPorta, cava: figCava };
+const FIGS = { forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, frenteGav: figFrenteGav, divisoria: figDiv, porta: figPorta, cava: figCava };
 
 // ---------- textos sem encavalar (Klaus 19/12) ----------
 // Nenhum texto pode ficar em cima de linha, de medida ou de outro texto, em nenhum móvel.

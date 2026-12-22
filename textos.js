@@ -528,7 +528,7 @@ function passos(r) {
         `Parafuse os 4,0 × ${r.fix.compCav} de dentro para fora. Feche e confira a folga; se estiver torta, solte, ajuste e aperte de novo.`],
       at: 'Nunca fure por fora: o parafuso apareceria na frente. Use calços e frente juntos: sem os calços, os dedos não entram.',
       se: 'Se a frente ficar torta, solte os parafusos, use os calços de 2 mm de novo e aperte.',
-      conf: `Os dedos entram pela abertura de ${n(r.cava.h)} mm e seguram a frente por trás, com ${t} mm de espaço. ${unica ? 'O conjunto sai e entra' : 'As gavetas saem e entram'} sem raspar.`, fig: 'cava:gav' };
+      conf: `Os dedos entram pela abertura de ${n(r.cava.h)} mm e seguram a frente por trás, com ${t} mm de espaço. ${unica ? 'O conjunto sai e entra' : 'As gavetas saem e entram'} sem raspar.`, fig: 'cava:gav', fig2: 'frenteGav' };
   };
   // porta-temperos (Klaus 19/12): cestos no lugar de gavetas, corrediças em diagonal e uma frente única
   const cestos = x => typeof x === 'string' ? x.replace(/cada gaveta/g, 'cada cesto').replace(/ela encaixa/g, 'ele encaixa').replace(/das gavetas/g, 'dos cestos').replace(/Das gavetas/g, 'Dos cestos').replace(/da gaveta/g, 'do cesto').replace(/na gaveta/g, 'no cesto').replace(/cada gaveta/g, 'cada cesto').replace(/\bA gaveta/g, 'O cesto').replace(/\ba gaveta/g, 'o cesto').replace(/gavetas/g, 'cestos').replace(/gaveta/g, 'cesto') : Array.isArray(x) ? x.map(cestos) : x;
@@ -562,7 +562,7 @@ function passos(r) {
         'Feche e confira a folga em volta. Se estiver torta, solte os parafusos de um cesto, ajuste e aperte de novo.'],
       at: 'A frente é que une os cestos: aperte todos os parafusos. Nunca fure por fora, o parafuso apareceria na frente.',
       se: 'Se o conjunto raspar ou fechar torto, confira se os trilhos estão paralelos e regule as travas da frente da corrediça (veja o manual da marca).',
-      conf: `A frente cobre a caixa com folga igual em volta, e os ${g.nl} cestos saem e entram juntos, lisos${r.p.opt.corredica.amort ? ', fechando sozinhos no fim' : ''}.` });
+      conf: `A frente cobre a caixa com folga igual em volta, e os ${g.nl} cestos saem e entram juntos, lisos${r.p.opt.corredica.amort ? ', fechando sozinhos no fim' : ''}.`, fig: 'frenteGav' });
   });
   if ((r.nGav || r.nPor) && o.puxador.tipo === 'perfil') P.push({ t: 'Perfil puxador', tp: '20 min · 1 pessoa + adulto para serrar', usa: 'Perfil de alumínio, arco de serra, lima, trena, fita crepe.',
     sub: [`Marque no perfil ${(() => { const q = {}; r.gavs.filter(d => !d.g.andar.interno && !d.sem).forEach(d => q[d.fw] = (q[d.fw] || 0) + 1); (r.portas || []).forEach(d => { const l = d.perfPos === 'lado' ? d.hTot : d.w; q[l] = (q[l] || 0) + 1; }); return Object.keys(q).map(w => q[w] + ' pedaço' + (q[w] > 1 ? 's' : '') + ' de ' + w + ' mm').join(' e '); })()}. Enrole fita crepe no lugar do corte, para não riscar.`,
@@ -575,7 +575,7 @@ function passos(r) {
   if (gCava.length) P.push(passoFrenteCava(gCava, false));
   const nGavF = r.gavs.filter(d => !d.unica && !(gCava.length && !d.g.andar.interno)).length;
   if (nGavF) P.push({ t: gCava.length ? 'Frentes das gavetas de dentro' : 'Frentes das gavetas', tp: '30 min · 2 pessoas', usa: `Frentes ${id(gCava.length ? 'gfi' : 'frente')}, ${4 * nGavF} parafusos 3,5 × 25, fita dupla face, calços de 2 mm, broca de 3 mm, fita crepe.`,
-    sub: [o.frentes === 'embutidas' ? 'Coloque a caixa da gaveta no trilho e feche. A frente vai entrar por dentro do vão, rente às laterais.' : 'Coloque a caixa da gaveta no trilho e feche. A frente vai ficar por fora, cobrindo a caixa.',
+    sub: ['A gaveta já está pronta: a caixa tem 4 lados e fundo e funciona sozinha no trilho. A frente é a última peça e só é aplicada nela agora.', o.frentes === 'embutidas' ? 'Coloque a caixa da gaveta no trilho e feche. A frente vai entrar por dentro do vão, rente às laterais.' : 'Coloque a caixa da gaveta no trilho e feche. A frente vai ficar por fora, cobrindo a caixa.',
       'Cole 2 pedaços de fita dupla face na frente da caixa da gaveta.',
       temL ? `Coloque calços de 2 mm embaixo e dos lados e encoste a frente. Em cima dela sobra a abertura de ${n(r.cava.h)} mm da cava. A fita segura a frente no lugar certo.` : 'Coloque calços de 2 mm em volta e encoste a frente: a fita segura a frente no lugar certo.',
       `Abra a gaveta com cuidado. Por dentro, faça 4 furos de 3 mm atravessando a peça da frente da caixa (a 50 mm das laterais, a ${fu} mm de baixo e de cima). Enrole fita crepe na broca a 25 mm, para não furar a frente.`,
@@ -583,7 +583,7 @@ function passos(r) {
       'Feche a gaveta e confira a folga. Se estiver torta, solte 2 parafusos, ajuste e aperte de novo.'],
     at: 'Nunca fure por fora: o parafuso apareceria na frente.',
     se: 'Se a frente raspar ou a folga ficar desigual, solte 2 parafusos, use os calços de 2 mm de novo e aperte. Se a frente não couber, confira a altura do perfil.',
-    conf: o.frentes === 'embutidas' ? 'As frentes ficam rente às laterais, com folga igual em volta (2 mm), e não raspam ao abrir.' : 'As frentes cobrem a caixa com folga igual entre elas e não raspam.' });
+    conf: o.frentes === 'embutidas' ? 'As frentes ficam rente às laterais, com folga igual em volta (2 mm), e não raspam ao abrir.' : 'As frentes cobrem a caixa com folga igual entre elas e não raspam.', fig: 'frenteGav:' + (gCava.length || !r.gavs.some(d => !d.g.andar.interno && !d.unica) ? 'gfi' : 'frente') });
   (r.pints || []).forEach(x => {
     const a = x.andar, nC2 = MOVEL.nCad(x.prof), ff = n(r.Din + rcF - x.prof), rel = x.ys.map(y => y - a.y0), lados = nC > 1 ? 'nas duas peças em pé do vão (lateral ou divisória)' : 'nas duas laterais', tit = nC > 1 ? ` (coluna ${a.col + 1})` : '';
     const frente = r.Din + rcF - x.prof, pz = [frente + 50, r.Din + rcF - 50];
