@@ -108,6 +108,7 @@ function zero(W) {
   if (W.frentes) o.frentes = W.frentes;
   if (W.puxador === 'botao' || W.puxador === 'nenhum') o.puxador = { tipo: W.puxador, h: 25 };
   else if (W.puxador === 'passante') o.puxador = { tipo: 'passante', h: 25, pas: 20 };
+  else if (W.puxador === 'cava') o.puxador = { tipo: 'cava', h: 25, pos: 'auto' };
   else if (W.puxador === 'perfilLado') o.puxador = { tipo: 'perfil', h: 25, pos: 'lado' };
   o.cor = W.cor || 'Branco';
   if (W.cor2 && W.cor2 !== o.cor) o.cor2 = { usa: true, cor: W.cor2, marca: '', nome: '', tamp: true, rod: false };

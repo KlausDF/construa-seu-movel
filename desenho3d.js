@@ -68,7 +68,7 @@
     const zf = o.frentes === 'embutidas' ? Dcx - eP : Dcx;
     (r.gav || []).forEach(g => {
       (g.divX || []).forEach(cx => B(X(g.x0 + cx - t / 2), by + g.andar.y0, z0, t, g.andar.hh, Din, corIn, { cod: 'div' }));
-      const interno = g.andar && g.andar.interno;
+      const interno = g.andar && g.andar.interno, zc = !interno && r.cava ? t : 0;   // cava reta: a caixa da gaveta começa uma chapa atrás da frente
       g.gavs.forEach(d => {
         const sai = abertas ? Math.min(d.cor || 400, 450) * 0.6 : 0;
         if (interno && !abertas) return;
@@ -76,10 +76,11 @@
         const ini = out.length, mv = { gav: sai, interno: !!interno };   // tudo o que corre com a gaveta (para o movimento de abrir)
         if (!d.sem) B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, interno ? t : eP, interno ? corIn : corG, { frente: true, cod: interno ? 'gfi' : 'frente' });
         if (d.perf && !d.sem) B(X(d.fx), by + d.fy + d.fh, fz + sai, d.fw, d.perf, eP, 0x9aa3ad);
-        if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - dc + sai, yb = by + (d.yb !== undefined ? d.yb : d.fy + 15);
+        if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - zc - dc + sai, yb = by + (d.yb !== undefined ? d.yb : d.fy + 15);
           B(bx, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + d.bw - t, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + t, yb, bz, d.bw - 2 * t, bh, t, corIn, { cod: 'gfr' }); B(bx, yb - 6, bz, d.bw, 6, dc, corIn, { cod: 'gfun' });
           // corrediças: a parte fixa presa na lateral e a parte que corre junto com a gaveta
-          const fo = (bx - X(d.x0)), yc = by + d.y0 + 40, z0c = fz - dc;
+          const fo = (bx - X(d.x0)), yc = by + d.y0 + 40, z0c = fz - zc - dc;
+          (d.cavS || []).forEach(q => B(X(q.x), by + q.y, fz - t + sai, q.w, q.h, t, corG, { cod: 'cavG' }));
           const lados = d.corr === 'esq' ? [0] : d.corr === 'dir' ? [1] : d.corr === '' ? [] : [0, 1];   // porta-temperos em diagonal: só um lado por cesto
           if (o.corredica && o.corredica.tipo === 'oculta') [bx + t / 2 - 6, bx + d.bw - t / 2 - 6].filter((v, k) => lados.includes(k)).forEach(cx => { B(cx, yb - 6 - 14, z0c, 12, 14, dc, 0x6f7780); B(cx + 2, yb - 6 - 10, bz, 8, 10, dc, 0xb8c0c8); });
           else [[X(d.x0), 1], [bx + d.bw, 1]].filter((v, k) => lados.includes(k)).forEach(([cx]) => { const w = Math.max(fo, 6); B(cx, yc - 22.5, z0c, w * 0.5, 45, dc, 0x6f7780); B(cx + w * 0.5, yc - 17.5, bz, w * 0.5, 35, dc, 0xb8c0c8); });
@@ -89,6 +90,7 @@
     });
     // portas (abertas giram na dobradiça)
     (r.portas || []).forEach(d => {
+      if (d.cav) { out.push(portaCava(d, ox + X(0), oy + by, zf, eP, corF, t, abertas)); return; }
       const x = X(d.x), y = by + d.y, h = d.h + (d.perf || 0);
       out.push({ cod: 'porta', x: ox + x, y: oy + y, z: zf, w: d.w, h: d.h, d: eP, c: corF, frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0, perf: d.perf, perfLado: d.perfPos === 'lado', wc: d.wc } });
     });
@@ -101,6 +103,12 @@
     return out;
   }
 
+  // porta com puxador cava reto: a chapa mais as duas tiras presas atrás dela, que giram juntas
+  function portaCava(d, x0, y0, z, eP, c, t, abertas) {
+    const w = d.cavPos === 'lado' ? d.wc : d.w, x = d.x + (d.cavPos === 'lado' && d.lado === 'dir' ? d.w - d.wc : 0);
+    return { cod: 'porta', x: x0 + x, y: y0 + d.y, z, w, h: d.h, d: eP, c, frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0, tiras: (d.cavS || []).map(q => ({ cod: q.cod, x: x0 + q.x, y: y0 + q.y, z: z - (q.k + 1) * t, w: q.w, h: q.h, d: t, c })) } };
+  }
+
   function todas(R, abertas) {
     if (!R.mods) return caixas(R, 0, 0, abertas);
     const out = [];
@@ -110,7 +118,7 @@
       const alt = {}; lay.forEach(e => { if (e.torre === 0) alt[e.nivel] = e.r.p.A; });
       const yDe = nv => Object.keys(alt).filter(k => +k < nv).reduce((s, k) => s + alt[k], 0);
       lay.forEach(e => out.push(...caixas(e.r, e.torre * L, yDe(e.nivel), abertas)));
-      (R.altas || []).forEach(d => { for (let c = 0; c < n; c++) out.push({ x: c * L + R.mods[0].sob + R.mods[0].t + d.x, y: R.mods[0].hRod + d.y, z: R.mods[0].Dcx, w: d.w, h: d.h, d: R.mods[0].eP || 18, c: (C3 => C3.duas ? (CORES[C3.frente.tipo] || 0xffffff) : (CORES[C3.caixa.tipo] || 0xffffff))(MOVEL.coresDe(R.p.opt)), frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0 } }); });
+      (R.altas || []).forEach(d => { for (let c = 0; c < n; c++) if (d.cav) { const C3 = MOVEL.coresDe(R.p.opt), g0 = R.mods[0]; out.push(portaCava(d, c * L + g0.sob + g0.t, g0.hRod, g0.Dcx, g0.eP || 18, CORES[C3.frente.tipo] || 0xffffff, g0.t, abertas)); } else out.push({ x: c * L + R.mods[0].sob + R.mods[0].t + d.x, y: R.mods[0].hRod + d.y, z: R.mods[0].Dcx, w: d.w, h: d.h, d: R.mods[0].eP || 18, c: (C3 => C3.duas ? (CORES[C3.frente.tipo] || 0xffffff) : (CORES[C3.caixa.tipo] || 0xffffff))(MOVEL.coresDe(R.p.opt)), frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0 } }); });
       return out;
     }
     // caixas soltas com altura marcada na parede (escrivaninha + nicho): cada uma na sua altura, uma acima da outra
@@ -180,6 +188,7 @@
           grupo.add(piv); reg(piv, b, { ang: (dir ? 1 : -1) * (b.porta.ang || 1.75) }); return;
         }
         m.position.set(dir ? -b.w / 2 : b.w / 2, b.h / 2, -b.d / 2); piv.add(m);
+        (b.porta.tiras || []).forEach(q => { const s = caixa(q); s.position.set(q.x + q.w / 2 - piv.position.x, q.y + q.h / 2 - piv.position.y, q.z + q.d / 2 - piv.position.z); piv.add(s); });
         if (b.porta.perf) { const pf = caixa({ w: b.w, h: b.porta.perf, d: b.d, c: 0x9aa3ad }); pf.position.set(dir ? -b.w / 2 : b.w / 2, b.h + b.porta.perf / 2, -b.d / 2); piv.add(pf); }
         grupo.add(piv); reg(piv, b, { ang: (dir ? 1 : -1) * (b.porta.ang || 1.75) }); return;
       }

@@ -29,10 +29,11 @@ function parede(R) {
   const g0 = R.mods[0];
   (DES.abertas ? [] : R.altas || []).forEach(d => { for (let c = 0; c < n; c++) {
     const x = x0 + c * L + g0.sob + g0.t + d.x, y = g0.hRod + d.y;
-    it.push({ k: 'r', x, y, w: d.w, h: d.h, f: C.frente, s: C.linha });
-    it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + d.w - 4 : x + 4, y2: y + d.h - 4, col: C.cinza, dash: true });
-    it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + d.w - 4 : x + 4, y2: y + 4, col: C.cinza, dash: true });
-    it.push({ k: 'c', x: d.lado === 'esq' ? x + d.w - 40 : x + 40, y: y + 1000, r: 12, f: C.perfil });
+    const xc = x - d.x + chapaX(d), wc = chapaW(d), q = vaoCava(d);
+    it.push({ k: 'r', x: xc, y, w: wc, h: d.h, f: C.frente, s: C.linha }); if (q) it.push({ k: 'r', x: x - d.x + q.x, y, w: q.w, h: q.h, f: CAVA_F, s: C.linha });
+    it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? xc + wc - 4 : xc + 4, y2: y + d.h - 4, col: C.cinza, dash: true });
+    it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? xc + wc - 4 : xc + 4, y2: y + 4, col: C.cinza, dash: true });
+    if (!d.cav) it.push({ k: 'c', x: d.lado === 'esq' ? x + d.w - 40 : x + 40, y: y + 1000, r: 12, f: C.perfil });
   } });
   if (R.pecas.some(x => x.cod === 'tira')) { it.push({ k: 'r', x: x0, y: yoff + 3, w: n * L, h: top - yoff - 3, f: C.frente }); it.push({ k: 't', x: Wp + 60, y: yoff + (top - yoff) / 2 - 20, s: 'tira', sz: 16, szp: 8, a: 'start' }); }
   it.push({ k: 'l', x1: -40, y1: 0, x2: Wp + 40, y2: 0, col: '#6b7280' });
@@ -55,6 +56,11 @@ function conjunto(R) {
   });
   return { w: off - 320 + 60, h: hMax + 90, x0: -150, y0: -110, items: it };
 }
+// puxador cava reto (Klaus 22/12): x da chapa da porta (na lateral, ela é mais estreita que a abertura) e o vão da cava, em mm da caixa
+const CAVA_F = '#cbbfa8';
+const chapaX = d => d.cavPos === 'lado' && d.lado === 'dir' ? d.x + d.w - d.wc : d.x, chapaW = d => d.cavPos === 'lado' ? d.wc : d.w;
+function vaoCava(d) { if (!d.cav) return null; const x = d.fx !== undefined ? d.fx : d.x, y = d.fy !== undefined ? d.fy : d.y, w = d.fw !== undefined ? d.fw : d.w;
+  return d.cavPos === 'lado' ? { x: d.lado === 'dir' ? x : x + d.wc, y, w: d.cav, h: d.h } : { x, y: d.cavPos === 'topo' ? y + (d.fh !== undefined ? d.fh : d.h) : y - d.cav, w, h: d.cav }; }
 function vistas(r) {
   if (r.mods) return conjunto(r);
   const p = r.p, o = p.opt, t = r.t, hR = r.hRod, sob = r.sob, it = [];
@@ -74,6 +80,7 @@ function vistas(r) {
   // medida da frente de cada gaveta, dentro dela, e de cada vão (Klaus 22/12): largura × altura, em mm; sem lugar para as duas, fica a altura
   const MG = d => T(fx + sob + t + d.fx + d.fw / 2, by + d.fy + d.fh / 2 - 9, `${n(d.fw)} × ${n(d.fh)}`, 8, 'middle', { col: C.cota, ss: ['alt. ' + n(d.fh), n(d.fh)], med: 'gav', md: d, cy: by + d.fy + d.fh / 2 });
   const MV = v => T(fx + sob + t + v.x + v.larg / 2, by + (v.y0 + v.y1) / 2 - 9, v.prat ? 'alt. ' + n(v.alt) : `${v.larg < 380 ? '' : 'vão '}${n(v.larg)} × ${n(v.alt)}`, 8, 'middle', { col: C.cota, ss: v.prat ? [n(v.alt)] : [`${n(v.larg)} × ${n(v.alt)}`, 'alt. ' + n(v.alt), n(v.alt)], med: 'vao', md: v, cy: by + (v.y0 + v.y1) / 2 });
+  const CV = d => { const q = vaoCava(d); if (q) R(fx + sob + t + q.x, by + q.y, q.w, q.h, CAVA_F); };
   const fPorta = fillDe('frente'), fGav = fillDe('gaveta');
   // ---------- FRENTE ----------
   const fx = 0, by = hR;
@@ -96,7 +103,7 @@ function vistas(r) {
     if (a.tipo === 'gavetas') {
       const g = r.gav.find(g => g.andar === a) || r.gav.find(g => g.andar.idx === a.idx);   // pelo próprio andar: colunas vizinhas têm gavetas na mesma altura
       g.divX.forEach(cx => R(fx + sob + t + g.x0 + cx - t / 2, by + a.y0, t, a.hh));
-      g.gavs.filter(d => !d.sem).forEach(d => { R(fx + sob + t + d.fx, by + d.fy, d.fw, d.fh, fGav); const lg = d.fw >= 260; PL(fx + sob + t + d.fx + (lg ? 14 : d.fw / 2), by + d.fy + d.fh / 2 + (lg ? -9 : 12), idP('frente', d.fw, d.fh), lg ? 'start' : 'middle'); MG(d); if (d.perf) R(fx + sob + t + d.fx, by + d.fy + d.fh, d.fw, d.perf, C.perfil); });
+      g.gavs.filter(d => !d.sem).forEach(d => { R(fx + sob + t + d.fx, by + d.fy, d.fw, d.fh, fGav); const lg = d.fw >= 260; PL(fx + sob + t + d.fx + (lg ? 14 : d.fw / 2), by + d.fy + d.fh / 2 + (lg ? -9 : 12), idP('frente', d.fw, d.fh), lg ? 'start' : 'middle'); MG(d); if (d.perf) R(fx + sob + t + d.fx, by + d.fy + d.fh, d.fw, d.perf, C.perfil); CV(d); });
     }
     if (a.tipo === 'forno') {
       const fl = a.fL, fa = a.fA, x0 = fx + sob + t + a.x0 + (a.w - fl) / 2;
@@ -121,20 +128,22 @@ function vistas(r) {
   (DES.abertas ? [] : r.portas || []).forEach(d => {
     const x = fx + sob + t + d.x, y = by + d.y;
     PL(x + d.w / 2, y + d.h / 2 - 4, idP('porta', d.wc || d.w, d.h));
-    if (d.perfPos === 'lado') { const xc = d.lado === 'esq' ? x : x + d.perf; R(xc, y, d.wc, d.h, fPorta); R(d.lado === 'esq' ? x + d.wc : x, y, d.perf, d.h, C.perfil); }
+    if (d.cav) { R(fx + sob + t + chapaX(d), y, chapaW(d), d.h, fPorta); CV(d); }
+    else if (d.perfPos === 'lado') { const xc = d.lado === 'esq' ? x : x + d.perf; R(xc, y, d.wc, d.h, fPorta); R(d.lado === 'esq' ? x + d.wc : x, y, d.perf, d.h, C.perfil); }
     else { R(x, y, d.w, d.h, fPorta); if (d.perf) R(x, y + d.h, d.w, d.perf, C.perfil); }
     // d.lado = lado da dobradiça. O tracejado converge para a dobradiça; o puxador fica do outro lado.
-    it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + d.w - 4 : x + 4, y2: y + d.h - 4, col: C.cinza, dash: true });
-    it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + d.w - 4 : x + 4, y2: y + 4, col: C.cinza, dash: true });
+    it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + chapaW(d) - 4 : x + d.w - chapaW(d) + 4, y2: y + d.h - 4, col: C.cinza, dash: true });
+    it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + chapaW(d) - 4 : x + d.w - chapaW(d) + 4, y2: y + 4, col: C.cinza, dash: true });
     if (!d.perf && r.p.opt.puxador.tipo === 'botao') it.push({ k: 'c', x: d.lado === 'esq' ? x + d.w - 40 : x + 40, y: y + d.h / 2, r: 12, f: C.perfil });
   });
   if (o.tamp.usa) R(fx, by + r.H, p.L, r.tE, C.mdf2);
   // códigos das peças da caixa: lateral, tampo (ou tampa do baú), base, prateleiras à vista
   // lateral: o código vai num ponto que não está coberto por frente, porta ou perfil; se não houver, fica sem
   const cob = DES.abertas ? [] : (r.portas || []).map(d => [d.x, d.y, d.w, d.h + (d.perf || 0)]).concat(...(r.gav || []).filter(g => !g.andar.interno).map(g => g.gavs.filter(d => !d.sem).map(d => [d.fx, d.fy, d.fw, d.fh + (d.perf || 0)])));
+  if (!DES.abertas) (r.portas || []).concat(...(r.gav || []).filter(g => !g.andar.interno).map(g => g.gavs)).map(vaoCava).forEach(q => { if (q) cob.push([q.x, q.y, q.w, q.h]); });
   const yLat = [0.62, 0.45, 0.8, 0.3, 0.15].map(k => r.H * k).find(y => !cob.some(c => c[0] < 45 && c[0] + c[2] > 0 && y > c[1] - 14 && y < c[1] + c[3] + 4));
   if (yLat !== undefined) PL(fx + sob + t + 8, by + yLat, idP('lat'), 'start');
-  const topoCoberto = !DES.abertas && (r.portas || []).concat(...(r.gav || []).filter(g => !g.andar.interno).map(g => g.gavs.filter(d => !d.sem).map(d => ({ y: d.fy, h: d.fh + (d.perf || 0) })))).some(d => d.y + d.h + (d.perf || 0) >= r.H - t - 30);
+  const topoCoberto = !DES.abertas && (r.portas || []).concat(...(r.gav || []).filter(g => !g.andar.interno).map(g => g.gavs.filter(d => !d.sem).map(d => ({ y: d.fy, h: d.fh + (d.perf || 0), cav: d.cav, cavPos: d.cavPos })))).some(d => d.y + d.h + (d.perf || 0) + (d.cavPos === 'topo' ? d.cav : 0) >= r.H - t - 30);
   if (bz || !topoCoberto) PL(fx + sob + r.W / 4, by + r.H - t - 22, bz ? idP('bauT') : idP('tampo'));
   if (!(r.andares || []).some(a => a.y0 <= t + 1 && (a.tipo === 'gavetas' && !a.interno || a.tipo === 'portas') && !DES.abertas)) PL(fx + sob + r.W / 2, by + t + 8, idP('base'));
   if (bz) PL(fx + sob + r.W / 2, by + bz.a.y0 + bz.hF / 2 - 44, idP('bauF'));
@@ -195,6 +204,7 @@ function vistas(r) {
       g.gavs.filter(d => d.col === 0).forEach(d => {
         const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF;
         if (!d.sem) { R(fz, by + d.fy, d.eF, d.fh, C.frente); if (d.perf) R(fz, by + d.fy + d.fh, d.eF, d.perf, C.perfil); }
+        (d.cavS || []).forEach(q => R(o.frentes === 'embutidas' ? D0 + d.eF : D0, by + q.y, t, q.h, C.mdf2));
         const bz = D0 + d.recuo;
         const dl = d.cl || d.cor; R(bz, by + d.y0 + 6, dl, 6, C.mdf2); R(bz, by + d.y0 + 12, t, d.bh); R(bz + dl - t, by + d.y0 + 12, t, d.bh);
         if (d.corr !== '') it.push({ k: 'l', x1: bz, y1: by + d.y0 + d.g.cf.linha, x2: bz + d.cor, y2: by + d.y0 + d.g.cf.linha, col: C.cinza, dash: true });
@@ -203,7 +213,7 @@ function vistas(r) {
     if (a.tipo === 'forno') { R(D0 + 10, by + a.y0, a.fP, a.fA, C.forno); }
     const pi = (r.pints || []).find(x => x.andar === a); if (pi) pi.ys.forEach(y => R(D0 + rcF + r.Din - pi.prof, by + y, pi.prof, t, C.mdf2));
     const cb = (r.cabs || []).find(x => x.andar === a); if (cb) it.push({ k: 'c', x: D0 + rcF + r.Din / 2, y: by + cb.y, r: 14, f: C.perfil });
-    if (a.tipo === 'portas') (r.portas || []).filter(d => d.andar === a).slice(0, 1).forEach(d => { const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF; R(fz, by + d.y, d.eF, d.h, C.frente); if (d.perf && d.perfPos !== 'lado') R(fz, by + d.y + d.h, d.eF, d.perf, C.perfil); });
+    if (a.tipo === 'portas') (r.portas || []).filter(d => d.andar === a).slice(0, 1).forEach(d => { const fz = o.frentes === 'embutidas' ? D0 : D0 - d.eF; R(fz, by + d.y, d.eF, d.h, C.frente); if (d.perf && d.perfPos !== 'lado') R(fz, by + d.y + d.h, d.eF, d.perf, C.perfil); (d.cavS || []).forEach(q => R(fz + d.eF + q.k * t, by + q.y, t, q.h, C.mdf2)); });
   });
   if (o.tamp.usa) { const tp = r.tampP || p.P; R(sx + p.P - tp, by + r.H, tp, r.tE, C.mdf2); }
   D(sx, p.A, sx + p.P, p.A, n(p.P), 40);
@@ -387,15 +397,35 @@ function figDiv(r, gi) {
 function figPorta(r, k) {
   const d = (r.portas || [])[+k || 0], it = [];
   if (!d) return { w: 10, h: 10, x0: 0, y0: 0, items: [] };
-  const W = d.w, Hh = d.h, dir = d.lado === 'esq', ex = dir ? W - 22 : 22;   // vista pela face de dentro, a porta fica espelhada: dobradiça à esquerda aparece à direita
+  const W = d.wc || d.w, Hh = d.h, dir = d.lado === 'esq', ex = dir ? W - 22 : 22;   // vista pela face de dentro, a porta fica espelhada: dobradiça à esquerda aparece à direita
   it.push({ k: 'r', x: 0, y: 0, w: W, h: Hh, f: C.frente });
   d.dy.forEach(y => { it.push({ k: 'c', x: ex, y, r: 17.5, f: '#fff' }); it.push({ k: 'c', x: ex, y, r: 4, f: C.orange }); it.push({ k: 't', x: dir ? ex - 30 : ex + 30, y: y - 4, s: n(y), sz: 8, a: dir ? 'end' : 'start' }); });
   it.push({ k: 'd', x1: dir ? W - 22 : 0, y1: Hh + 10, x2: dir ? W : 22, y2: Hh + 10, txt: '22', off: 14 });
   it.push({ k: 't', x: W / 2, y: -40, s: `Porta vista por dentro: furos de 35 mm (${d.nd}), medidas de baixo`, sz: 9, b: true, a: 'middle' });
   return { w: W + 60, h: Hh + 60, x0: -60, y0: -60, items: it };
 }
+// puxador cava reto em corte, ampliado 5 vezes: a frente, o calço e o que fecha a cava por trás (k: 'gav' ou 'porta')
+function figCava(r, k) {
+  const e = 5, t = r.t * e, it = [], id = c => (r.idDe ? r.idDe(c) : '') || '', g = k === 'gav', o = r.p.opt;
+  const d = (g ? r.gavs || [] : (r.portas || []).concat(r.portasExt || [])).find(x => x.cavS && !x.sem); if (!d) return null;
+  const R = (x, y, w, h, f) => it.push({ k: 'r', x, y, w, h, f }), T = (x, y, s, ex) => it.push(Object.assign({ k: 't', x, y, s, sz: 8, a: 'start' }, ex || {})), D = (x1, y1, x2, y2, txt, off) => it.push({ k: 'd', x1, y1, x2, y2, txt, off });
+  const canal = g ? d.canal : MOVEL.CAVA_CANAL, cav = d.cav, tr = g ? Math.min(d.cavS[d.cavS.length - 1].h, 60) : Math.min(d.cavS[0].w, d.cavS[0].h), eF = d.eF * e;
+  // desenhado com a abertura para cima; no aéreo a mesma figura vale de cabeça para baixo, e na porta alta ela é vista de cima
+  const alt = (canal + tr + 45) * e, topo = alt + cav * e, y0c = alt - (canal + tr) * e;
+  R(0, 0, eF, alt, C.frente); R(eF, y0c, t, tr * e, C.mdf2);
+  if (g) R(eF + t, 0, t, topo - 12 * e, C.mdf); else R(eF + t, y0c, t, topo - 3 * e - y0c, C.mdf);
+  const yp = y0c + tr * e / 2, cP = r.fix.compCav * e; it.push({ k: 'l', x1: eF + 2 * t, y1: yp, x2: eF + 2 * t - cP, y2: yp, col: C.red, lw: 2 }, { k: 'c', x: eF + 2 * t, y: yp, r: 14, f: C.red });
+  const xt = eF + 2 * t + 60;
+  T(xt, topo - 90, g ? `${id('gfr')} frente da caixa da gaveta` : `${id('cavF')} fundo da cava`); T(xt, yp + 34, `parafuso 4,0 × ${r.fix.compCav}, por dentro`, { col: C.red }); T(xt, yp - 60, `${id(g ? 'cavG' : 'cavC')} calço`);
+  T(-250, 60, `${id(g ? 'frente' : 'porta')} ${g ? 'frente' : 'porta'}`, { a: 'end' });
+  D(0, alt, 0, topo, n(cav), -60); D(0, y0c + tr * e, 0, alt, n(canal), -60); D(eF, topo, eF + t, topo, n(r.t), 40);
+  T(-250, topo - 60, 'abertura', { a: 'end' }); T(-250, alt - canal * e / 2 - 20, 'dedos', { a: 'end' });
+  const vira = d.cavPos === 'baixo' ? ' (no móvel, virado para baixo)' : d.cavPos === 'lado' ? ' (visto de cima)' : '';
+  T((eF + 2 * t) / 2 + 100, -90, `Puxador cava reto ${g ? 'da gaveta' : 'da porta'}, em corte${vira}`, { a: 'middle', b: true, sz: 9 });
+  return { w: 1000, h: topo + 130, x0: -620, y0: -140, items: it };
+}
 const DES = { abertas: false };
-const FIGS = { forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, divisoria: figDiv, porta: figPorta };
+const FIGS = { forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, divisoria: figDiv, porta: figPorta, cava: figCava };
 
 // ---------- textos sem encavalar (Klaus 19/12) ----------
 // Nenhum texto pode ficar em cima de linha, de medida ou de outro texto, em nenhum móvel.

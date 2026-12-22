@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19b', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19c', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -194,7 +194,12 @@ function pedido(r) {
   if ((r.mods || [r]).some(m => m.nGav || m.nPor) && o.puxador.tipo === 'passante') {
     const pa = n((o.puxador.pas || 20) / 10);
     c.h2(`${sec++}. Puxador passante (atenção)`);
-    c.box('', `Não há puxador comprado: ${o.parede ? 'a porta de baixo passa ' + pa + ' cm da caixa, para baixo' : 'a frente de cima passa ' + pa + ' cm da caixa, para cima'}, e a borda dela é o puxador. Entre frentes empilhadas fica uma fresta de ${pa} cm para os dedos. As medidas das portas e das frentes já contam isso: corte como está na lista. A altura do móvel é a mesma do projeto.${o.tamp && o.tamp.usa && !o.parede ? ' O tamponamento fica 3 cm atrás da frente da caixa.' : ''}`);
+    c.box('', `Não há puxador comprado: ${o.parede ? 'a porta de baixo passa ' + pa + ' cm da caixa, para baixo' : 'a frente de cima passa ' + pa + ' cm da caixa, para cima'}, e a borda dela é o puxador. Entre frentes empilhadas fica uma fresta de ${pa} cm para os dedos. As medidas das portas e das frentes já contam isso: corte como está na lista. A altura do móvel é a mesma do projeto.${o.tamp && o.tamp.usa && !o.parede ? ' O tamponamento fica 3 cm atrás da frente da caixa.' : ''}`, [255, 243, 205], [224, 168, 0]);
+  }
+  if (temCava(r)) {
+    c.need(90); c.h2(`${sec++}. Puxador cava reto (atenção)`);
+    c.box('', txtCava(r), [255, 243, 205], [224, 168, 0]);
+    (r.mods || [r]).some(rm => figC(c, rm));
   }
   (r.mods || [r]).forEach(rm => { if (rm.forno && rm.emb) { c.need(90); c.h2(`${sec++}. Usinagem no fundo ${rm.idDe('fundo')} (vista pela face de trás)${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.fig(DESENHO.FIGS.fundo(rm), 75); c.p(`Recorte da grelha: ${o.grelha.L} × ${o.grelha.A} mm, ${rm.nCol > 1 ? 'a ' + n(rm.usin.gx) + ' mm da borda esquerda (vista de trás)' : 'centralizado'}, a 40 mm da borda de cima. Furo do plugue: Ø80 mm, a ${n(rm.usin.px)} mm da borda esquerda (vista de trás) e a ${n(rm.forno.y0 - rm.t + 80)} mm de baixo.`); } });
   (r.mods || [r]).forEach(rm => { if (rm.nPor) { c.need(80); c.h2(`${sec++}. Usinagem: furos das dobradiças nas portas ${rm.idDe('porta')}${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.lista(txtPortas(rm)); c.fig(DESENHO.FIGS.porta(rm, 0), 60); } });
@@ -207,11 +212,17 @@ function pedido(r) {
   return doc;
 }
 
+// puxador cava reto (Klaus 22/12): aviso para a loja e desenho em corte
+const temCava = r => r.pecas.some(x => /^cav/.test(x.cod || ''));
+function txtCava(r) { const o = r.p.opt, cv = MOVEL.cavaDe(o), ids = r.pecas.filter(x => /^cav/.test(x.cod || '')).map(x => x.id);
+  return `Não há puxador comprado nem usinagem: a cava é reta, sem inclinação, feita com as tiras ${ids.join(', ')}, cortadas em esquadro. As medidas das portas e das frentes já descontam a abertura de ${n(cv.h)} mm: corte como está na lista. As tiras levam a fita indicada na lista, passada na máquina. Se a máquina da loja não pegar tira de ${n(cv.tira)} mm de largura, avise antes de cortar: no app, em Puxador > Editar, dá para usar tira mais larga.`; }
+function figC(c, rm) { let ok = false; ['gav', 'porta'].forEach(k => { const f = DESENHO.FIGS.cava(rm, k); if (f) { c.fig(f, 58); ok = true; } }); return ok; }
 function ONDE(r, x) {
   r = x._r || r; const o = r.p.opt;
   return ({ lat: 'Lados do móvel', tampo: 'Em cima, sobre as laterais', bauT: 'Em cima: a tampa que abre para cima (dobradiças atrás)', bauF: 'Na frente do baú, em pé entre as laterais', base: 'Embaixo, entre as laterais', fundo: r.emb ? 'Atrás, entre laterais, tampo e base' : 'Atrás, por fora da caixa',
     foFun: 'Por dentro, encostado no fundo da caixa: é o primeiro forro a entrar', foLat: 'Por dentro, encostado nas laterais, de cima a baixo', foHor: 'Por dentro, em cima da base e embaixo do tampo, entre os forros das laterais',
     prat: 'Entre os andares', gfi: 'Frente da gaveta interna, atrás da porta', tira: 'Na frente, entre o módulo de cima e o teto', rodape: 'Embaixo da base, entre as laterais, recuada', rodapeT: 'Embaixo da base, atrás, entre as laterais', bsF: 'Base solta (no chão, embaixo do móvel): frente, por fora', bsT: 'Base solta: trás, por fora (lado da parede)', bsLE: 'Base solta: lateral esquerda, entre a frente e a trás', bsLD: 'Base solta: lateral direita, entre a frente e a trás', bsTr: 'Base solta: travessas por dentro, a cada 30 cm no máximo', gil: 'Lados da caixa do gaveteiro interno (montada fora do móvel)', git: 'Em cima e embaixo da caixa do gaveteiro interno, entre as laterais dela', gtf: 'Tiras de cima e de baixo do gaveteiro interno, na frente', gtt: 'Tiras de cima e de baixo do gaveteiro interno, atrás', gpr: 'Apoiada em cima do gaveteiro interno, de lateral a lateral', gef: 'Em pé, entre a lateral do móvel e o gaveteiro, 10 cm para dentro (fecha o espaço da dobradiça)', get: 'Em pé, entre a lateral do móvel e o gaveteiro, atrás', gab: 'Ferramenta: gabarito para pôr as corrediças (não vai no móvel)', gabt: 'Ferramenta: taco colado na ponta do gabarito (não vai no móvel)', gabp: 'Ferramenta: gabarito para furar os pinos das prateleiras (não vai no móvel)', porta: 'Na frente do vão, com dobradiças', pint: 'Dentro do vão (prateleira solta ou fixa)', dcol: 'Em pé, entre as colunas (da base ao tampo)', div: 'Entre as gavetas', frente: o.frentes === 'embutidas' ? 'No vão da gaveta' : 'Na frente da gaveta, por fora', glat: 'Lados das gavetas',
+    cavG: 'Entre a caixa da gaveta e a frente: abre o espaço dos dedos', cavC: 'Atrás da porta, perto da borda da cava', cavF: 'Atrás do calço da porta: fecha a cava por dentro',
     gfr: 'Frente e fundo da caixa da gaveta', gfun: 'Embaixo de cada gaveta', tamp: o.tamp.sobra ? `Por cima de tudo, sobra ${o.tamp.sobra} mm` : 'Por cima de tudo, justo' })[x.cod] || '';
 }
 function BORDAS(r, x) {
@@ -220,7 +231,7 @@ function BORDAS(r, x) {
   if (x.mais === 2 && x.menos === 2) return 'As 4 bordas';
   const o = r.p.opt, ond = {
     lat: [o.costas ? 'frente e trás' : 'frente', 'embaixo'], base: [o.costas ? 'frente e trás' : 'frente', ''], tampo: [o.costas ? 'frente e trás' : 'frente', 'lados'],
-    bauF: ['em cima', ''], prat: ['frente', ''], tira: ['', 'pontas'], gil: ['frente', ''], git: ['frente', ''], gtf: ['frente', ''], gpr: ['frente', ''], pint: ['frente', ''], dcol: ['frente', ''], div: ['frente', 'frente'], glat: ['em cima', ''], gfr: ['em cima', ''], fundo: ['', ''] }[x.cod] || ['', ''];
+    cavG: ['o lado da cava', ''], cavC: ['', ''], bauF: ['em cima', ''], prat: ['frente', ''], tira: ['', 'pontas'], gil: ['frente', ''], git: ['frente', ''], gtf: ['frente', ''], gpr: ['frente', ''], pint: ['frente', ''], dcol: ['frente', ''], div: ['frente', 'frente'], glat: ['em cima', ''], gfr: ['em cima', ''], fundo: ['', ''] }[x.cod] || ['', ''];
   const lado = x.cod === 'div' ? 1 : 0; // a frente da divisória pode ser o lado maior ou o menor
   const parte = (q, med, i) => q ? `${q} lado${q > 1 ? 's' : ''} de ${n(med)}${ond[i] ? ' (' + ond[i] + ')' : ''}` : '';
   return [parte(x.mais, x.L, 0), parte(x.menos, x.C, lado)].filter(Boolean).join(' + ');
@@ -281,6 +292,7 @@ function loja(r) {
   const obs = [];
   if (o.puxador.tipo === 'perfil' && o.puxador.pos === 'lado' && (r.portas || []).length) obs.push(`As portas ${r.idDe('porta')} levam o perfil puxador em pé, na borda do lado oposto à dobradiça: a chapa da porta já desconta ${o.puxador.h} mm na largura.`);
   if (r.nGav && o.puxador.tipo === 'perfil') obs.push(`As frentes ${r.idDe('frente')} são em MDF de 18 mm porque levam perfil puxador de alumínio para chapa de 18 mm.`);
+  if (temCava(r)) obs.push('Puxador cava reto: ' + txtCava(r));
   obs.push('Não troque medida, espessura, cor ou fita sem falar com o cliente: qualquer mudança gera uma nova versão do pedido, com outro código.', 'Ao entregar, o cliente confere cada peça com a trena (até 1 mm de diferença é aceito).');
   c.lista(obs);
   faixas(doc, 'pedido para a loja', p.nome, cod);
@@ -369,7 +381,7 @@ function manual(r) {
       ...(p.lado ? ['Prenda as 2 torres mais altas na parede com uma cantoneira em cima, atrás (parafuso 5 × 60 e bucha 8 mm na parede, parafuso 3,5 × 14 no tampo). Assim a estante não tomba se uma criança subir.'] : []),
       ...(p.lado ? [] : ['Por dentro do módulo de cima, parafuse a base dele no tampo do de baixo: 2 parafusos 4,0 × 25 de cada lado, a 5 cm da frente e de trás.']),
       ...(tira ? [`Tira de fechamento (${tira.id}): coloque em pé sobre o tampo do módulo de cima, na mesma linha da frente das portas, e prenda por trás com as cadeirinhas no tampo. Deixe 3 mm de fresta entre a tira e as portas, igual à fresta entre as portas.`] : pl ? [`Sobra uma fresta de ${cmf(pl.folga)} cm até o teto. Ela pode ficar aberta ou ser fechada com silicone da cor do móvel.`] : []),
-      ...(r.altas && r.altas.length ? (() => { const pa = r.pecas.find(x => x.modulo === 'Portas altas'), d = r.altas[0]; return [`Portas altas (${pa ? pa.id : ''}): cada uma tem ${d.nd} furos de caneco de 35 mm, a 22 mm da borda da dobradiça e a ${d.dy.map(x => String(x).replace('.', ',')).join(', ')} mm da borda de baixo da porta. Pode pedir para a loja furar.`, `Com os módulos já unidos, apoie a porta alta na frente deles, com a borda de baixo ${String(Math.abs(d.y)).replace('.', ',')} mm ${d.y >= 0 ? 'acima' : 'abaixo'} da parte de baixo da caixa do módulo de baixo${r.mods[0].rp ? ' (a porta não cobre o rodapé)' : ''}. Use um calço dessa medida. Marque nas laterais a altura de cada dobradiça e parafuse os calços ali: alguns ficam no módulo de baixo e outros no de cima, tudo bem.`, 'Encaixe as dobradiças nos calços. Entre a porta alta e a porta de cima fica uma fresta de 3 mm.']; })() : []),
+      ...(r.altas && r.altas.length ? (() => { const pa = r.pecas.find(x => x.modulo === 'Portas altas'), d = r.altas[0]; return [`Portas altas (${pa ? pa.id : ''}): cada uma tem ${d.nd} furos de caneco de 35 mm, a 22 mm da borda da dobradiça e a ${d.dy.map(x => String(x).replace('.', ',')).join(', ')} mm da borda de baixo da porta. Pode pedir para a loja furar.`, ...(d.cavS ? [`Puxador cava reto: antes de pendurar, deite cada porta alta com a face de dentro para cima e prenda as tiras com fita dupla face, na borda do lado que abre (oposto à dobradiça). ${TEXTOS.cavaPorta(d, TEXTOS.idTira(r.pecas)).map((s, i) => `${i + 1}º módulo, de baixo para cima: ${s}.`).join(' ')} Entre as tiras de um módulo e as do outro fica um intervalo, para não bater na junção. Fure com broca de 3 mm (fita crepe a ${2 * r.mods[0].t + 8} mm) e parafuse 4,0 × ${r.mods[0].fix.compCav} por dentro, a cada 15 cm.`] : []), `Com os módulos já unidos, apoie a porta alta na frente deles, com a borda de baixo ${String(Math.abs(d.y)).replace('.', ',')} mm ${d.y >= 0 ? 'acima' : 'abaixo'} da parte de baixo da caixa do módulo de baixo${r.mods[0].rp ? ' (a porta não cobre o rodapé)' : ''}. Use um calço dessa medida. Marque nas laterais a altura de cada dobradiça e parafuse os calços ali: alguns ficam no módulo de baixo e outros no de cima, tudo bem.`, 'Encaixe as dobradiças nos calços. Entre a porta alta e a porta de cima fica uma fresta de 3 mm.']; })() : []),
       ...(p.lado ? [] : ['Por último, coloque as portas de volta e regule as dobradiças até ficar uma fresta igual de 3 mm entre todas as portas, em cima, embaixo e no meio.'])], true);
     c.box('Atenção:', 'O parafuso de 25 mm é o máximo para unir duas chapas de 15 mm. Um maior atravessa e aparece do outro lado.', [255, 243, 205], [224, 168, 0]);
     c.box('? Se der errado ou tiver dúvida:', 'Se as frentes não ficarem rentes, solte os grampos, calce o módulo mais baixo e aperte de novo. Se o chão não for plano, calce por baixo antes de unir.', [232, 241, 251], [21, 101, 192]);
