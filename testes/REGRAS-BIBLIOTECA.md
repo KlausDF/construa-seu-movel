@@ -1,8 +1,28 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 28 · 22/12/2026 14h40 (Brasília) · app 2026-12-19f**
+**Código REG-BIB · versão 29 · 22/12/2026 21h30 (Brasília) · app 2026-12-19i**
 
-Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra quando passa no teste automático `testes/teste-biblioteca.js` com 0 falhas.
+Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
+
+## S. Rotina de segurança (Klaus, 22/12, app 19i)
+
+Pedido do Klaus: ao criar ou mudar um móvel, conferir se a mudança atrapalhou gaveta, porta ou outra peça, para nunca mandar cortar errado.
+
+**S1. No app, a cada mudança: a trava de segurança (`seguranca.js`).** Ela monta o móvel peça por peça, mede e compara com os manuais. Nunca usa as contas do `calc.js`: as medidas dos fabricantes ficam copiadas nela (`REF`), com a fonte.
+- São 9 conferências: medida de fora, nenhuma peça faltando, encaixe, gaveta e corrediça, gaveta abrindo, portas e frentes, ferragens, fita e medida de corte, plano de corte.
+- Se uma não bate, os documentos ficam trancados, a tela diz o que não bateu e oferece voltar a última mudança. Vale também no "Juntar sobras".
+- "O que mudou" diz em que partes a mudança mexeu e quais ficaram iguais, no projeto inteiro (todos os módulos).
+- **Conferência nº:** código de 6 letras e números que muda se qualquer peça mudar. O do PDF tem que ser igual ao da tela. Se o móvel mudar depois do PDF, aparece "PDF vencido".
+
+**S2. Antes de publicar: `node testes/rotina.js`.** Quatro testes:
+1. **Biblioteca** (`teste-biblioteca.js`): todos os modelos e as variações, com a trava dentro.
+2. **Sabotagem** (`teste-sabotagem.js`): estraga uma conta de propósito e exige que a trava perceba. **Todo erro de verdade que aparecer vira uma linha nova nele.**
+3. **Foto das medidas** (`foto-medidas.js`): compara a lista de corte de todos os móveis, em 10 combinações cada, com a foto guardada. Qualquer peça que mudou aparece. Só se aceita a foto nova (`--aceitar`) depois de ler a lista e explicar ao Klaus o que mudou.
+4. **Documentos** (`teste-documentos.js`): gera todos os PDFs de todos os móveis e confere se saem inteiros e com o nº da conferência. Na 19h o manual não saía nos móveis sem tamponamento, e nenhum teste via.
+
+**S3. Peça ou regra nova** entra junto na trava, com a medida vinda do manual do fabricante, e com um erro de propósito no teste de sabotagem.
+
+**S4. O que a trava não vê:** chapa com espessura diferente da nominal, corrediça de outra marca que não a escolhida e erro de corte da loja. Por isso o app avisa o que confirmar antes de cortar.
 
 ## A. Regras fixas do Klaus
 
@@ -84,7 +104,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
   - Onde fica: gaveta em cima (no aéreo, embaixo). Porta em cima até 1,20 m do chão; embaixo no aéreo e no módulo em cima de outro; em pé, na lateral oposta à dobradiça, na porta mais alta, com gavetas por dentro, em vão de menos de 30 cm ou na porta alta que cobre 2 módulos (tiras separadas por módulo).
   - A altura do móvel não muda (A7). Sem lugar para o calço: alerta `cavaBaixa`, com conserto para o passante. Loja que não fita tira de 4 cm: tira de 6 ou 8 cm (A26).
   - O `verificar` confere abertura, espaço dos dedos, tiras dentro do vão, dobradiças, prateleiras e lista de corte; o teste R17, o 3D e as ferragens.
-- **A30. De fora não se vê dentro da gaveta (Klaus, 22/12, app 19d).** Com a cava reta, a frente da caixa da gaveta (`cavT`) é mais alta e vai quase de lado a lado do vão (3 mm de folga): sobe até 5 mm da caixa de cima, por trás da frente vizinha (no aéreo, desce). Ela substitui a frente interna, então não há peça a mais. As laterais encostam atrás dela, com parafusos 4,0 × 40 escondidos pela frente. A corrediça começa 2 chapas para dentro e a folga atrás dela passa de 20 para 5 mm. Leva a cor das frentes e fita nos 4 lados. O `verificar` confere vão fechado e folgas em toda gaveta com cava.
+- **A30. De fora não se vê dentro da gaveta (Klaus, 22/12, app 19d).** Com a cava reta, a frente da caixa da gaveta (`cavT`) é mais alta e vai quase de lado a lado do vão (3 mm de folga): sobe até 5 mm da caixa de cima, e para 2 mm antes da borda da frente vizinha (no aéreo, desce). Até a 19h ela passava de 2 a 11 mm por trás da frente vizinha, e a gaveta não abria com a outra fechada: erro achado pela trava de segurança e corrigido na 19i (`o.puxador.livre`; projeto antigo dá o alerta `cavaBate`, com conserto). Ela substitui a frente interna, então não há peça a mais. As laterais encostam atrás dela, com parafusos 4,0 × 40 escondidos pela frente. A corrediça começa 2 chapas para dentro e a folga atrás dela passa de 20 para 5 mm. Leva a cor das frentes e fita nos 4 lados. O `verificar` confere vão fechado e folgas em toda gaveta com cava.
 - **A31. Cava em L, 2ª opção de cava (Klaus, 22/12, app 19e).** Ideia vista no canal Marcenaria de Hoje. `o.puxador` {tipo: 'cava', modelo: 'L'}. Em cima de cada gaveta vão 2 tiras fixas no móvel: `cavH`, deitada, rente à frente da caixa, e `cavV`, em pé em cima dela, 1 chapa para dentro. São elas que fecham o vão.
   - A gaveta é comum e a corrediça não recua. A caixa passa por baixo do L e fica uns 6 cm mais baixa que na cava reta.
   - Todas as tiras em pé do móvel têm a mesma altura, e gavetas de mesmo vão têm caixas iguais. A descida dos dedos é de 20 mm ou mais (15 mm em gaveta baixa).
@@ -166,11 +186,11 @@ O teste roda para cada um dos 39 modelos, na chapa de 1850 e na de 1830, e em 15
    - o "corrigir para mim" no `app.js`;
    - o passo do manual em `textos.js`;
    - o 2D e o 3D.
-4. **D4.** Rodar `node testes/teste-biblioteca.js` até dar 0 falhas.
+4. **D4.** Rodar `node testes/rotina.js` até sair LIBERADO PARA PUBLICAR, e ler a foto das medidas (parte S).
 5. **D5.** Abrir no navegador, nos tamanhos celular e computador, conferir 2D, 3D, os 3 PDFs e o roteiro de produção.
 6. **D6.** Avisar o Klaus: o que o móvel tem, quais gabaritos entraram e o resultado do teste.
 - **B13. Puxador (Klaus, 18/12, app 18d).** Perfil em cima (desconta a altura da porta), perfil na lateral da porta, do lado oposto à dobradiça (desconta a largura; certo para aéreo rente ao teto e porta alta; nas gavetas o perfil continua em cima), puxador comum ou sem puxador. O teste R9 confere a medida da porta, a peça na lista de corte e o perfil nas ferragens.
 - **A11. Porta cobrindo as gavetas (Klaus, 18/12, app 18e).** No Montar do zero, "Gavetas embaixo + porta em cima" e "Porta embaixo + gavetas em cima" perguntam se a porta cobre as gavetas. Se cobre, vira uma porta inteira com gaveteiro interno no piso do vão e prateleira em cima dele (as gavetas por dentro ficam sempre embaixo). O teste C8 sorteia as duas formas.
 - **B14. Tamponamento, caixa e frentes (Klaus, 22/12, app 19h).** A largura e a profundidade digitadas são as de fora, com a sobra. A tela mostra juntas a medida da caixa, a do tamponamento e a das portas e gavetas. A sobra da frente conta a partir da face das portas e gavetas (`o.tamp.fr`), senão a frente de 15 ou 18 mm passa dele. Projeto antigo continua contando a partir da caixa até a pessoa trocar a opção.
-- **C11. Conferência separada (Klaus, 22/12, testes R19 e R20).** O teste monta cada móvel peça por peça, sem usar as contas do `calc.js`: quantidade de cada peça, nenhuma peça no lugar da outra, medidas de fora, tamponamento, desconto da fita e folga da corrediça. O plano de corte é conferido à parte: toda peça na quantidade e na medida certas, dentro da chapa, com 4 mm de serra entre elas, também no "Juntar sobras".
+- **C11. Conferência separada (Klaus, 22/12, testes R19 e R20; desde a 19i é a trava `seguranca.js`, parte S).** O teste monta cada móvel peça por peça, sem usar as contas do `calc.js`: quantidade de cada peça, nenhuma peça no lugar da outra, medidas de fora, tamponamento, desconto da fita e folga da corrediça. O plano de corte é conferido à parte: toda peça na quantidade e na medida certas, dentro da chapa, com 4 mm de serra entre elas, também no "Juntar sobras".
 - **Regra para corrigir conta errada.** Projeto salvo não muda sozinho: ele dá alerta vermelho com "corrigir para mim", que trava os documentos até a correção.

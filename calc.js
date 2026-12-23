@@ -102,7 +102,9 @@ function padrao() {
 // CAVA: abertura à vista; CAVA_CANAL: quanto os dedos descem atrás da borda; CAVA_TIRA: largura do calço; o fundo da cava fica uma chapa atrás da frente
 // Klaus 22/12: pelo vão dava para ver dentro da gaveta. A frente da caixa (cavT) ficou mais alta e quase da largura do vão: ela fecha a cava, sem peça a mais.
 // FOLGA_CAVA: folga atrás da corrediça (a frente larga ocupa o lugar da folga de 20 mm); CAVT_L e CAVT_V: folga da frente larga de cada lado e até a caixa ou a peça vizinha
-const FOLGA_CAVA = 5, CAVT_L = 3, CAVT_V = 5;
+// CAVT_F (19i, Klaus 22/12): a frente larga para 2 mm antes da borda da frente vizinha. Até a 19h ela passava de 2 a 11 mm por trás dela, e a gaveta não abria com a vizinha fechada.
+// Projeto salvo antes disso (sem o.puxador.livre) não muda sozinho: dá o alerta cavaBate, com conserto.
+const FOLGA_CAVA = 5, CAVT_L = 3, CAVT_V = 5, CAVT_F = 2;
 // cava em L (Klaus 22/12, 2ª opção): 2 tiras fixas no móvel em cima de cada gaveta. cavH deitada, rente à frente da caixa; cavV em pé em cima dela, uma chapa para dentro, fecha o vão.
 // A gaveta é comum (frente encostada na caixa, corrediça sem recuo), só mais baixa. CAVL_CANAL: descida dos dedos; CAVL_F: folga entre a caixa da gaveta e a tira deitada
 const CAVL_CANAL = 20, CAVL_F = 4;
@@ -339,6 +341,7 @@ function calcular(p) {
   const gav = [], gavs = [];
   let nCavP = 0, nCavG = 0, nCavL = 0, nCavLP = 0;   // cava reta: parafusos dos calços e gavetas presas por eles; cava em L: quantos L e os parafusos que juntam as 2 tiras
   let nDiv = 0, nGav = 0;
+  let cavaPresa = 0;   // quanto a frente larga da cava passa por trás da frente vizinha (projeto antigo)
   const procGav = (a, ai) => {
     // porta-temperos (Klaus 19/12): uma frente única por fora com os cestos presos atrás dela, todos correm juntos.
     // Corrediças em diagonal (Blum SPACE TWIN): 1 par só, a da direita embaixo do cesto de baixo e a da esquerda embaixo do de cima.
@@ -414,7 +417,9 @@ function calcular(p) {
           }
           // frente larga da caixa: tampa também a ponta do fundo de 6 mm e sobe (no aéreo, desce) até perto da caixa vizinha, por trás da frente vizinha
           const f6 = CF.tipo === 'oculta' ? 0 : 6, abreAqui = !un || (pasBaixo ? i === 0 : i === nl - 1);
-          const pB = !abreAqui || !pasBaixo ? yb - f6 : i === 0 ? yo + 3 : yo - 15 + CAVT_V, pT = !abreAqui || pasBaixo ? yt : i === nl - 1 ? yo + hr - 3 : yo + hr + 15 - f6 - CAVT_V;
+          let pB = !abreAqui || !pasBaixo ? yb - f6 : i === 0 ? yo + 3 : yo - 15 + CAVT_V, pT = !abreAqui || pasBaixo ? yt : i === nl - 1 ? yo + hr - 3 : yo + hr + 15 - f6 - CAVT_V;
+          if (!un && !a.interno) { const viz = pasBaixo ? i > 0 && fyAcc - 3 : i < nl - 1 && fyAcc + fhTot + 3, passa = viz === false ? 0 : pasBaixo ? viz - pB : pT - viz;   // viz: borda da frente vizinha, que fica parada quando esta gaveta abre
+            if (viz !== false && o.puxador.livre) { if (pasBaixo) pB = Math.max(pB, viz + CAVT_F); else pT = Math.min(pT, viz - CAVT_F); } else if (passa > 0.3) cavaPresa = Math.max(cavaPresa, r1(passa)); }
           const ct = { cod: 'cavT', x: r1(xo + CAVT_L), y: r1(pB), w: Math.floor(abre - 2 * CAVT_L), h: r1(Math.floor((pT - pB) * 10 + 1e-6) / 10) };
           pcs.push(peca(`Frente da caixa ${un ? 'do cesto' : 'da gaveta'} (larga, fecha a cava)`, ct.w, ct.h, t, 1, 2, 2, { cod: 'cavT' }));
           Object.assign(d, { cav: sem ? 0 : cav, cavPos: pasBaixo ? 'baixo' : 'topo', canal: cn, yb: r1(yb), cavT: ct });
@@ -556,6 +561,7 @@ function calcular(p) {
   });
   if (gavs.length && corrVelha(o.corredica)) { const f = corrDe(o), dif = r1(INT_OC - f.intOc), curto = o.corredica.ficha === 'blumT' && !f.menosComp;
     if (dif || curto) al.push({ tipo: 'erro', id: 'corrOc', txt: `Medida antiga da corrediça oculta: por dentro, a gaveta precisa ser ${INT_OC} mm mais estreita que o vão, e aqui está ${f.intOc} mm${dif > 0 ? ` (a caixa sai ${dif} mm larga demais)` : dif < 0 ? ` (a caixa sai ${-dif} mm estreita demais)` : ''}${curto ? '. A gaveta também está 10 mm comprida demais' : ''}. Não corte as gavetas antes de corrigir.`, fix: 'Refazer só as caixas das gavetas' }); }
+  if (cavaPresa) al.push({ tipo: 'erro', id: 'cavaBate', txt: `Puxador cava reto na medida antiga: a frente da caixa da gaveta passa ${cavaPresa} mm por trás da frente da gaveta vizinha, e uma não abre com a outra fechada. Não corte as gavetas antes de corrigir.`, fix: 'Refazer só a frente larga das gavetas' });
   // a frente sobreposta fica por fora da caixa: o tamponamento passa dela, senão fica atrás da gaveta (Klaus 22/12). Como a própria frente, isso não entra em p.P
   const temFr = o.frentes !== 'embutidas' && (portas.length > 0 || gavs.some(d => !d.g.andar.interno)), eFr = temFr ? (o.puxador.tipo === 'perfil' ? 18 : t) : 0;
   const tampP = tampRec ? r1(p.P - sob - tampRec) : r1(p.P + (o.tamp.fr ? eFr : 0));   // (tampRec só existe se alguma frente sobe na altura dele)   // passante: o tamponamento fica recuado atrás da porta
@@ -1283,7 +1289,7 @@ function verificar(R) {
         ok(!!c && naLista(c, 'cavT'), `${nm}gaveta ${i + 1}, cava: frente larga da caixa na lista de corte`); if (!c) return;
         ok(c.x >= d.x0 + 2 && c.x + c.w <= d.x0 + d.abre - 2 && c.w >= d.abre - 8 && c.w >= d.bw, `${nm}gaveta ${i + 1}, cava: a frente larga (${c.w}) cobre o vão de ${d.abre} e não raspa dos lados`);
         ok(c.y >= ab.y0 + 2.8 && c.y + c.h <= ab.y0 + ab.hh - 2.8 && (!viz(1) || viz(1).cavT.y - c.y - c.h >= 4) && c.y <= d.yb && c.y + c.h >= d.yb + d.bh - tol, `${nm}gaveta ${i + 1}, cava: a frente larga não raspa na vizinha nem no móvel, e cobre a caixa`);
-        if (!d.sem && !d.unica) { const v = viz(d.cavPos === 'baixo' ? -1 : 1); ok(d.cavPos === 'baixo' ? (v ? c.y <= v.fy + v.fh + 1 : c.y <= ab.y0 + 3.2) : (v ? c.y + c.h >= v.fy - 1 : c.y + c.h >= ab.y0 + ab.hh - 3.2), `${nm}gaveta ${i + 1}, cava: vão fechado por trás, não se vê dentro da gaveta`); } });
+        if (!d.sem && !d.unica) { const v = viz(d.cavPos === 'baixo' ? -1 : 1); ok(d.cavPos === 'baixo' ? (v ? c.y <= v.fy + v.fh + 2.6 && c.y >= v.fy + v.fh + 1.5 : c.y <= ab.y0 + 3.2) : (v ? c.y + c.h >= v.fy - 2.6 && c.y + c.h <= v.fy - 1.5 : c.y + c.h >= ab.y0 + ab.hh - 3.2), `${nm}gaveta ${i + 1}, cava: vão fechado por trás, não se vê dentro da gaveta`); } });
     }
     // colisões com as portas e dobradiças
     (r.gis || []).forEach((x, i) => {

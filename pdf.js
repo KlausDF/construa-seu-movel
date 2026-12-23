@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19h', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19i', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -37,7 +37,7 @@ function capa(doc, r, tipo, desc) {
   doc.setTextColor(255, 255, 255); doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.text(APP.nome.toUpperCase(), 44, 17);
   doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.text(san(tipo), 44, 27);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(san(`Projeto v${p.versao} · gerado em ${GERADO} · app ${APP.ver} · status: ${p.status}`), 44, 34);
-  doc.setFont('helvetica', 'bold'); doc.setTextColor(240, 200, 120); doc.text('Código ' + codigo(p), 44, 39.5); doc.setFont('helvetica', 'normal');
+  doc.setFont('helvetica', 'bold'); doc.setTextColor(240, 200, 120); doc.text('Código ' + codigo(p) + (root.SEGURANCA ? ' · conferência nº ' + root.SEGURANCA.numero(r) : ''), 44, 39.5); doc.setFont('helvetica', 'normal');
   doc.setTextColor(20, 20, 20); doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.text(san(p.nome), 14, 60);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(...GRAY);
   doc.text(san(r.mods ? `${r.nMods} módulos · ${p.ambiente}` : `${n(p.L / 10)} × ${n(p.A / 10)} × ${n(p.P / 10)} cm (largura × altura × profundidade) · ${p.ambiente}`), 14, 68);
@@ -206,7 +206,10 @@ function pedido(r) {
   c.h2(`${sec++}. Ferragens`);
   c.tab(['Item', 'Qtd', 'Especificação'], r.ferragens.map(f => [f.item, f.qtd + (f.un ? ' ' + f.un : ''), f.esp]), [70, 26, 86]);
   c.p('Quantidades de ferragens com cerca de 10% de reserva. Este pedido não traz preços: a loja preenche o orçamento.', { fs: 8.5 });
-  { const V = MOVEL.verificar(r); c.h2(`${sec++}. Teste automático do app`); c.p(V.falhas.length ? `ATENÇÃO: ${V.falhas.length} problema(s) em ${V.total} verificações. Não corte antes de corrigir.` : `O app conferiu ${V.total} itens: as peças fecham a altura, a largura e o fundo do móvel; as gavetas cabem nos vãos com as corrediças; portas e frentes não se encostam; toda peça que aparece tem fita (portas e frentes nos 4 lados); todas as peças cabem na chapa e no plano de corte. Tudo certo.`, { fs: 9 }); }
+  { const V = MOVEL.verificar(r), S = SEGURANCA.conferir(r), nf = V.falhas.length + S.falhas.length; c.h2(`${sec++}. Trava de segurança`);
+    c.p(nf ? `ATENÇÃO: ${nf} problema(s). Não corte antes de corrigir.` : `O app montou o móvel peça por peça, mediu e comparou com os manuais das ferragens: ${V.total + S.total} medidas, tudo certo. Antes de cortar, confira se a conferência nº ${SEGURANCA.numero(r)} é a mesma que aparece na tela do app. Se for diferente, o móvel mudou depois deste PDF: não corte.`, { fs: 9 });
+    c.tab(['Conferência', 'Resultado', 'O que foi medido'], S.grupos.map(g => [g.nome, g.falhas.length ? 'NÃO PASSOU' : 'Passou', g.falhas.length ? g.falhas[0] : g.medi.slice(0, 3).join('; ')]), [44, 24, 114]);
+    if (S.avisos.length) c.box('', 'Confirme antes de cortar: ' + S.avisos.join(' '), [255, 243, 205], [224, 168, 0]); }
   c.h2(`${sec++}. Em caso de dúvida ou divergência`); c.lista(TEXTOS.DUVIDA_LOJA, true);
   faixas(doc, 'pedido completo (construtor)', p.nome, codigo(p));
   return doc;
@@ -223,7 +226,7 @@ function ONDE(r, x) {
     foFun: 'Por dentro, encostado no fundo da caixa: é o primeiro forro a entrar', foLat: 'Por dentro, encostado nas laterais, de cima a baixo', foHor: 'Por dentro, em cima da base e embaixo do tampo, entre os forros das laterais',
     prat: 'Entre os andares', gfi: 'Frente da gaveta interna, atrás da porta', tira: 'Na frente, entre o módulo de cima e o teto', rodape: 'Embaixo da base, entre as laterais, recuada', rodapeT: 'Embaixo da base, atrás, entre as laterais', bsF: 'Base solta (no chão, embaixo do móvel): frente, por fora', bsT: 'Base solta: trás, por fora (lado da parede)', bsLE: 'Base solta: lateral esquerda, entre a frente e a trás', bsLD: 'Base solta: lateral direita, entre a frente e a trás', bsTr: 'Base solta: travessas por dentro, a cada 30 cm no máximo', gil: 'Lados da caixa do gaveteiro interno (montada fora do móvel)', git: 'Em cima e embaixo da caixa do gaveteiro interno, entre as laterais dela', gtf: 'Tiras de cima e de baixo do gaveteiro interno, na frente', gtt: 'Tiras de cima e de baixo do gaveteiro interno, atrás', gpr: 'Apoiada em cima do gaveteiro interno, de lateral a lateral', gef: 'Em pé, entre a lateral do móvel e o gaveteiro, 10 cm para dentro (fecha o espaço da dobradiça)', get: 'Em pé, entre a lateral do móvel e o gaveteiro, atrás', gab: 'Ferramenta: gabarito para pôr as corrediças (não vai no móvel)', gabt: 'Ferramenta: taco colado na ponta do gabarito (não vai no móvel)', gabp: 'Ferramenta: gabarito para furar os pinos das prateleiras (não vai no móvel)', porta: 'Na frente do vão, com dobradiças', pint: 'Dentro do vão (prateleira solta ou fixa)', dcol: 'Em pé, entre as colunas (da base ao tampo)', div: 'Entre as gavetas', frente: o.frentes === 'embutidas' ? 'No vão da gaveta' : 'Na frente da gaveta, por fora', glat: 'Lados das gavetas',
     cavT: 'Na frente da caixa da gaveta, por fora das laterais: fecha a cava', cavG: 'Entre a caixa da gaveta e a frente: abre o espaço dos dedos', cavH: 'Fixa no móvel, deitada, em cima de cada gaveta, rente à frente da caixa', cavV: 'Fixa no móvel, em pé em cima da tira deitada: fecha o vão da cava', cavC: 'Atrás da porta, perto da borda da cava', cavF: 'Atrás do calço da porta: fecha a cava por dentro',
-    gfr: /^Traseira/.test(x.nome) ? 'Atrás da caixa da gaveta, entre as laterais' : 'Frente e traseira da caixa da gaveta. A frente que aparece vai por fora, depois', gfun: 'Embaixo de cada gaveta', tamp: (m => `Por cima de tudo. A caixa tem ${n(m.cx.L)} × ${n(m.cx.P)}; ele tem ${n(m.tm.L)} × ${n(m.tm.P)}`)(MOVEL.medidasFora(r)) })[x.cod] || '';
+    gfr: /^Traseira/.test(x.nome) ? 'Atrás da caixa da gaveta, entre as laterais' : 'Frente e traseira da caixa da gaveta. A frente que aparece vai por fora, depois', gfun: 'Embaixo de cada gaveta', tamp: (m => !m.tm ? '' : `Por cima de tudo. A caixa tem ${n(m.cx.L)} × ${n(m.cx.P)}; ele tem ${n(m.tm.L)} × ${n(m.tm.P)}`)(MOVEL.medidasFora(r)) })[x.cod] || '';
 }
 function BORDAS(r, x) {
   r = x._r || r;

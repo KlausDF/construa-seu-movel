@@ -1,0 +1,27 @@
+// partes usadas pelos testes de segurança: carrega o app (com ou sem um erro de propósito) e monta os móveis nas combinações que mais mudam gaveta e porta
+const vm = require('vm'), fs = require('fs'), path = require('path');
+const raiz = path.join(__dirname, '..'), ARQS = ['calc.js', 'modelos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js'];
+const fonte = {}; ARQS.forEach(f => fonte[f] = fs.readFileSync(path.join(raiz, f), 'utf8'));
+function carregar(troca) {   // troca: { arq, de, para }
+  const ctx = { console, Math }; vm.createContext(ctx);
+  ARQS.forEach(f => { let s = fonte[f]; if (troca && troca.arq === f) { if (s.split(troca.de).length !== 2) throw new Error('o trecho para estragar não existe mais (ou aparece mais de uma vez) em ' + f + ': ' + troca.de); s = s.replace(troca.de, () => troca.para); } vm.runInContext(s, ctx, { filename: f }); });
+  return { MOVEL: ctx.MOVEL || vm.runInContext('MOVEL', ctx), MODELOS: vm.runInContext('MODELOS', ctx), SEGURANCA: vm.runInContext('SEGURANCA', ctx) };
+}
+const OCULTA = { tipo: 'oculta', ficha: 'blumT', intOc: 42, menosComp: 10, rebaixo: 13, alt: 13, amort: true };
+const VARIANTES = {
+  pronto: () => { },
+  oculta: o => { o.corredica = Object.assign({}, OCULTA); },
+  passante: o => { o.puxador = { tipo: 'passante', h: 25, pas: 20 }; },
+  cavaReta: o => { o.puxador = { tipo: 'cava', h: 25, pos: 'auto', livre: true }; },
+  cavaL: o => { o.puxador = { tipo: 'cava', modelo: 'L', h: 25, pos: 'auto', livre: true }; },
+  embutida: o => { o.frentes = 'embutidas'; },
+  baseSolta: o => { if (!o.parede && !(o.rodizio && o.rodizio.usa)) { o.baseSolta = { usa: true, h: 100, recuo: 30 }; o.rodape = Object.assign({}, o.rodape, { usa: false }); } },
+  alto: () => { },   // mais 50 cm de altura: portas altas e gavetas maiores
+  mdf18: o => { o.t = 18; },
+  tampo: o => { if (!o.parede && !(o.bau && o.bau.usa)) o.tamp = { usa: true, esp: 18, sobra: 10, fr: true }; }
+};
+function montar(A, id, variante) {
+  const p = A.MODELOS.criar(id); if (variante === 'alto' && !p.modulos) p.A = Math.min(1900, p.A + 500); [p.opt].concat((p.modulos || []).map(m => m.opt)).filter(Boolean).forEach(VARIANTES[variante]);
+  return A.MOVEL.ehMulti(p) ? A.MOVEL.calcProjeto(p) : A.MOVEL.calcular(p);
+}
+module.exports = { carregar, montar, VARIANTES, raiz };

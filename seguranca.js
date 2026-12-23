@@ -1,0 +1,153 @@
+// TRAVA DE SEGURANÇA (código SEG, Klaus 22/12): confere o móvel antes de cortar, sem usar as contas do calc.js.
+// Monta o móvel com as peças prontas, mede como quem usa uma trena e compara com a tabela abaixo, copiada dos manuais dos fabricantes.
+// Motivo: a gaveta da corrediça oculta saía 2 mm larga e o teste antigo não via, porque conferia a conta com ela mesma.
+// REGRA: nunca puxar daqui uma medida de referência do calc.js. Se o manual mudar, muda aqui e lá, cada um na sua fonte.
+// O mesmo arquivo roda no app (a cada mudança) e nos testes (antes de publicar).
+(function (root) {
+  'use strict';
+  const REF = {
+    tele: { lado: 12.7, sobra: 0.8, fonte: 'catálogos Hettich KA 5632 e Accuride DZ3832' },   // folga de cada lado
+    oculta: { dentro: 42, sobra: 1.5, menos: 10, fonte: 'manual Blum Tandem 560H' },          // gaveta por dentro = vão - 42 (até 1,5 mm mais estreita); comprimento = corrediça - 10
+    compr: [250, 300, 350, 400, 450, 500, 550, 600], serra: 4, livreDob: 35, fresta: 1.5,
+    dobradicas: h => h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : 5
+  };
+  const EIXOS = [['x', 'w'], ['y', 'h'], ['z', 'd']], r1 = v => Math.round(v * 10) / 10, nf = v => String(r1(v)).replace('.', ',');
+  const perto = (a, b, t) => Math.abs(a - b) <= (t || 0.6), entra = (a, b, k, d) => Math.min(a[k] + a[d], b[k] + b[d]) - Math.max(a[k], b[k]);
+  const GRUPOS = [
+    ['fora', 'Medida de fora', 'As peças montadas dão a largura, a altura e a profundidade que você pediu, e o tamponamento passa o que você escolheu.'],
+    ['lista', 'Nenhuma peça faltando', 'Cada peça do desenho 3D está na lista de corte, com a mesma medida e na quantidade certa.'],
+    ['encaixe', 'Encaixe', 'Nenhuma peça ocupa o lugar de outra.'],
+    ['gaveta', 'Gaveta e corrediça', 'A folga entre a gaveta e o vão é a que o fabricante da corrediça pede.'],
+    ['abrir', 'Gaveta abrindo', 'Cada gaveta corre para fora, sozinha, sem bater em nada.'],
+    ['porta', 'Portas e frentes', 'Há fresta em volta de cada uma, a quantidade de dobradiças está certa e nenhuma cai em cima de prateleira.'],
+    ['ferr', 'Ferragens', 'A lista de compra tem um par de corrediças para cada gaveta, no comprimento dela, e as dobradiças de todas as portas.'],
+    ['fita', 'Fita e medida de corte', 'O corte é a medida final menos a fita, e portas e frentes têm fita nos 4 lados.'],
+    ['chapa', 'Plano de corte', 'Todas as peças estão no plano, na medida certa, dentro da chapa e com o espaço da serra.']
+  ];
+
+  // peças montadas, com as gavetas fechadas; b.bloco diz quais peças correm juntas
+  const montar = rm => root.DESENHO3D.caixas(rm, true).filter(b => b.cod && !b.casa).map(b => Object.assign({}, b, { z: b.z - (b.gav || 0) }));
+  function gavetas(bx) {
+    const g = {}; bx.forEach(b => { if (b.bloco) { const k = b.bloco.c.map(Math.round).join(); (g[k] = g[k] || []).push(b); } });
+    const cx = Object.values(g).filter(l => l.some(b => b.cod === 'glat'));
+    bx.filter(b => b.bloco && b.cod === 'frente').forEach(f => cx.forEach(c => { const q = c.find(b => b.cod === 'glat'); if (!c.includes(f) && entra(q, f, 'x', 'w') > 0 && entra(q, f, 'y', 'h') > q.h * 0.6) c.push(f); }));   // porta-temperos: uma frente só para todos os cestos
+    return cx;
+  }
+
+  function plano(pecas, chapas, ok) {
+    const CH = chapas.ch, cont = {}, ig = (a, b) => Math.abs(a - b) < 0.05;
+    chapas.forEach(E => E.chapas.forEach(c => c.pecas.forEach((a, i) => { const pc = pecas.find(x => x.id === a.id); cont[a.id] = (cont[a.id] || 0) + 1;
+      ok(pc && pc.esp === E.esp && (ig(a.w, pc.cL) && ig(a.h, pc.cC) || ig(a.w, pc.cC) && ig(a.h, pc.cL)), `a peça ${a.id} está no plano com medida ou espessura diferente da lista`);
+      ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= (c.meia ? CH.L / 2 : CH.L) + 0.01 && a.y + a.h <= CH.C + 0.01, `a peça ${a.id} passa da borda da chapa`);
+      c.pecas.slice(i + 1).forEach(b => ok(Math.max(-entra(a, b, 'x', 'w'), -entra(a, b, 'y', 'h')) >= REF.serra - 0.01, `sem os ${REF.serra} mm da serra entre ${a.id} e ${b.id}`));
+      (c.sobras || []).forEach(q => ok(!(entra(q, a, 'x', 'w') > 0.5 && entra(q, a, 'y', 'h') > 0.5), `uma sobra foi marcada em cima da peça ${a.id}`)); })));
+    pecas.forEach(x => ok(cont[x.id] === x.qtd, `o plano tem ${cont[x.id] || 0} de ${x.qtd} da peça ${x.id}`));
+  }
+
+  function conferir(R) {
+    const G = {}; GRUPOS.forEach(([id, nome, oque]) => G[id] = { id, nome, oque, n: 0, falhas: [], medi: [] });
+    const avisos = [], ck = (id, m) => (c, txt) => { G[id].n++; if (!c && !G[id].falhas.includes(m + txt)) G[id].falhas.push(m + txt); };
+    (R.mods || [R]).forEach(rm => {
+      const m = rm.mod ? rm.mod.nome + ': ' : '', p = rm.p, o = p.opt, t = o.t, bx = montar(rm), lst = c => rm.pecas.filter(x => x.cod === c), nomeDe = c => (lst(c)[0] || {}).nome || c;
+      const fora = ck('fora', m), lista = ck('lista', m), enc = ck('encaixe', m), gav = ck('gaveta', m), abrir = ck('abrir', m), porta = ck('porta', m);
+
+      // 1. medida de fora
+      { const vai = (a, d, l) => Math.max(...l.map(b => b[a] + b[d])) - Math.min(...l.map(b => b[a])), corpo = bx.filter(b => !/^(frente|porta|gfi|cav.|bauT|tamp)$/.test(b.cod)), sob = o.tamp.usa ? o.tamp.sobra : 0;
+        const lg = vai('x', 'w', corpo), pf = vai('z', 'd', corpo), topo = Math.max(...bx.map(b => b.y + b.h)), folgaC = (rm.portasExt ? rm.hPasC || 0 : 0) + (rm.hPasC ? t / 2 + 1.5 : 0);
+        fora(perto(lg, p.L - 2 * sob), `montado dá ${nf(lg + 2 * sob)} mm de largura, e o pedido é ${nf(p.L)}`);
+        fora(perto(pf, p.P - sob - (rm.bau ? rm.bau.pega : 0)), `montado dá ${nf(pf + sob + (rm.bau ? rm.bau.pega : 0))} mm de profundidade, e o pedido é ${nf(p.P)}`);
+        fora(topo <= p.A + 0.6 && topo >= p.A - folgaC - 0.6, `montado dá ${nf(topo)} mm de altura, e o pedido é ${nf(p.A)}`);
+        G.fora.medi.push(`${m}caixa de ${nf(lg)} × ${nf(pf)} mm e topo a ${nf(topo)} mm do chão`);
+        if (o.tamp.usa) { const T = bx.find(b => b.cod === 'tamp'), tm = lst('tamp')[0], fr = bx.filter(b => /^(frente|porta)$/.test(b.cod));
+          fora(T && tm && perto(T.w, lg + 2 * sob) && [tm.L, tm.C].some(v => perto(v, T.w)) && [tm.L, tm.C].some(v => perto(v, T.d)), `o tamponamento não passa ${nf(sob)} mm de cada lado da caixa`);
+          const frente = T ? r1(T.z + T.d - Math.max(...fr.map(b => b.z + b.d), 0)) : 0;
+          if (T && o.tamp.fr && fr.length && !(rm.pasE && o.puxador.tipo === 'passante')) fora(perto(frente, sob), `o tamponamento ${frente < 0 ? `fica ${nf(-frente)} mm atrás` : `passa ${nf(frente)} mm`} da frente das portas e gavetas, e o pedido é passar ${nf(sob)}`);
+          if (T) G.fora.medi.push(`${m}tamponamento de ${nf(T.w)} × ${nf(T.d)} mm: passa ${nf((T.w - lg) / 2)} mm de cada lado`); } }
+
+      // 2. lista de corte × desenho: quantidade e medida
+      { const n3 = {}, nl = {}; bx.forEach(b => n3[b.cod] = (n3[b.cod] || 0) + 1);
+        rm.pecas.filter(x => !/^(gab.*|tira|gi[lt]|ge[ft]|gt[ft]|gpr|cav[CF])$/.test(x.cod || '')).forEach(x => nl[x.cod] = (nl[x.cod] || 0) + (x.qtdMod || x.qtd));
+        Object.keys(Object.assign({}, n3, nl)).forEach(c => { if (c !== 'porta' || !rm.portasExt) lista((n3[c] || 0) === (nl[c] || 0), `${nomeDe(c)}: o desenho tem ${n3[c] || 0} e a lista de corte tem ${nl[c] || 0}`); });
+        bx.filter(b => b.cod !== 'tampo').forEach(b => { if (b.cod === 'porta' && b.porta && b.porta.wc && b.porta.wc !== b.w) return;
+          const q = [b.w, b.h, b.d].sort((x, y) => x - y), bate = lst(b.cod).some(x => [x.L, x.C, x.esp].sort((u, v) => u - v).every((v, i) => Math.abs(v - q[i]) < (b.cod === 'porta' ? 3.6 : 1.1)));
+          lista(bate, `${nomeDe(b.cod)}: no móvel montado mede ${q.reverse().map(nf).join(' × ')} mm, e não há peça assim na lista de corte`); });
+        rm.pecas.forEach(x => lista(x.L > 0 && x.C > 0 && x.qtd > 0, `${x.id} ${x.nome} com medida inválida (${x.L} × ${x.C})`));
+        G.lista.medi.push(`${m}${rm.pecas.length} tipos de peça conferidos`);
+        (rm.gis || []).forEach(x => { const w = x.andar.w - 2 * x.rl - 2 * t, tem = (c, a, b) => lst(c).some(q => perto(q.L, a) && perto(q.C, b) || perto(q.L, b) && perto(q.C, a));   // gaveteiro de dentro (não aparece no 3D)
+          enc((x.andar.gtira ? tem('gtf', w, 100) && tem('gtt', w, 100) : tem('git', w, x.dg)) && tem('gil', x.hg, x.dg) && tem('gef', x.hg, x.rl) && tem('get', x.hg, x.rl), `as peças do gaveteiro interno não fecham com o vão de ${nf(x.andar.w)} mm`); }); }
+
+      // 3. encaixe: duas peças nunca no mesmo lugar
+      for (let i = 0; i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) { const e = EIXOS.map(([k, d]) => entra(bx[i], bx[j], k, d));
+        enc(!e.every(v => v > 0.55), `${nomeDe(bx[i].cod)} e ${nomeDe(bx[j].cod)} ocupam o mesmo lugar (${nf(Math.min(...e))} mm a mais)`); }
+
+      G.encaixe.medi.push(`${m}${bx.length} peças montadas, comparadas duas a duas`);
+
+      // 4 e 5. gaveta: mede o vão com a trena, compara com o manual, e puxa a gaveta para fora
+      { const c = o.corredica || {}, oc = c.tipo === 'oculta', digOc = c.intOc != null ? +c.intOc : c.folgaOc != null && +c.folgaOc !== 10 ? +c.folgaOc + 2 * t : REF.oculta.dentro;
+        const pede = oc ? digOc : c.folga != null ? +c.folga : REF.tele.lado, manual = oc ? REF.oculta.dentro : REF.tele.lado, menos = oc ? (c.menosComp != null ? +c.menosComp : REF.oculta.menos) : 0, gs = gavetas(bx), ja = new Set();
+        if (gs.length && Math.abs(pede - manual) > 0.01) avisos.push(`${m}a folga da corrediça foi digitada à mão (${nf(pede)} mm; o normal é ${nf(manual)}). Confira no manual da corrediça que você comprou.`);
+        else if (gs.length && oc && c.ficha !== 'blumT') avisos.push(`${m}corrediça oculta sem marca escolhida: usei a medida da Blum. Confira no manual da que você comprar se ela também pede ${REF.oculta.dentro} mm.`);
+        gs.forEach((q, i) => { const nm = `gaveta ${i + 1}`, ls = q.filter(b => b.cod === 'glat').sort((a, b) => a.x - b.x), e = ls[0], d = ls[1]; if (!d) { gav(false, `${nm} sem as duas laterais`); return; }
+          const fixas = bx.filter(b => !b.bloco && b.cod !== 'fundo' && !b.porta && entra(b, e, 'y', 'h') > 5 && entra(b, e, 'z', 'd') > 5);
+          let esq = Math.min(...fixas.filter(b => b.x + b.w <= e.x + 0.6).map(b => e.x - b.x - b.w)), dir = Math.min(...fixas.filter(b => b.x >= d.x + d.w - 0.6).map(b => b.x - d.x - d.w)); const larg = d.x + d.w - e.x;
+          if (q.some(b => b.interno)) { const tot = esq + larg + dir, calco = rm.pecas.filter(x => x.cod === 'gef').flatMap(x => [x.L, x.C]), trav = rm.pecas.filter(x => /^(git|gtf)$/.test(x.cod)).flatMap(x => [x.L, x.C]);   // gaveteiro de dentro: vão = vão do móvel - 2 calços - 2 laterais dele, e tem que haver travessa dessa medida
+            const w = calco.map(c => tot - 2 * c - 2 * t).filter(v => v > larg && trav.some(x => perto(x, v))).sort((x, y) => x - y)[0]; if (calco.length) { gav(!!w, `${nm}: nenhuma travessa do gaveteiro interno fecha com o vão`); if (w) esq = dir = (w - larg) / 2; } }
+          const vao = r1(esq + larg + dir), dentro = r1(larg - e.w - d.w), folga = r1((vao - larg) / 2 * 100) / 100, x = `${nm}: `;
+          if (oc) gav(vao - dentro >= pede - 0.05 && vao - dentro <= pede + REF.oculta.sobra + 0.05, `${x}medi ${nf(dentro)} mm por dentro num vão de ${nf(vao)}. A corrediça oculta pede ${nf(vao - pede)}`);
+          else gav((vao - larg) / 2 >= pede - 0.05 && (vao - larg) / 2 <= pede + REF.tele.sobra + 0.05, `${x}medi ${nf(folga)} mm de folga de cada lado, e a corrediça pede ${nf(pede)}`);
+          gav(REF.compr.some(v => perto(v, e.d + menos)), `${x}caixa com ${nf(e.d)} mm de comprimento, e não existe corrediça para ela`);
+          gav(q.filter(b => /^(gfr|cavT)$/.test(b.cod)).length === 2 && q.some(b => b.cod === 'gfun'), `${x}falta a frente, a traseira ou o fundo da caixa`);
+          const txt = oc ? `vão de ${nf(vao)}, gaveta de ${nf(dentro)} por dentro: ${nf(vao - dentro)} mm a menos (o manual pede ${nf(pede)})` : `vão de ${nf(vao)}, caixa de ${nf(larg)}: ${nf((vao - larg) / 2)} mm de cada lado (o manual pede ${nf(pede)})`;
+          if (!ja.has(txt)) { ja.add(txt); G.gaveta.medi.push(m + txt); }
+          // puxa a gaveta inteira: nada pode estar na frente dela (as portas já estão abertas)
+          bx.filter(b => !q.includes(b) && !b.porta).forEach(b => q.forEach(a => abrir(!(entra(a, b, 'x', 'w') > 0.55 && entra(a, b, 'y', 'h') > 0.55 && b.z + b.d > a.z + a.d && b.z < a.z + a.d + e.d), `${x}ao abrir, "${nomeDe(a.cod)}" bate em "${nomeDe(b.cod)}"${b.bloco ? ' da gaveta vizinha' : ''} (${nf(entra(a, b, 'y', 'h'))} mm)`))); });
+        if (gs.length) G.abrir.medi.push(`${m}${gs.length} gaveta${gs.length > 1 ? 's puxadas' : ' puxada'} até o fim, uma de cada vez`); }
+
+      // 6. dobradiças
+      (rm.portas || []).forEach((d, i) => { porta(d.nd === REF.dobradicas(d.hTot) && d.dy.length === d.nd, `porta ${i + 1}: ${d.nd} dobradiças para ${nf(d.hTot)} mm de altura, e o certo é ${REF.dobradicas(d.hTot)}`);
+        const px = p.opt.tamp.usa ? o.tamp.sobra + t + d.x : t + d.x;
+        bx.filter(b => b.cod === 'pint' && Math.min(b.x + b.w, px + d.w) - Math.max(b.x, px) > 5).forEach(b => porta(d.dy.every(c => { const y = rm.hRod + d.y + c; return y <= b.y - REF.livreDob + 0.6 || y >= b.y + b.h + REF.livreDob - 0.6; }), `porta ${i + 1}: uma dobradiça cai em cima de uma prateleira`)); });
+    });
+    (R.altas || []).forEach((d, i) => { const h = d.hTot || d.h, porta = ck('porta', ''); porta(d.nd === REF.dobradicas(h) && d.dy.length === d.nd, `porta alta ${i + 1}: ${d.nd} dobradiças para ${nf(h)} mm de altura, e o certo é ${REF.dobradicas(h)}`); });
+    // ferragens compradas × peças montadas
+    { const ferr = ck('ferr', ''), pares = {}, tem = {}, n = R.nPil || 1; let dob = 0, dobT = 0;
+      (R.mods || [R]).forEach(rm => { const q = rm.mod ? rm.mod.qtd || 1 : 1, c = rm.p.opt.corredica || {}, menos = c.tipo === 'oculta' ? (c.menosComp != null ? +c.menosComp : REF.oculta.menos) : 0;
+        root.DESENHO3D.caixas(rm, true).filter(b => b.c === 0x6f7780).forEach(b => { const k = Math.round(b.d + menos); pares[k] = (pares[k] || 0) + q / 2; });   // trilho preso no móvel, um de cada lado
+        (rm.portas || []).forEach(d => dob += REF.dobradicas(d.hTot) * q); });
+      (R.altas || []).forEach(d => dob += REF.dobradicas(d.hTot || d.h) * n);
+      R.ferragens.forEach(f => { if (/^Corrediça/.test(f.item)) { const k = parseInt(f.esp); tem[k] = (tem[k] || 0) + f.qtd; } if (/^Dobradiça/.test(f.item) && !/baú/.test(f.item)) dobT += f.qtd; });
+      Object.keys(Object.assign({}, pares, tem)).forEach(k => ferr(perto(pares[k] || 0, tem[k] || 0, 0.01), `corrediça de ${k} mm: o móvel usa ${nf(pares[k] || 0)} par(es) e a lista de compra tem ${nf(tem[k] || 0)}`));
+      ferr(dob === dobT, `o móvel usa ${dob} dobradiças e a lista de compra tem ${dobT}`);
+      const l = Object.keys(pares).map(k => `${nf(pares[k])} par${pares[k] > 1 ? 'es' : ''} de corrediça de ${k} mm`).concat(dob ? [`${dob} dobradiças`] : []); if (l.length) G.ferr.medi.push(l.join(', ')); }
+    // frestas entre todas as portas e frentes à vista, também entre módulos
+    { const fr = root.DESENHO3D.caixas(R, false).filter(b => b.frente && !b.tampa), porta = ck('porta', ''); let menor = Infinity;
+      fr.forEach((a, i) => fr.slice(i + 1).forEach(b => { if (entra(a, b, 'z', 'd') < 0.5) return; const v = Math.max(-entra(a, b, 'x', 'w'), -entra(a, b, 'y', 'h')); menor = Math.min(menor, v); porta(v >= REF.fresta, `duas portas ou frentes com só ${nf(v)} mm de fresta entre elas`); }));
+      if (fr.length) G.porta.medi.push(`${fr.length} porta${fr.length > 1 ? 's e frentes' : ' ou frente'}${menor < Infinity ? `, separadas por pelo menos ${nf(menor)} mm (com o puxador)` : ''}`); }
+    // 7. fita e corte
+    { const fita = ck('fita', ''), f = R.p.opt.fita; R.pecas.forEach(x => { fita(perto(x.L - x.cL, f * x.menos, 0.06) && perto(x.C - x.cC, f * x.mais, 0.06), `${x.id} ${x.nome}: o corte não é a medida final menos a fita`);
+        if (/^(porta|frente|gfi)$/.test(x.cod)) fita(x.mais === 2 && x.menos === 2, `${x.id} ${x.nome}: sem fita nos 4 lados`); }); G.fita.medi.push(`${R.pecas.length} tipos de peça, fita de ${nf(f)} mm`); }
+    // 8. plano de corte
+    plano(R.pecas, R.chapas, ck('chapa', '')); G.chapa.medi.push(`${R.pecas.reduce((s, x) => s + x.qtd, 0)} peças em ${R.chapas.reduce((s, e) => s + e.chapas.length, 0)} chapa(s)`);
+    const grupos = GRUPOS.map(([id]) => G[id]).filter(g => g.n), falhas = [].concat(...grupos.map(g => g.falhas.map(txt => ({ grupo: g.id, nome: g.nome, txt }))));
+    return { ok: !falhas.length, total: grupos.reduce((s, g) => s + g.n, 0), grupos, falhas, avisos };
+  }
+  // plano de corte de vários móveis juntos
+  function conferirPlano(pecas, chapas) { const f = []; let n = 0; plano(pecas, chapas, (c, txt) => { n++; if (!c && !f.includes(txt)) f.push(txt); }); return { ok: !f.length, total: n, falhas: f }; }
+
+  // número da conferência: muda se qualquer peça, fita, cor ou ferragem mudar. O do papel tem que ser igual ao da tela.
+  function numero(R) {
+    const l = R.pecas.map(x => [x.nome, x.L, x.C, x.cL, x.cC, x.esp, x.qtd, x.mais, x.menos, x.corTxt].join('|')).concat(R.ferragens.map(f => [f.item, f.qtd, f.esp].join('|'))).sort().join('\n');
+    let h = 2166136261; for (let i = 0; i < l.length; i++) { h ^= l.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) { s += A[h & 31]; h >>>= 5; } return s.slice(0, 3) + '-' + s.slice(3);
+  }
+  const foto = R => ({ num: numero(R), pecas: R.pecas.map(x => ({ nome: x.nome, cod: x.cod, L: x.L, C: x.C, esp: x.esp, qtd: x.qtd })), ferragens: R.ferragens.map(f => ({ item: f.item, qtd: f.qtd, un: f.un, esp: f.esp })) });
+
+  // em que partes do móvel uma mudança mexeu (e em quais não mexeu)
+  const PARTES = [['Caixa', /^(lat|tampo|base|fundo|dcol|tira|fo)/], ['Prateleiras e divisórias', /^(prat|pint|div|gpr)/], ['Gavetas', /^(frente|gfi|gl|gf|gi|ge|gt|cav[GTHV])/], ['Portas', /^(porta|cav[CF])/], ['Baú', /^bau/], ['Tamponamento', /^tamp$/], ['Rodapé e base solta', /^(rodape|bs)/], ['Gabaritos', /^gab/]];
+  const parteDe = c => (PARTES.find(([, re]) => re.test(c || '')) || ['Outras peças'])[0];
+  function impacto(a, b) {
+    const q = R => { const g = {}; R.pecas.forEach(x => { const k = parteDe(x.cod); (g[k] = g[k] || []).push([x.L, x.C, x.esp, x.qtd].join('x')); }); Object.keys(g).forEach(k => g[k] = g[k].sort().join()); const c = R.ferragens.filter(f => /^(Corrediça|Dobradiça)/.test(f.item)).map(f => f.item + f.qtd + f.esp).sort().join(); if (c) g['Corrediças e dobradiças'] = c; return g; };
+    const A = q(a), B = q(b), ks = [...new Set(Object.keys(A).concat(Object.keys(B)))]; return { mexeu: ks.filter(k => A[k] !== B[k]), igual: ks.filter(k => A[k] === B[k]) };
+  }
+  root.SEGURANCA = { conferir, conferirPlano, numero, foto, impacto, REF, GRUPOS };
+})(typeof window !== 'undefined' ? window : globalThis);
