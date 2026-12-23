@@ -384,7 +384,7 @@ function manual(r, J) {
     'Cor e faces: a cor é a pedida e as duas faces estão sem riscos, manchas ou cantos lascados.',
     'Fita: as bordas com fita são as da coluna "Bordas com fita" e a fita está bem colada, sem pontas soltas.',
     'Usinagem: se a peça tem recorte ou furo, confira o lugar com o desenho do pedido.',
-    'Marque: cole fita crepe na peça, escreva o código (P01, P02...) e marque o quadradinho da linha. Se a etiqueta vier com letra na frente (A-P01), a letra é o móvel e o resto é o mesmo código.'], true);
+    'Marque: cole a etiqueta da peça (documento 7 do app) ou escreva o código (P01, P02...) em fita crepe, e marque o quadradinho da linha. Se a etiqueta vier com letra na frente (A-P01), a letra é o móvel e o resto é o mesmo código.'], true);
   c.p('Na coluna Fita: + = um lado maior fitado, - = um lado menor fitado. Medidas sempre lado maior × lado menor, em mm.', { fs: 8, cor: GRAY });
   c.tab(['OK', 'Nº', 'Peça e onde vai', 'Medida final', 'Esp.', 'Qtd', 'Cor', 'Fita', 'Bordas com fita', 'Usinagem'],
     r.pecas.map(x => ['[  ]', x.id, x.nome + (x.modulo ? ' [' + x.modulo + ']' : '') + '\n' + ONDE(r, x), mmcm(x.L, x.C), x.esp, x.qtd, x.corTxt || o.cor, x.fitaTxt, BORDAS(r, x), USIN(r, x)]), [9, 10, 38, 19, 9, 8, 14, 12, 34, 29], { styles: { fontSize: 7.6, cellPadding: 1.2, valign: 'middle' } });
@@ -595,6 +595,7 @@ function roteiro(r, J) {
     `Mande cortar: confirme com a loja o código ${cod}, a cor (${corDesc(o)}) e a espessura ${o.t} mm.`,
     'Ao receber as peças, confira na loja mesmo com a lista do manual (parte 2): quantidade, medida, fita e cor. Até 1 mm de diferença é normal.',
     'Mude a situação para "Cortado".',
+    'Cole em cada peça a etiqueta dela (documento 7, "Etiquetas das peças", impresso depois das medidas reais). Se a loja já colou, confira os códigos com a lista.',
     `Monte seguindo o "Manual de montagem", passo a passo. ${esf.frase}`,
     'Faça a conferência final do manual. Mude a situação para "Montado" e peça ao cliente uma foto.'].forEach(c.check);
 
@@ -613,20 +614,28 @@ function roteiro(r, J) {
 }
 
 // etiquetas: 1 por peça, folha A4 3 x 8 (70 x 37 mm), com linhas de corte para papel comum
-function etiquetas(doc, C, cli) {
-  const nomeM = {}; C.projs.forEach(x => nomeM[x.letra] = x.p.nome);
+// etiquetas de um móvel sozinho (Klaus 23/12): o código é o da lista de peças; se o móvel está num plano junto, vai com a letra dele, igual às do plano
+function etiquetasMovel(r, J) {
+  const doc = novo('Etiquetas: ' + r.p.nome), cor = CORS(r.p.opt).caixa.txt, L = J ? J.letra : '';
+  folhasEtq(doc, { projs: [{ letra: L, p: r.p, R: r }], pecas: r.pecas.map(x => Object.assign({}, x, { id: (L ? L + '-' : '') + x.id, movel: L, corTxt: x.corTxt || cor })) }, (r.p.cli && r.p.cli.nome) || '', true);
+  return doc;
+}
+function folhasEtq(doc, C, cli, nova) {
+  const M = {}; C.projs.forEach(x => M[x.letra] = { nome: x.p.nome, prov: !!semMedida(x.R), cod: codigo(x.p) });
   const lista = []; C.pecas.forEach(x => { for (let i = 0; i < x.qtd; i++) lista.push({ x, k: i + 1 }); });
   const LW = 70, LH = 37.125, y0 = 0;
   lista.forEach((e, i) => {
-    const j = i % 24; if (j === 0) doc.addPage();
-    const cx = (j % 3) * LW, cy = y0 + Math.floor(j / 3) * LH, x = e.x;
+    const j = i % 24; if (j === 0 && !(nova && i === 0)) doc.addPage();
+    const cx = (j % 3) * LW, cy = y0 + Math.floor(j / 3) * LH, x = e.x, m = M[x.movel];
     doc.setDrawColor(200, 200, 200); doc.setLineWidth(0.1); doc.setLineDash([1, 1]); doc.rect(cx, cy, LW, LH); doc.setLineDash([]);
     doc.setTextColor(...NAVY); doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.text(x.id, cx + 5, cy + 12);
     doc.setFontSize(8); doc.setTextColor(...GRAY); doc.text(san(`${e.k} de ${x.qtd}`), cx + LW - 5, cy + 7, { align: 'right' }); doc.text(san(x.esp + ' mm'), cx + LW - 5, cy + 11.5, { align: 'right' });
     doc.setTextColor(20, 20, 20); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(doc.splitTextToSize(san(x.nome), LW - 10).slice(0, 1), cx + 5, cy + 18);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(san(`Corte ${n(x.cL)} x ${n(x.cC)} mm · ${x.corTxt || ''}`), cx + 5, cy + 23);
-    doc.text(san(`Fita: ${x.fitaTxt}`), cx + 5, cy + 27.5);
-    doc.setTextColor(...GRAY); doc.setFontSize(7.5); doc.text(doc.splitTextToSize(san(`Móvel ${x.movel}: ${nomeM[x.movel] || ''} · ${cli}`), LW - 10).slice(0, 1), cx + 5, cy + 33);
+    doc.text(san(/sem/.test(x.fitaTxt) ? 'Sem fita' : `Fita: ${x.fitaTxt}`), cx + 5, cy + 27.5);
+    if (m.prov) { doc.setTextColor(...RED); doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.text('medida provisória', cx + LW - 5, cy + 27.5, { align: 'right' }); doc.setFont('helvetica', 'normal'); }   // sem as medidas reais a peça ainda pode mudar
+    doc.setTextColor(...GRAY); doc.setFontSize(7.5); doc.text(doc.splitTextToSize(san(`Móvel${x.movel ? ' ' + x.movel : ''}: ${m.nome || ''}${cli ? ' · ' + cli : ''}`), LW - 10).slice(0, 1), cx + 5, cy + 31.8);
+    doc.setFontSize(6.5); doc.text(doc.splitTextToSize(san((x.modulo ? x.modulo + ' · ' : '') + m.cod), LW - 10).slice(0, 1), cx + 5, cy + 35);
   });
   doc.setTextColor(0, 0, 0);
 }
@@ -676,9 +685,9 @@ function cliente(C, info) {
   { const ob = C.projs.flatMap(x => obsLoja(x.R).map(t => `Móvel ${x.letra}: ` + t.replace(/\bP(?=\d)/g, x.letra + '-P'))); c.h2(`${sec}. Observações`);
     c.lista(ob.concat('Não troque medida, espessura, cor ou fita sem falar com o cliente.', 'Ao entregar, o cliente confere cada peça com a trena (até 1 mm de diferença é aceito).')); }
   faixas(doc, 'plano de corte junto', nome, cod, C.projs.some(x => semMedida(x.R)) ? NAO_CORTAR : '');
-  if (info.etiquetas) etiquetas(doc, C, nome);
+  if (info.etiquetas) folhasEtq(doc, C, nome);
   return doc;
 }
 
-root.PDFS = { cliente, pedido, loja, manual, contrato, roteiro, ficha, APP, codigo, codJunto, descricao };
+root.PDFS = { cliente, etiquetas: etiquetasMovel, pedido, loja, manual, contrato, roteiro, ficha, APP, codigo, codJunto, descricao };
 })(this);

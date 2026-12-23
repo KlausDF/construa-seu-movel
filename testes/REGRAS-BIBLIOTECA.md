@@ -236,5 +236,6 @@ O teste roda para cada um dos 39 modelos, na chapa de 1850 e na de 1830, e em 15
 - **Q2. Móvel com módulos.** O módulo aberto usa os códigos do projeto inteiro (`MOVEL.codigosDoProjeto`), e a aba Peças abre em "Móvel inteiro", com a mesma quantidade dos PDFs.
 - **Q3. Quantidade final.** Com 2 ou mais móveis do cliente no plano junto, ou com par espelhado, a tela e os PDFs de um móvel dizem que a conta é de 1 móvel só e onde está a soma: parte 3 do Plano de corte junto. A loja recebe esse PDF ou o pedido de cada móvel, nunca os dois.
 - **Q4. O Plano de corte junto vale sozinho.** Ele leva também as usinagens (furos das dobradiças, recorte da grelha, rasgos) e as observações de cada móvel. Usinagem nova entra em `usinLoja`, que serve para os dois pedidos.
+- **Q6. Etiquetas em todo móvel (Klaus, 23/12).** Documento 7, uma por peça, também para móvel sozinho. Num plano junto sai com a letra do móvel, igual às do plano. Sem as medidas reais, sai "medida provisória".
 - **Q5. Ajuda.** Tela ou documento novo ganha uma pergunta em `ajuda.js` e, se puder confundir, um botão "Entenda" (`ajudaBt`).
 - Teste: `testes/teste-codigos.js`, dentro da rotina.

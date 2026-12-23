@@ -14,6 +14,7 @@ MODELOS.lista.forEach(m => ['pronto', 'rasgo'].forEach(v => {
   const s = PDFS.cliente(C, { cli: 'Teste', prof: {}, etiquetas: true }).output(), J = { letra: 'A', n: 2, cod: PDFS.codJunto('Teste', [p, e]), cli: 'Teste' };
   ok(s.includes(`QUANTIDADE FINAL: ${tot} pe`), `${nm}: o plano junto saiu sem a quantidade final`); ok(s.includes(J.cod), `${nm}: o código do plano junto do PDF não é o que o app mostra`);
   C.pecas.forEach(x => ok(s.split('(' + x.id + ')').length - 1 >= x.qtd + 1, `${nm}: falta etiqueta da peça ${x.id}`));
+  [[null, ''], [J, 'A-']].forEach(([j, pre]) => { const t = PDFS.etiquetas(R, j).output(), q = soma(R.pecas); R.pecas.forEach(x => ok(t.split('(' + pre + x.id + ')').length - 1 === x.qtd, `${nm}: etiquetas da ${pre + x.id} não são ${x.qtd}`)); ok((t.match(/\/Type \/Page\b/g) || []).length === Math.ceil(q / 24), `${nm}: folha de etiquetas a mais ou a menos`); });
   const L = PDFS.loja(R).output(), us = t => t.split('. Usinagem').length - 1; ok(us(s) === us(L) + us(PDFS.loja(C.projs[1].R).output()), `${nm}: o plano junto não leva todas as usinagens (furos, recortes e rasgos)`);
   if (v === 'pronto') { ok(!/1 M.VEL S/.test(L), `${nm}: aviso de plano junto num móvel sozinho`); ['loja', 'pedido', 'manual', 'roteiro'].forEach(d => { const t = PDFS[d](R, J).output(); ok(t.includes(J.cod) && (d === 'manual' ? /VEL A\./ : /1 M.VEL S/).test(t), `${nm}: ${d} sem o aviso de onde está a quantidade final`); }); }
   // módulo aberto na tela = mesmo código do PDF

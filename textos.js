@@ -52,7 +52,7 @@ const TECNICAS = [
     'Se as duas medidas forem iguais (até 2 mm de diferença), a caixa está no esquadro.',
     'Se forem diferentes, empurre devagar o canto da diagonal maior até as duas ficarem iguais. Só então prenda o fundo, que é o que segura o esquadro.']]];
 const ORGANIZAR = [
-  'Encoste as peças na parede, separadas por número. Cole um pedaço de fita crepe em cada uma e escreva o número dela (P01, P02...).',
+  'Encoste as peças na parede, separadas por número. Cole em cada uma a etiqueta dela (documento 7 do app) ou um pedaço de fita crepe com o código (P01, P02...).',
   'Separe os parafusos em potes, um para cada tamanho, com o tamanho escrito na tampa.',
   'As bordas com fita ficam à mostra no móvel. A borda sem fita fica escondida.'];
 const LER = 'Todas as medidas estão em milímetros (10 mm = 1 cm). Nos desenhos, os pontos coloridos mostram onde vai cada fixação: vermelho = parafuso nas chapas, azul = cadeirinha, laranja = parafuso de ferragem.';
