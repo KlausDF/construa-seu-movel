@@ -207,7 +207,7 @@ function vistas(r) {
         (d.cavS || []).forEach(q => R(o.frentes === 'embutidas' ? D0 + d.eF : D0, by + q.y, t, q.h, C.mdf2));
         if (d.cavL) { const z0 = D0 + d.cavL.z; R(z0, by + d.cavL.h.y, d.cavL.h.d, t, C.mdf2); R(z0 + t, by + d.cavL.v.y, t, d.cavL.v.h, C.mdf2); }
         const bz = D0 + d.recuo; if (d.cavT) R(bz - t, by + d.cavT.y, t, d.cavT.h);
-        const dl = d.cl || d.cor; R(bz, by + d.y0 + 6, dl, 6, C.mdf2); if (!d.cavT) R(bz, by + d.y0 + 12, t, d.bh); R(bz + dl - t, by + d.y0 + 12, t, d.bh);
+        const dl = d.cl || d.cor, yg = by + (d.yb !== undefined ? d.yb : d.y0 + 15), fg = d.fg; R(bz + dl - fg.z0 - fg.L, yg + fg.y, fg.L, fg.er, C.mdf2); if (!d.cavT) R(bz, yg + fg.sobe, t, d.bh - fg.sobe); R(bz + dl - t, yg + fg.sobe, t, d.bh - fg.sobe);
         if (d.corr !== '') it.push({ k: 'l', x1: bz, y1: by + d.y0 + d.g.cf.linha, x2: bz + d.cor, y2: by + d.y0 + d.g.cf.linha, col: C.cinza, dash: true });
       });
     }
@@ -374,12 +374,12 @@ function figRod(r) {
   return { w: W + 20, h: Dd + 60, x0: -10, y0: -40, items: it };
 }
 function figGaveta(r) {
-  const g0 = r.gavs[0], oc = g0.g.cf.tipo === 'oculta', g = Object.assign({}, g0, { cor: g0.cl || g0.cor }), it = [], t = r.t, nn = MOVEL.nPar(g.bh, r.fix.esp);
+  const g0 = r.gavs[0], oc = g0.g.cf.tipo === 'oculta', g = Object.assign({}, g0, { cor: g0.cl || g0.cor }), fg = g0.fg, lc = g0.g.cf.linha - (g0.yb !== undefined ? g0.yb - g0.y0 : 15), it = [], t = r.t, nn = MOVEL.nPar(g.bh, r.fix.esp);
   it.push({ k: 'r', x: 0, y: 0, w: g.cor, h: g.bh, f: C.mdf });
   const cT = g.cavT;   // cava: a frente da caixa é larga e vai por fora das pontas das laterais
   MOVEL.pos(g.bh, nn).forEach(y => { if (!cT) it.push({ k: 'c', x: t / 2, y, r: 9, f: C.red }); it.push({ k: 'c', x: g.cor - t / 2, y, r: 9, f: C.red }); });
-  if (oc) { it.push({ k: 'l', x1: 0, y1: g0.g.cf.rebaixo + t, x2: g.cor, y2: g0.g.cf.rebaixo + t, col: C.orange, dash: true }); it.push({ k: 't', x: g.cor / 2, y: g0.g.cf.rebaixo + t + 10, s: `fundo ${n(g0.g.cf.rebaixo)} mm acima da borda`, sz: 8, a: 'middle', col: C.orange }); it.push({ k: 't', x: g.cor / 2, y: -20, s: '(a corrediça passa por baixo do fundo)', sz: 8, a: 'middle', col: C.orange }); }
-  else { it.push({ k: 'l', x1: 0, y1: 28, x2: g.cor, y2: 28, col: C.orange, dash: true }); it.push({ k: 't', x: g.cor / 2, y: 36, s: 'linha da corrediça a 28 mm', sz: 8, a: 'middle', col: C.orange }); }
+  if (oc) { it.push({ k: 'l', x1: 0, y1: fg.sobe, x2: g.cor, y2: fg.sobe, col: C.orange, dash: true }); it.push({ k: 't', x: g.cor / 2, y: fg.sobe + 10, s: `${fg.fix === 'rasgo' ? 'rasgo do fundo' : 'fundo'} ${n(g0.g.cf.rebaixo)} mm acima da borda`, sz: 8, a: 'middle', col: C.orange }); it.push({ k: 't', x: g.cor / 2, y: -20, s: '(a corrediça passa por baixo do fundo)', sz: 8, a: 'middle', col: C.orange }); }
+  else { it.push({ k: 'l', x1: 0, y1: lc, x2: g.cor, y2: lc, col: C.orange, dash: true }); it.push({ k: 't', x: g.cor / 2, y: lc + 8, s: `linha da corrediça a ${n(lc)} mm`, sz: 8, a: 'middle', col: C.orange }); }
   it.push({ k: 't', x: g.cor / 2, y: -45, s: 'Lateral da gaveta ' + g.cor + ' × ' + n(g.bh), sz: 9, b: true });
   if (cT) { const ex = g.cor + 90, dy = Math.round((cT.y - g.yb) * 10) / 10, lx = (cT.w - g.bw) / 2, id = c => (r.idDe ? r.idDe(c) : '') || '';
     it.push({ k: 'r', x: ex, y: dy, w: cT.w, h: cT.h, f: C.mdf });
@@ -391,6 +391,25 @@ function figGaveta(r) {
   [50, w9 - 50].forEach(x => [fu, g.bh - fu].forEach(y => it.push({ k: 'c', x: ex + x, y, r: 9, f: C.red })));
   it.push({ k: 't', x: ex + w9 / 2, y: -45, s: 'Frente interna: 4 parafusos para a frente', sz: 9, b: true });
   return { w: ex + w9 + 20, h: g.bh + 20, x0: -10, y0: -70, items: it };
+}
+// canto de baixo da gaveta em corte, ampliado 5 vezes: como o fundo se prende na lateral (Klaus 23/12)
+function figFundoGav(r) {
+  const d = (r.gavs || [])[0]; if (!d || !d.fg) return null;
+  const e = 5, f = d.fg, t = r.t, it = [], id = c => (r.idDe ? r.idDe(c) : '') || '', lc = d.g.cf.linha - (d.yb !== undefined ? d.yb - d.y0 : 15), alt = 62, dir = t + 75, ent = f.fix === 'rasgo' ? f.prof - 1 : 0;
+  const R = (x, y, w, h, c) => it.push({ k: 'r', x: x * e, y: y * e, w: w * e, h: h * e, f: c }), T = (x, y, s, ex) => it.push(Object.assign({ k: 't', x: x * e, y: y * e, s, sz: 8, a: 'start' }, ex || {})), D = (x1, y1, x2, y2, txt, off) => it.push({ k: 'd', x1: x1 * e, y1: y1 * e, x2: x2 * e, y2: y2 * e, txt, off });
+  const P = (x1, y1, x2, y2) => it.push({ k: 'l', x1: x1 * e, y1: y1 * e, x2: x2 * e, y2: y2 * e, col: C.red, lw: 2 }, { k: 'c', x: x1 * e, y: y1 * e, r: 9, f: C.red }), xf = f.fix === 'baixo' ? 0 : t - ent, tx = dir + 14;
+  R(0, 0, t, alt, C.mdf); if (f.fix === 'rasgo') R(t - f.prof, f.y, f.prof, f.larg, '#ffffff'); R(xf, f.y, dir - xf, f.er, C.mdf2);
+  if (f.oc) R(t + 1, f.y - 13, 12, 12, '#b8c0c8'); else R(-12, lc - d.g.cf.alt / 2, 11, d.g.cf.alt, '#b8c0c8');
+  if (f.fix === 'baixo') P(t / 2, f.y, t / 2, f.y + (f.esp > 6 ? 25 : 16)); if (f.fix === 'entre') P(0, f.y + f.er / 2, 40, f.y + f.er / 2);
+  T(t + 6, alt - 8, `${id('glat')} lateral da gaveta`); T(-18, f.oc ? alt / 2 : lc, f.oc ? 'lado de fora' : 'corrediça', { a: 'end' });
+  T(tx, f.y + f.er / 2 - 1.5, `${id('gfun')} fundo de ${n(f.esp)} mm`, { b: true });
+  if (f.oc) T(tx, f.y - 11, 'cinza: trilho da corrediça, por baixo');
+  if (f.fix === 'rasgo') { T(tx, f.y + f.er / 2 + 11, `rasgo de ${n(f.larg)} × ${n(f.prof)} mm (largura × fundura)`); T(tx, f.y + f.er / 2 + 23, `o fundo entra ${n(ent)} mm`); }
+  else T(tx, f.y + f.er / 2 + 11, f.fix === 'baixo' ? `parafuso ${f.esp > 6 ? '3,5 × 25' : '3,5 × 16'}, por baixo, a cada 10 cm` : 'parafuso 4,0 × 40, pela lateral, a cada 15 cm', { col: C.red });
+  if (f.y > 0) D(dir, 0, dir, f.y, n(f.y), 30);
+  D(0, alt, t, alt, n(t), 40);
+  T(60, -26, `Fundo da gaveta em corte: ${({ baixo: 'parafusado por baixo', rasgo: 'encaixado no rasgo', entre: 'chapa entre as laterais' })[f.fix]}`, { a: 'middle', b: true, sz: 9 });
+  return { w: 1000, h: alt * e + 90, x0: -200, y0: -190, items: it };
 }
 // gaveta vista de cima: a caixa pronta (4 lados e fundo) e, solta na frente dela, a frente que é aplicada por último (Klaus 22/12). k: 'gfi' mostra a gaveta interna
 function figFrenteGav(r, k) {
@@ -466,7 +485,7 @@ function figCavaL(r, d) {
   return { w: 1100, h: Math.max(Y(L.v.y + L.v.h), topo + cav) + 90, x0: -620, y0: -140, items: it };
 }
 const DES = { abertas: false };
-const FIGS = { forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, frenteGav: figFrenteGav, divisoria: figDiv, porta: figPorta, cava: figCava };
+const FIGS = { forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, frenteGav: figFrenteGav, fundoGav: figFundoGav, divisoria: figDiv, porta: figPorta, cava: figCava };
 
 // ---------- textos sem encavalar (Klaus 19/12) ----------
 // Nenhum texto pode ficar em cima de linha, de medida ou de outro texto, em nenhum móvel.

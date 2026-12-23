@@ -25,7 +25,9 @@ const ITENS = [
   { k: 'corrMC', g: 'ferr', so: 'oculta', t: 'Oculta: gaveta mais curta que a corrediça', ops: [[10, '10 mm (Blum)']], outra: ['mm', 0, 30], usa: p => cj(p.opt).tipo === 'oculta' ? nf(cj(p.opt).menosComp || 0) + ' mm' : '-', muda: 'Muda o comprimento das gavetas.' },
   { k: 'corrRb', g: 'ferr', so: 'oculta', t: 'Oculta: fundo da gaveta acima da borda de baixo', ops: [[13, '13 mm (Blum)']], outra: ['mm', 5, 30], usa: p => cj(p.opt).tipo === 'oculta' ? nf(cj(p.opt).rebaixo) + ' mm' : '-', muda: 'Muda a altura do fundo da gaveta.' },
   { k: 'rodH', g: 'ferr', t: 'Rodízio: altura do chão até a chapinha', ops: [[55, '55 mm'], [70, '70 mm'], [100, '100 mm']], outra: ['mm', 25, 200], usa: p => nf(p.opt.rodizio.h) + ' mm', muda: 'A caixa muda, e a altura do móvel fica igual.' },
-  { k: 'perfH', g: 'ferr', t: 'Perfil puxador: quanto sai da chapa', ops: [[25, '25 mm']], outra: ['mm', 5, 60], usa: p => nf(p.opt.puxador.h || 25) + ' mm', muda: 'Muda a altura das frentes.' }
+  { k: 'perfH', g: 'ferr', t: 'Perfil puxador: quanto sai da chapa', ops: [[25, '25 mm']], outra: ['mm', 5, 60], usa: p => nf(p.opt.puxador.h || 25) + ' mm', muda: 'Muda a altura das frentes.' },
+  // no fim da lista de propósito: quem já imprimiu a folha não perde a numeração das outras
+  { k: 'rasgo', g: 'corte', t: 'Fazem rasgo (canal) para encaixar o fundo da gaveta?', ops: [['sim', 'Sim'], ['nao', 'Não']], usa: p => ({ baixo: 'não usa: fundo parafusado', entre: 'não usa: chapa entre as laterais', rasgo: 'usa rasgo de 7 mm de fundura' })[M.fundoGavDe(p.opt).fix], muda: 'Se não fazem, o app prende o fundo de outro jeito.' }
 ];
 ITENS.forEach((x, i) => x.n = i + 1);
 // só para ticar no papel: não mudam as peças, mas podem estragar a montagem
@@ -52,7 +54,7 @@ function ler(x, s) {
 function aplicar(p, v) {
   const tem = k => v[k] !== undefined && v[k] !== '' && !(Array.isArray(v[k]) && !v[k].length), os = [p.opt].concat((p.modulos || []).map(m => m.opt).filter(Boolean));
   if (tem('chapa')) { const [L, C] = v.chapa.split('x').map(Number); p.chapa = { L, C, outra: !M.CHAPAS.some(([a, b]) => a === L && b === C) }; }
-  const c = Object.assign({}, p.corte); ['serra', 'tiraCorte', 'tiraFita', 'esps', 'meia', 'desconta', 'furos'].forEach(k => { if (tem(k)) c[k] = v[k]; }); if (Object.keys(c).length) p.corte = c;
+  const c = Object.assign({}, p.corte); ['serra', 'tiraCorte', 'tiraFita', 'esps', 'meia', 'desconta', 'furos', 'rasgo'].forEach(k => { if (tem(k)) c[k] = v[k]; }); if (Object.keys(c).length) p.corte = c;
   os.forEach(o => {
     if (tem('fita')) o.fita = v.fita; if (tem('fitaLarg')) o.fitaLarg = v.fitaLarg; if (tem('fitaMin')) M.ajustaFita(o, v.fitaMin); if (tem('tiraFita')) M.ajustaTira(o, v.tiraFita);
     const q = o.corredica || {}, tipo = tem('corrTipo') ? v.corrTipo : q.tipo === 'oculta' ? 'oculta' : 'tele';
@@ -66,7 +68,7 @@ function aplicar(p, v) {
 // o que o projeto usa agora, com as mesmas chaves das respostas (para saber se alguém mudou uma medida depois de escolher a loja)
 function atual(p) {
   const o = p.opt, c = p.corte || {}, f = M.corrDe(o), q = o.corredica || {}, ch = M.chapaDe(p), oc = f.tipo === 'oculta';
-  return { chapa: ch.L + 'x' + ch.C, esps: c.esps, meia: c.meia, serra: c.serra, tiraCorte: c.tiraCorte, tiraFita: c.tiraFita, desconta: c.desconta, furos: c.furos, fita: o.fita, fitaLarg: o.fitaLarg, fitaMin: M.fitaMinDe(o),
+  return { chapa: ch.L + 'x' + ch.C, esps: c.esps, meia: c.meia, serra: c.serra, tiraCorte: c.tiraCorte, tiraFita: c.tiraFita, desconta: c.desconta, furos: c.furos, rasgo: c.rasgo, fita: o.fita, fitaLarg: o.fitaLarg, fitaMin: M.fitaMinDe(o),
     corrTipo: oc ? 'oculta' : 'tele', corrMarca: q.marca || '', corrTem: q.tem, corrf: oc ? undefined : f.folga, corrA: oc ? undefined : f.alt, corrOc: oc ? f.intOc : undefined, corrMC: oc ? f.menosComp || 0 : undefined, corrRb: oc ? f.rebaixo : undefined, rodH: o.rodizio.h, perfH: o.puxador.h || 25 };
 }
 const doGrupo = (v, g) => { const r = {}; ITENS.forEach(x => { if (x.g === g && v[x.k] !== undefined) r[x.k] = v[x.k]; }); return r; };

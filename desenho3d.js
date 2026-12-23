@@ -79,9 +79,9 @@
         if (d.perf && !d.sem) B(X(d.fx), by + d.fy + d.fh, fz + sai, d.fw, d.perf, eP, 0x9aa3ad);
         if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - zc - dc + sai, yb = by + (d.yb !== undefined ? d.yb : d.y0 + 15);
           B(bx, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); B(bx + d.bw - t, yb, bz, t, bh, dc, corIn, { cod: 'glat' }); 
-          // com a cava reta, a frente larga (cavT) é a frente da caixa; nas outras há uma frente igual à traseira. Na oculta, o fundo fica entre as laterais e as duas se apoiam nele
-          const oc = o.corredica && o.corredica.tipo === 'oculta', reb = oc ? d.g.cf.rebaixo : 0, yF = oc ? reb + t : 0;
-          (d.cavT ? [bz] : [bz, bz + dc - t]).forEach(z => B(bx + t, yb + yF, z, d.bw - 2 * t, bh - yF, t, corIn, { cod: 'gfr' })); if (d.cavT) B(X(d.cavT.x), by + d.cavT.y, fz - 2 * t + sai, d.cavT.w, d.cavT.h, t, corG, { cod: 'cavT' }); if (oc) B(bx + t, yb + reb, bz, d.bw - 2 * t, t, dc, corIn, { cod: 'gfun' }); else B(bx, yb - 6, bz, d.bw, 6, dc, corIn, { cod: 'gfun' });
+          // com a cava reta, a frente larga (cavT) é a frente da caixa; nas outras há uma frente igual à traseira. Quando o fundo fica entre as laterais (e sempre na oculta) as duas se apoiam nele
+          const oc = o.corredica && o.corredica.tipo === 'oculta', reb = oc ? d.g.cf.rebaixo : 0, fg = d.fg, yF = fg.sobe;
+          (d.cavT ? [bz] : [bz, bz + dc - t]).forEach(z => B(bx + t, yb + yF, z, d.bw - 2 * t, bh - yF, t, corIn, { cod: 'gfr' })); if (d.cavT) B(X(d.cavT.x), by + d.cavT.y, fz - 2 * t + sai, d.cavT.w, d.cavT.h, t, corG, { cod: 'cavT' }); B(bx + (d.bw - fg.C) / 2, yb + fg.y, bz + fg.z0, fg.C, fg.er, fg.L, corIn, { cod: 'gfun' });
           // corrediças: a parte fixa presa na lateral e a parte que corre junto com a gaveta
           const fo = (bx - X(d.x0)), yc = by + d.y0 + 40, z0c = fz - zc - dc;
           (d.cavS || []).forEach(q => B(X(q.x), by + q.y, fz - t + sai, q.w, q.h, t, corG, { cod: 'cavG' }));

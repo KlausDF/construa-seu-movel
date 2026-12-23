@@ -9,8 +9,8 @@ function carregar(troca) {
   return vm.runInContext('({ MOVEL, MODELOS, PDFS, SEGURANCA, FICHA })', ctx);
 }
 const LOJAS = {
-  completa: { chapa: '2750x1830', esps: [3, 6, 9, 15, 18, 25], meia: 'todas', serra: 3, tiraCorte: 15, fita: 0.45, fitaLarg: 22, fitaMin: 3, tiraFita: 40, desconta: 'sim', furos: 'sim', corrTipo: 'tele', corrMarca: 'Marca X', corrTem: [250, 300, 350, 400, 450, 500, 550, 600], corrf: 12.7, corrA: 45, rodH: 70, perfH: 25 },
-  limitada: { chapa: '2600x1830', esps: [6, 15], meia: 'nao', serra: 5, tiraCorte: 50, fita: 1, fitaMin: 15, tiraFita: 80, desconta: 'nao', furos: 'nao', corrTipo: 'tele', corrTem: [300, 400, 500], corrf: 13, corrA: 35, rodH: 55, perfH: 30 },
+  completa: { chapa: '2750x1830', esps: [3, 6, 9, 15, 18, 25], meia: 'todas', serra: 3, tiraCorte: 15, fita: 0.45, fitaLarg: 22, fitaMin: 3, tiraFita: 40, desconta: 'sim', furos: 'sim', rasgo: 'sim', corrTipo: 'tele', corrMarca: 'Marca X', corrTem: [250, 300, 350, 400, 450, 500, 550, 600], corrf: 12.7, corrA: 45, rodH: 70, perfH: 25 },
+  limitada: { chapa: '2600x1830', esps: [6, 15], meia: 'nao', serra: 5, tiraCorte: 50, fita: 1, fitaMin: 15, tiraFita: 80, desconta: 'nao', furos: 'nao', rasgo: 'nao', corrTipo: 'tele', corrTem: [300, 400, 500], corrf: 13, corrA: 35, rodH: 55, perfH: 30 },
   oculta: { serra: 3.2, meia: 'branco', corrTipo: 'oculta', corrTem: [300, 350, 450], corrOc: 42, corrMC: 10, corrRb: 13 },
   soCorte: { serra: 6, tiraFita: 60, meia: 'nao' }
 };
@@ -38,6 +38,9 @@ function testar(A, comPdf) {
 const A = carregar(), { n, falhas } = testar(A, true);
 try { if (A.PDFS.ficha(null).output().length < 5000) falhas.push('folha em branco vazia'); } catch (e) { falhas.push('folha em branco não saiu: ' + e.message); }
 if (A.FICHA.ler(A.FICHA.it('chapa'), '1830 x 2750') !== '2750x1830' || A.FICHA.ler(A.FICHA.it('serra'), '3,2') !== 3.2 || A.FICHA.ler(A.FICHA.it('serra'), '30') !== null) falhas.push('leitura do número digitado');
+// loja que não faz rasgo (Klaus 23/12): o app avisa, e o conserto resolve nos dois tipos de corrediça
+['tele', 'oculta'].forEach(tipo => { const p = A.MODELOS.criar('gaveteiro'); p.opt.corredica = Object.assign({}, A.MOVEL.CORR_FICHAS[tipo], { ficha: tipo }); p.opt.fundoGav = { fix: 'rasgo', esp: 6 }; const l = () => A.MOVEL.calcular(p).alertas.map(a => a.id).join();
+  if (l()) falhas.push('rasgo: alerta sem motivo: ' + l()); A.FICHA.aplicar(p, { rasgo: 'nao' }); if (l() !== 'fgLoja') falhas.push('loja sem rasgo: o app não avisou'); p.opt.fundoGav = tipo === 'oculta' ? { fix: 'entre' } : { fix: 'baixo', esp: 6 }; if (l()) falhas.push('loja sem rasgo: o conserto não resolveu'); });
 [['calc.js', 'k = +l.serra >= 2 && +l.serra <= 8 ? +l.serra : CHAPA.k', 'k = CHAPA.k'], ['calc.js', 'CORREDICAS.filter(c => o.corredica.tem.includes(c))', 'CORREDICAS'], ['calc.js', "CH.meia === 'todas'", 'true'], ['seguranca.js', 'CH.k !== REF.serra ? CH.k : REF.serra', 'CH.k !== REF.serra ? CH.k + 1 : REF.serra']]
   .forEach(s => { if (!testar(carregar(s), false).falhas.length) falhas.push('erro de propósito passou sem ninguém ver: ' + s[1]); });
 [...new Set(falhas)].slice(0, 25).forEach(f => console.log('  ✗ ' + f)); console.log(`Ficha da loja: ${n} móveis ajustados a 4 lojas, ${falhas.length} com problema`); process.exitCode = falhas.length || !n ? 1 : 0;

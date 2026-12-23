@@ -3,7 +3,7 @@
 // Roda: node testes/teste-medidas-reais.js
 const { carregar, VARIANTES } = require('./comum.js'), { MOVEL, MODELOS, SEGURANCA } = carregar(), falhas = []; let n = 0;
 const calc = p => MOVEL.ehMulti(p) ? MOVEL.calcProjeto(p) : MOVEL.calcular(p), ferr = R => JSON.stringify(R.ferragens.filter(f => /^Corrediça/.test(f.item)).map(f => [f.qtd, parseInt(f.esp)]));
-MODELOS.lista.forEach(m => ['pronto', 'oculta', 'cavaReta', 'cavaL', 'embutida', 'tampo'].forEach(v => [-0.8, -0.3, 0.3, 0.8].forEach(d => {
+MODELOS.lista.forEach(m => ['pronto', 'oculta', 'cavaReta', 'cavaL', 'embutida', 'tampo', 'rasgo', 'rasgoOculta', 'fundoGrosso'].forEach(v => [-0.8, -0.3, 0.3, 0.8].forEach(d => {
   const p = MODELOS.criar(m.id); [p.opt].concat((p.modulos || []).map(x => x.opt)).filter(Boolean).forEach(VARIANTES[v]); const R0 = calc(p); if (R0.alertas.length) return; n++;
   const ck = (c, t) => { if (!c) falhas.push(`${m.nome} (${v}, ${d > 0 ? '+' : ''}${d} mm): ${t}`); }, fora = [p.L, p.A, p.P].join(), vs = {};
   ck(!MOVEL.medidasOk(p, R0), 'libera o corte sem medir'); MOVEL.medirCampos(p, R0).forEach(c => vs[c.k] = c.txt ? 'Marca X' : c.esp ? Math.max(c.min, Math.min(c.max, Math.round((c.esp + d) * 10) / 10)) : c.val);
