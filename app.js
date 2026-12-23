@@ -5,6 +5,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const nf = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const KEY = 'csm_projetos_v1', KEY_AT = 'csm_atual_v1';
 const TRAVA = ['aprovado', 'cortado', 'montado'];
+let SEG = null, IMPACTO = null;   // trava de segurança (seguranca.js) e partes em que a última mudança mexeu
 let p, r, R, anterior = null, mudou = [], abertos = new Set(), aba = 'pecas';
 
 // ---------- armazenamento ----------
@@ -320,7 +321,7 @@ function OPCOES() {
     { id: 'pux', aj: 'Perfil em cima: o perfil de alumínio fica na borda de cima da porta e da frente da gaveta. Perfil na lateral: nas portas ele fica em pé, na borda do lado oposto à dobradiça; é o certo para aéreo rente ao teto e porta alta (nas gavetas ele continua em cima). O perfil pede frente de 18 mm. Passante: a própria porta passa uns 2 cm da caixa (para cima; no aéreo, para baixo) e a borda vira o puxador, sem comprar nada; entre frentes empilhadas fica uma fresta de 2 cm. Cava reta: a frente fica 3 cm menor e abre um vão reto, sem inclinação, com espaço atrás para os dedos; é feita só com tiras de MDF cortadas e fitadas na loja, sem fresa. Cava em L: a mesma abertura, mas o que fecha o vão são 2 tiras presas no móvel em cima de cada gaveta; a gaveta é comum e a corrediça não recua, só que a caixa fica uns 6 cm mais baixa (nas portas e no aéreo, vale a cava reta). Puxador comum: botão ou alça, parafusado. Sem puxador: abre pela borda ou com fecho toque.',  t: 'Puxador',
       v: o.puxador.tipo === 'cava' ? (C => `${C.L ? 'Cava em L (tiras fixas no móvel)' : 'Cava reta (sem inclinação)'}, abertura de ${nf(C.h / 10)} cm (padrão 3 cm)`)(MOVEL.cavaDe(o)) : o.puxador.tipo === 'passante' ? `Passante: a porta passa ${nf((o.puxador.pas || 20) / 10)} cm da caixa, ${o.parede ? 'para baixo' : 'para cima'} (padrão 2 cm)` : o.puxador.tipo === 'perfil' ? `Perfil de alumínio ${o.puxador.pos === 'lado' ? 'na lateral das portas (oposta à dobradiça)' : 'em cima'}, ${o.puxador.h} mm (padrão 25 mm)` : o.puxador.tipo === 'botao' ? 'Puxador comum (botão ou alça)' : 'Sem puxador',
       seg: [['perfil', 'Perfil em cima'], ['perfilLado', 'Perfil na lateral da porta'], ['passante', 'Passante (a porta passa da caixa)'], ['cava', 'Cava reta (gaveta com frente larga)'], ...(temGavFora() || o.puxador.modelo === 'L' && o.puxador.tipo === 'cava' ? [['cavaL', 'Cava em L (tiras fixas no móvel)']] : []), ['botao', 'Puxador comum'], ['nenhum', 'Sem puxador']], cur: o.puxador.tipo === 'perfil' && o.puxador.pos === 'lado' ? 'perfilLado' : o.puxador.tipo === 'cava' && o.puxador.modelo === 'L' ? 'cavaL' : o.puxador.tipo,
-      set: v => { if (v === 'perfilLado') { o.puxador.tipo = 'perfil'; o.puxador.pos = 'lado'; } else { const jaCava = o.puxador.tipo === 'cava'; o.puxador.tipo = v === 'cavaL' ? 'cava' : v; if (v === 'cavaL') o.puxador.modelo = 'L'; else delete o.puxador.modelo; if (v === 'perfil') o.puxador.pos = 'topo'; if (/^cava/.test(v) && !jaCava) o.puxador.pos = 'auto'; } },
+      set: v => { if (v === 'perfilLado') { o.puxador.tipo = 'perfil'; o.puxador.pos = 'lado'; } else { const jaCava = o.puxador.tipo === 'cava'; o.puxador.tipo = v === 'cavaL' ? 'cava' : v; if (v === 'cavaL') o.puxador.modelo = 'L'; else delete o.puxador.modelo; if (v === 'perfil') o.puxador.pos = 'topo'; if (/^cava/.test(v) && !jaCava) o.puxador.pos = 'auto'; if (/^cava/.test(v)) o.puxador.livre = true; } },
       ed: o.puxador.tipo === 'cava' ? (C => `<p class="hint">A abertura é o vão que aparece; atrás da borda há mais uma chapa de espaço para os dedos. Teste com uma sobra de MDF antes de cortar tudo.</p><label>Abertura da cava</label><div class="seg">${[[25, '2,5 cm'], [30, '3 cm (padrão)'], [35, '3,5 cm'], [40, '4 cm']].map(([v, l]) => `<button data-ed="cavh" data-v="${v}" class="${C.h === v ? 'on' : ''}">${l}</button>`).join('')}</div><label>Cava das portas</label><div class="seg">${[['auto', 'O app escolhe a borda'], ['lado', 'Sempre na lateral, em pé']].map(([v, l]) => `<button data-ed="cavpos" data-v="${v}" class="${(o.puxador.pos === 'lado' ? 'lado' : 'auto') === v ? 'on' : ''}">${l}</button>`).join('')}</div><p class="hint">O app põe a cava em cima nas portas baixas, embaixo no aéreo e em pé, na lateral, nas portas altas ou com gavetas por dentro.</p><label>${C.L ? 'Largura mínima das tiras' : 'Largura da tira de trás (o calço)'}</label><div class="seg">${[[40, '4 cm (padrão)'], [60, '6 cm'], [80, '8 cm']].map(([v, l]) => `<button data-ed="cavt" data-v="${v}" class="${C.tira === v ? 'on' : ''}">${l}</button>`).join('')}</div><p class="hint">Se a máquina da loja não passa fita em tira estreita, use uma mais larga: o app refaz as peças.</p>`)(MOVEL.cavaDe(o)) : o.puxador.tipo === 'passante' ? `<p class="hint">As marcenarias usam 2 cm. Mais que 3 cm a porta fica feia e bate; menos que 1,5 cm os dedos não pegam.</p><label>Quanto a porta passa da caixa (mm)</label><input data-edi="pash" type="number" value="${o.puxador.pas || 20}">` : o.puxador.tipo === 'perfil' ? `<p class="hint">Perfil para MDF 18 mm, encaixe na borda (tipo SP0046). As frentes passam a ser de 18 mm. Se comprar outro, meça quanto ele sai da chapa.</p><label>Quanto o perfil sai da chapa (mm)</label><input data-edi="perfh" type="number" value="${o.puxador.h}">` : '' },
     { id: 'corr', aj: 'O trilho da gaveta. A telescópica fica no lado da gaveta. A oculta fica por baixo e não aparece com a gaveta aberta. Cada marca pede medidas diferentes: escolha a ficha e confira no manual da corrediça que você vai comprar. O comprimento o app escolhe sozinho.', t: 'Corrediça',
       v: `${CF.marca ? CF.marca + ' · ' : ''}${CF.tipo === 'oculta' ? 'Oculta' : 'Telescópica'}${o.corredica.amort ? ' com amortecedor' : ''}, ${CF.tipo === 'oculta' ? `gaveta ${nf(CF.intOc)} mm mais estreita que o vão, por dentro` : `${nf(CF.folga)} mm por lado`}`,
@@ -355,7 +356,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-v3d]
   if (e.target.closest('[data-enq]')) DESENHO3D.enquadrar(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-vport]'); if (b) { portasAbertas = b.dataset.vport === '1'; render(); } });
 // vista explodida do 3D (ideia do MarcenaPro): as peças se afastam do centro para ver como o móvel se encaixa
-let explodido = false;
+let explodido = false, raioX = false;
+document.addEventListener('click', e => { const b = e.target.closest('[data-raiox]'); if (b) { raioX = !raioX; render(); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-vexp]'); if (b) { explodido = !explodido; render(); } });
 let drawMini = false; try { drawMini = localStorage.getItem('csm_drawmini') === '1'; } catch (e) { }
 // tela cheia do 3D (Klaus 17/12: no celular o 3D ficava pequeno e cortado)
@@ -382,20 +384,22 @@ function render() {
   const chipJ = (CLIENTE || JANELA) ? '' : '<button class="chip outraj" data-janela="1" title="Abre o desenho numa janela separada, para pôr no outro monitor. Ele muda junto, a cada alteração.">⧉ Abrir em outra janela</button>';
   const chipsP = (temFrente || DESENHO.DES.abertas) ? `<button class="chip ${DESENHO.DES.abertas ? '' : 'on'}" data-vport="0">${ver3d ? 'Fechado' : temBau && !temPorta ? 'Tampa fechada' : 'Portas fechadas'}</button><button class="chip ${DESENHO.DES.abertas ? 'on' : ''}" data-vport="1">${ver3d ? 'Aberto' : temBau && !temPorta ? 'Tampa aberta' : 'Portas abertas (ver por dentro)'}</button>` : '';
   if (ver3d) {
-    $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}${chipsPar()}<button class="chip ${explodido ? 'on' : ''}" data-vexp="1" title="Afasta as peças para ver como o móvel se encaixa">${explodido ? '✕ Juntar as peças' : '💥 Vista explodida'}</button><button class="chip" data-enq="1">⛶ Enquadrar</button><button class="chip cheia" data-cheia="1">${cheia3d ? '✕ Sair da tela cheia' : '⤢ Tela cheia'}</button>${chipJ}</div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div><p class="hint" style="margin:6px 4px 0">Arraste para girar · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
-    DESENHO3D.mostrar($('#v3d'), R, !!portasAbertas, explodido).catch(() => { $('#v3d').innerHTML = '<p class="hint" style="padding:30px;text-align:center">Não foi possível abrir o 3D neste aparelho. Use as medidas 2D.</p>'; });
+    $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}${chipsPar()}<button class="chip ${explodido ? 'on' : ''}" data-vexp="1" title="Afasta as peças para ver como o móvel se encaixa">${explodido ? '✕ Juntar as peças' : '💥 Vista explodida'}</button><button class="chip ${raioX ? 'on' : ''}" data-raiox="1" title="As chapas de fora ficam transparentes e as peças de dentro aparecem">${raioX ? '✕ Sair do raio-X' : '🩻 Raio-X'}</button><button class="chip" data-enq="1">⛶ Enquadrar</button><button class="chip cheia" data-cheia="1">${cheia3d ? '✕ Sair da tela cheia' : '⤢ Tela cheia'}</button>${chipJ}</div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div>${raioX ? `<p class="rxleg">${[['gaveta', 'Caixa da gaveta'], ['trilho', 'Corrediça'], ['prat', 'Prateleira e divisória']].map(([k, l]) => `<span><i style="background:#${DESENHO3D.RX[k].toString(16).padStart(6, '0')}"></i>${l}</span>`).join('')}<span><i class="vidro"></i>Chapas de fora</span></p>` : ''}<p class="hint" style="margin:6px 4px 0">Arraste para girar; suba o dedo para ver por baixo · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
+    DESENHO3D.mostrar($('#v3d'), R, !!portasAbertas, explodido, raioX).catch(() => { $('#v3d').innerHTML = '<p class="hint" style="padding:30px;text-align:center">Não foi possível abrir o 3D neste aparelho. Use as medidas 2D.</p>'; });
   } else $('#draw').insertAdjacentHTML('afterbegin', `<div class="vbar">${chips3 + (chipsP ? '<span class="vsep"></span>' : '')}${chipsP}${chipsPar()}${chipJ}</div>`);
   $('#draw').classList.toggle('is3d', !!ver3d); document.body.classList.toggle('cheio3d', !!(ver3d && cheia3d));
   $('#draw').insertAdjacentHTML('beforeend', '<div class="puxa" role="button" aria-label="Recolher ou abrir o desenho"></div>'); puxaDesenho(drawMini); if (CLIENTE || JANELA) $('#draw').classList.remove('mini');
   let h = '';
-  if (mudou.length) h += `<div class="al mud"><b>O que mudou</b><ul style="margin:4px 0 0;padding-left:20px">${mudou.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
   r.alertas.forEach(a => h += `<div class="al erro">${esc(a.txt)}${a.fix ? ` <button class="lnk" data-fix="${a.id}" data-ai="${a.andar === undefined ? '' : a.andar}" data-col="${a.col === undefined || a.col === true ? '' : a.col}" data-colrep="${a.col === true ? 1 : ''}">Corrigir para mim: ${esc(a.fix)}</button>` : ''}</div>`);
   if (multi()) R.mods.forEach(m => { if (m.mod.k !== (p.mi || 0) && m.alertas.length) h += `<div class="al erro">${esc(m.mod.nome)}: ${m.alertas.length} problema${m.alertas.length > 1 ? 's' : ''} para corrigir. <button class="lnk" data-abremod="${m.mod.k}">Abrir esse módulo</button></div>`; });
+  if (mudou.length) h += `<div class="al mud"><b>O que mudou</b>${IMPACTO ? `<p class="segp"><b>Mexeu em:</b> ${IMPACTO.mexeu.map(esc).join(', ') || 'quantidade de ferragens'}.${IMPACTO.igual.length ? ` <b>Ficou igual:</b> ${IMPACTO.igual.map(esc).join(', ')}.` : ''}</p>` : ''}<ul style="margin:4px 0 0;padding-left:20px">${mudou.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
   r.avisos.forEach(a => h += `<div class="al aviso">${esc(a)}</div>`);
-  if (!r.alertas.length) h += `<div class="al ok">As contas fecham${TESTE ? ` e o teste automático conferiu ${TESTE.total} itens (encaixe, medidas e fita)` : ''}. Pode gerar os PDFs.</div>`;
+  h = htmlPapel() + htmlTrava() + h;
   $('#alertas').innerHTML = h; $('#medFora').innerHTML = htmlFora(r);
   document.querySelectorAll('#docs button').forEach(b => b.disabled = R.alertas.length > 0);
-  $('#docCod').textContent = R.alertas.length ? 'Corrija os avisos em vermelho para liberar os documentos.' : `Código ${PDFS.codigo(p)} · todos os documentos saem com o mesmo código, para não misturar versões. Montagem: ${TEXTOS.esforco(R).txt}.`;
+  $('#docMed').innerHTML = R.alertas.length ? '' : medOk() ? (p.medidas ? '<p class="hint">📏 Medidas reais conferidas: os documentos saem liberados para cortar.</p>' : '') : '<p class="medfx">📏 <b>Só para orçar.</b> Para liberar o corte, preencha as medidas reais. <button class="lnk" data-medir="1">Preencher</button></p>';
+  $('#docLojaT').textContent = !R.alertas.length && !medOk() ? '1. Pedido para a loja (só para orçar)' : '1. Pedido para a loja';
+  $('#docCod').textContent = R.alertas.length ? 'Corrija os avisos em vermelho para liberar os documentos.' : `Código ${PDFS.codigo(p)} · conferência ${SEGURANCA.numero(R)} · todos os documentos saem com o mesmo código, para não misturar versões. Montagem: ${TEXTOS.esforco(R).txt}.`;
   if (CLIENTE) htmlCliente();
   if (typeof docsListaUI === 'function' && !CLIENTE && !JANELA) try { docsListaUI(); } catch (e) { }
   $('#bDesfazer').disabled = $('#bDesfazer2').disabled = !pilha.length;
@@ -458,11 +462,11 @@ function renderTab() {
   else {
     const V = TESTE || { total: 0, falhas: [], itens: [] };
     const cab = `<div class="al ${V.falhas.length ? 'erro' : 'ok'}"><b>Teste automático de encaixe e fita:</b> ${V.falhas.length ? V.falhas.length + ' problema(s) em ' + V.total + ' verificações. Não mande cortar.' : 'todas as ' + V.total + ' verificações passaram.'}<details><summary>Ver cada verificação</summary><ul style="margin:4px 0 0;padding-left:18px;font-size:13px">${V.itens.map(x => `<li>${x.ok ? '✔' : '✘'} ${esc(x.txt)}</li>`).join('')}</ul></details></div>`;
-    const altC = k => { const np = k.andares.length - 1, soma = k.andares.reduce((s, a) => s + a.hh, 0) + np * r.t + 2 * r.t + (r.forro ? 2 * r.forro.e : 0); return `<tr><td>Altura${r.nCol > 1 ? ' (coluna ' + (k.c + 1) + ')' : ''}</td><td>${r.hRod - (r.hPasB || 0) ? 'rodízio ' + (r.hRod - (r.hPasB || 0)) + ' + ' : ''}${r.hPasB ? 'porta passante ' + r.hPasB + ' + ' : ''}base ${r.t}${r.forro ? ' + forro ' + nf(r.forro.e) : ''} + ${k.andares.map(a => nf(a.hh)).join(' + ')}${np ? ' + prateleiras ' + np + ' × ' + r.t : ''}${r.forro ? ' + forro ' + nf(r.forro.e) : ''} + tampo ${r.t}${r.tE ? ' + tamponamento ' + r.tE : ''}${r.hPasC ? ' + porta passante ' + r.hPasC : ''} = <b>${nf(r.hRod + soma + r.tE + (r.hPasC || 0))} mm</b></td></tr>`; };
+    const altC = k => { const np = k.andares.length - 1, soma = k.andares.reduce((s, a) => s + a.hh, 0) + np * r.t + 2 * r.t + (r.forro ? 2 * r.forro.e : 0); return `<tr><td>Altura${r.nCol > 1 ? ' (coluna ' + (k.c + 1) + ')' : ''}</td><td>${r.hRod - (r.hPasB || 0) ? 'rodízio ' + (r.hRod - (r.hPasB || 0)) + ' + ' : ''}${r.hPasB ? 'porta passante ' + r.hPasB + ' + ' : ''}base ${nf(r.t)}${r.forro ? ' + forro ' + nf(r.forro.e) : ''} + ${k.andares.map(a => nf(a.hh)).join(' + ')}${np ? ' + prateleiras ' + np + ' × ' + nf(r.t) : ''}${r.forro ? ' + forro ' + nf(r.forro.e) : ''} + tampo ${nf(r.t)}${r.tE ? ' + tamponamento ' + nf(r.tE) : ''}${r.hPasC ? ' + porta passante ' + r.hPasC : ''} = <b>${nf(r.hRod + soma + r.tE + (r.hPasC || 0))} mm</b></td></tr>`; };
     h = cab + `<table><tbody>
     ${r.colunas.map(altC).join('')}
-    <tr><td>Largura</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}lateral ${r.t} + ${r.nCol > 1 ? r.colunas.map(k => 'coluna ' + nf(k.w)).join(' + divisória ' + r.t + ' + ') : (r.forro ? 'forro ' + nf(r.forro.e) + ' + ' : '') + 'vão livre ' + nf(r.WiF) + (r.forro ? ' + forro ' + nf(r.forro.e) : '')} + lateral ${r.t}${r.sob ? ' + sobra ' + r.sob : ''} = <b>${nf(r.Wi + 2 * r.t + 2 * r.sob)} mm</b></td></tr>
-    <tr><td>Profundidade</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}caixa ${nf(r.Dcx)}${r.emb ? '' : ' + fundo ' + r.tf}${r.forro ? ` (fundo ${r.tf} + forro do fundo ${nf(r.forro.ff)} + folga ${r.forro.fg} + prateleira ${nf(r.Din)} + filete da frente ${r.forro.rec})` : ''} = <b>${nf(r.Dcx + r.sob + (r.emb ? 0 : r.tf))} mm</b></td></tr>
+    <tr><td>Largura</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}lateral ${nf(r.t)} + ${r.nCol > 1 ? r.colunas.map(k => 'coluna ' + nf(k.w)).join(' + divisória ' + nf(r.t) + ' + ') : (r.forro ? 'forro ' + nf(r.forro.e) + ' + ' : '') + 'vão livre ' + nf(r.WiF) + (r.forro ? ' + forro ' + nf(r.forro.e) : '')} + lateral ${nf(r.t)}${r.sob ? ' + sobra ' + r.sob : ''} = <b>${nf(r.Wi + 2 * r.t + 2 * r.sob)} mm</b></td></tr>
+    <tr><td>Profundidade</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}caixa ${nf(r.Dcx)}${r.emb ? '' : ' + fundo ' + nf(r.tf)}${r.forro ? ` (fundo ${nf(r.tf)} + forro do fundo ${nf(r.forro.ff)} + folga ${r.forro.fg} + prateleira ${nf(r.Din)} + filete da frente ${r.forro.rec})` : ''} = <b>${nf(r.Dcx + r.sob + (r.emb ? 0 : r.tf))} mm</b></td></tr>
     ${r.gavs.map((d, k) => `<tr><td>${d.unica ? 'Cesto' : 'Gaveta'} ${k + 1}</td><td>vão ${nf(d.abre)} × ${nf(d.hr)} → ${d.sem ? 'preso na frente única' : `frente${d.unica ? ' única' : ''} ${d.fw} × ${nf(d.fh)}`}${d.perf ? ' + perfil ' + d.perf : ''}${d.cav ? ' + cava ' + d.cav : ''}; ${d.corr === '' ? 'sem corrediça' : `corrediça ${d.cor} mm${d.corr === 'dir' ? ' (só a da direita)' : d.corr === 'esq' ? ' (só a da esquerda)' : ''}`}; caixa ${d.bw} × ${nf(d.bh)} × ${d.cl || d.cor} mm</td></tr>`).join('')}
     ${(r.portas || []).map((d, k) => `<tr><td>Porta ${k + 1}</td><td>${d.w} × ${nf(d.hTot)} mm${d.perf ? (d.perfPos === 'lado' ? ' (chapa ' + nf(d.wc) + ' + perfil ' + d.perf + ' em pé, do lado da abertura)' : ' (chapa ' + nf(d.h) + ' + perfil ' + d.perf + ')') : ''}${d.cav ? ` (chapa ${nf(d.wc)} × ${nf(d.h)} + cava de ${d.cav} ${d.cavPos === 'topo' ? 'em cima' : d.cavPos === 'baixo' ? 'embaixo' : 'na lateral'})` : ''}; dobradiça ${d.dob} no lado ${d.lado === 'esq' ? 'esquerdo' : 'direito'}, ${d.nd} unidades a ${d.dy.map(nf).join(', ')} mm de baixo da porta</td></tr>`).join('')}
     ${(r.pints || []).map(x => `<tr><td>Prateleiras internas</td><td>${x.ys.length} × ${nf(x.larg)} × ${nf(x.prof)} mm, ${x.fixa ? 'fixas' : 'reguláveis'}, a ${x.ys.map(nf).join(', ')} mm do chão da caixa (vão de ${nf(x.vao)} mm)</td></tr>`).join('')}
@@ -480,13 +484,95 @@ function atualizar(houveMudanca) {
   const auto = travaMedidas(); $('#L').value = p.L / 10; $('#A').value = p.A / 10;
   ['L', 'A'].forEach(k => { $('#' + k).disabled = !!auto[k]; $('#' + k).title = auto[k] || ''; });
   const novo = MOVEL.calcular(p);
-  if (houveMudanca && anterior) { const d = MOVEL.diferencas(anterior, novo); if (d.length) { mudou = d; if (!CLIENTE && $('#toast').style.display !== 'block') toast(`${d.length} ${d.length > 1 ? 'itens mudaram' : 'item mudou'} de medida ou quantidade: veja "O que mudou". Móvel por fora: ${nf(p.L / 10)} × ${nf(p.A / 10)} × ${nf(p.P / 10)} cm.`); } }
-  anterior = r = novo;
-  guardarMod(); R = multi() ? MOVEL.calcProjeto(p) : r;
+  r = novo; guardarMod(); R = multi() ? MOVEL.calcProjeto(p) : r;
+  if (houveMudanca && anterior) { const d = MOVEL.diferencas(anterior, R); if (d.length) { mudou = d; IMPACTO = SEGURANCA.impacto(anterior, R); if (!CLIENTE && $('#toast').style.display !== 'block') toast(`${d.length} ${d.length > 1 ? 'itens mudaram' : 'item mudou'} de medida ou quantidade: veja "O que mudou". Móvel por fora: ${nf(p.L / 10)} × ${nf(p.A / 10)} × ${nf(p.P / 10)} cm.`); } }
+  anterior = R;   // o projeto inteiro: mexer num módulo pode mudar o outro (ex.: o maleiro que fecha até o teto)
   TESTE = R.alertas.length ? null : MOVEL.verificar(R);
-  if (TESTE && TESTE.falhas.length) TESTE.falhas.slice(0, 3).forEach(f => R.alertas.push({ tipo: 'erro', id: 'teste', txt: 'Teste automático: ' + f.txt + '. Revise as medidas antes de gerar os PDFs.', fix: null }));
+  SEG = null; if (!R.alertas.length) try { SEG = SEGURANCA.conferir(R); } catch (e) { console.error(e); SEG = { ok: false, total: 0, grupos: [], avisos: [], falhas: [{ nome: 'Conferência', txt: 'a conferência não terminou (' + e.message + ')' }] }; }
+  if (TESTE && TESTE.falhas.length) TESTE.falhas.slice(0, 3).forEach(f => R.alertas.push({ tipo: 'erro', id: 'teste', txt: 'Teste automático: ' + f.txt + '.', fix: null }));
+  if (SEG && !SEG.ok) SEG.falhas.slice(0, 3).forEach(f => R.alertas.push({ tipo: 'erro', id: 'seg', txt: `${f.nome}: ${f.txt}.`, fix: null }));
   htmlAndares(); htmlOpcoes(); render(); salvar(); if (!CLIENTE && !JANELA) setTimeout(linkCliente, 0);
   if (JANELA) janelaTopo();
+}
+
+// ---------- trava de segurança (Klaus 22/12) ----------
+function htmlTrava() {
+  if (CLIENTE || JANELA) return '';
+  const lista = S => S.grupos.map(g => `<li class="${g.falhas.length ? 'nao' : 'sim'}"><b>${g.falhas.length ? '✘' : '✔'} ${esc(g.nome)}</b> <small>${esc(g.falhas.length ? g.falhas.slice(0, 3).join('; ') + '.' : g.oque)}</small>${g.medi.length ? `<br><small class="medi">Medi: ${esc(g.medi.slice(0, 4).join(' · '))}${g.medi.length > 4 ? ` · e mais ${g.medi.length - 4}` : ''}</small>` : ''}</li>`).join('');
+  const med = !R.alertas.length && medOk();
+  if (!R.alertas.length && SEG && SEG.ok) return (med ? '' : htmlFaltaMedir()) + `<div class="al ok trava"><b>${med ? '🔓 Trava de segurança: pode cortar' : '✔ O projeto passou na conferência'}</b><p class="segp">O app montou o móvel peça por peça, mediu e comparou com os manuais. As ${SEG.grupos.length} conferências passaram (${nf(SEG.total + (TESTE ? TESTE.total : 0))} medidas). Conferência nº <b class="segn">${SEGURANCA.numero(R)}</b></p>${med && p.medidas ? `<p class="segp">📏 <b>Medidas reais:</b> ${MOVEL.medirCampos(p, R).filter(m => !m.txt || m.val).map(m => `${esc(m.nome.charAt(0).toLowerCase() + m.nome.slice(1))} ${m.txt ? esc(m.val) : `<b>${nf2(m.val)} mm</b>`}`).join(' · ')}. <button class="lnk" data-medir="1">Mudar</button></p>` : ''}${SEG.avisos.map(a => `<p class="segp">⚠️ <b>Confirme antes de cortar:</b> ${esc(a)}</p>`).join('')}<details><summary>Ver o que foi medido</summary><ul class="segl">${lista(SEG)}</ul></details></div>`;
+  const falhou = R.alertas.some(a => a.id === 'seg' || a.id === 'teste');
+  return `<div class="al erro trava"><b>🔒 Trava de segurança: não corte</b><p class="segp">Os documentos ficam trancados até resolver ${R.alertas.length > 1 ? `os ${R.alertas.length} pontos` : 'o ponto'} em vermelho abaixo.</p>${falhou ? `<p class="segp">Uma medida não bateu na conferência.${pilha.length ? ' Volte a última mudança ou escolha outra opção.' : ' Troque a opção dessa peça.'} Se aparecer de novo, mande um print desta tela.</p>${pilha.length ? '<button data-segvolta="1">↶ Voltar a última mudança</button>' : ''}` : ''}${SEG && falhou ? `<details><summary>Ver o que foi medido</summary><ul class="segl">${lista(SEG)}</ul></details>` : ''}</div>`;
+}
+$('#alertas').addEventListener('click', e => { if (e.target.closest('[data-segvolta]')) desfazer(); });
+// ---------- medidas reais (Klaus 22/12) ----------
+// A chapa de 15 quase nunca tem 15,0. Antes do corte, a pessoa digita o que mediu na loja e o app refaz as peças. Sem isso, o pedido sai só para orçar.
+const nf2 = v => String(Math.round(v * 100) / 100).replace('.', ','), medOk = () => MOVEL.medidasOk(p, R), calcTudo = x => MOVEL.ehMulti(x) ? MOVEL.calcProjeto(x) : MOVEL.calcular(x);
+const MEDK = 'csm_medir_v1', medRasc = () => { try { return JSON.parse(localStorage.getItem(MEDK)) || {}; } catch (e) { return {}; } };   // o que já foi digitado, se a pessoa fechar o app no meio da loja
+let MED = null;
+function htmlFaltaMedir() {
+  const orig = p.par && p.par.papel === 'espelho' ? parDe(p) : null, ch = MOVEL.medirCampos(p, R), t = [...new Set(ch.map(c => ({ chapa: 'a chapa', fita: 'a fita', corr: 'a corrediça', ferr: 'as ferragens' })[c.grupo]))], frase = t.join(', ').replace(/, ([^,]*)$/, ' e $1');
+  return `<div class="al aviso medir"><b>📏 Falta 1 passo para cortar: medidas reais</b><p class="segp">${p.medidas ? 'O projeto mudou depois que você mediu. Confira as medidas de novo.' : `Na loja, meça ${frase} de verdade e digite aqui. O app refaz as peças com a sua medida.`} Até lá, o pedido sai só para orçar, com uma faixa vermelha "não cortar".</p>${orig ? `<button class="pri" data-par="${orig.id}">Medir no móvel original</button><p class="segp">Este é o espelho: as medidas do original valem para os dois.</p>` : '<button class="pri" data-medir="1">Preencher medidas reais</button>'}</div>`;
+}
+function medirAbrir(junta) {
+  const itens = junta && JC ? JC.C.projs.map(x => ({ p: x.p.id === p.id ? p : x.p, R: x.R })) : [{ p, R }], campos = [];
+  itens.forEach(it => MOVEL.medirCampos(it.p, it.R).forEach(c => { const q = campos.find(x => x.k === c.k); if (q) q.n++; else campos.push(Object.assign({ n: 1 }, c)); }));
+  const ja = itens.every(it => it.p.medidas && MOVEL.medidasOk(it.p, it.R)), chave = itens.map(it => it.p.id).join('+'), rasc = medRasc()[chave] || {}, v = {};
+  campos.forEach(c => { const s = rasc[c.k] != null ? rasc[c.k] : ja || c.txt ? String(c.val).replace('.', ',') : ''; if (s !== '') v[c.k] = s; });
+  MED = { itens, campos, v, chave, junta: junta && JC ? JC.nome : '', ver: false };
+  const G = [['chapa', 'Chapas', 'Meça na borda da chapa que vai ser cortada, em 3 pontos, longe da fita. Vale a medida que mais se repete.'], ['fita', 'Fita de borda', 'Pergunte à loja ou leia no rolo.'], ['corr', 'Corrediça', 'Use a corrediça que você comprou, não a do mostruário.'], ['ferr', 'Outras ferragens', '']];
+  dialogo(`<h3 style="margin-top:0">📏 Medidas reais</h3><p class="hint">Digite o que você mediu, em milímetros. Se deu igual, toque em "Deu igual". O tamanho do móvel por fora não muda.${itens.length > 1 ? ` Vale para os ${itens.length} móveis marcados.` : ''}</p>
+    <details class="medc"><summary>Como medir na loja</summary><ol><li>Leve um paquímetro (o digital é o mais fácil) ou peça o da loja.</li><li>Sem paquímetro: junte 5 pedaços da mesma chapa, meça a pilha com a régua e divida por 5. Exemplo: 74 mm dá 14,8.</li><li>Cada lote é diferente: meça a chapa que vai para a serra, não a amostra.</li><li>Se a mesma chapa em duas cores der medidas diferentes, use a da cor da caixa.</li><li>Pergunte se o programa da loja já desconta a fita. O pedido completo tem as duas medidas.</li></ol></details>
+    ${G.map(([g, t, como]) => { const l = campos.filter(c => c.grupo === g); return !l.length ? '' : `<h4 class="medh">${t}</h4>${como ? `<p class="hint" style="margin:0 0 6px">${como}</p>` : ''}${l.map(c => `<div class="medl" data-medl="${c.k}"><label for="med_${c.k}">${esc(c.nome)}${c.opcional ? ' <small>(se souber)</small>' : ''}</label><small class="medo">${esc(c.n > 1 && c.esp ? `Usada em ${c.n} móveis` : c.onde)}</small><div class="medi2"><input id="med_${c.k}" data-med="${c.k}" ${c.txt ? 'placeholder="Ex.: FGV, Hafele, Blum Tandem"' : `inputmode="decimal" placeholder="${nf2(c.val)}"`} value="${esc(v[c.k] || '')}">${c.txt ? '' : `<span>mm</span><button data-medig="${c.k}">Deu igual (${nf2(c.esp ? c.padrao : c.val)})</button>`}</div><p class="mede"></p></div>`).join('')}`; }).join('')}
+    <div id="medPrev"></div><div class="acts" style="margin-top:10px"><button class="pri" data-medok="1">Salvar e liberar o corte</button></div>`);
+  medPrever();
+}
+// lê os campos; devolve os valores bons e diz o que falta
+function medLer() {
+  const v = {}, erros = {}; let falta = 0;
+  MED.campos.forEach(c => { const s = String(MED.v[c.k] == null ? '' : MED.v[c.k]).trim(); if (!s) { if (!c.opcional) falta++; else v[c.k] = ''; return; }
+    if (c.txt) { v[c.k] = s; return; } const x = Math.round(parseFloat(s.replace(',', '.')) * (c.esp ? 10 : 100)) / (c.esp ? 10 : 100); if (!/^\d+([.,]\d+)?$/.test(s) || !(x >= c.min - 0.001 && x <= c.max + 0.001)) erros[c.k] = c.ruim; else v[c.k] = x; });
+  return { v, erros, falta, ok: !falta && !Object.keys(erros).length };
+}
+function medAplicar(it, v) {   // aplica numa cópia e confere tudo, antes de mexer no projeto
+  const x = JSON.parse(JSON.stringify(it.p)); if (x.modulos) { const m = x.modulos[x.mi || 0]; if (m) m.opt = JSON.parse(JSON.stringify(x.opt)); }
+  const meus = {}; MOVEL.medirCampos(it.p, it.R).forEach(c => { if (v[c.k] !== undefined) meus[c.k] = v[c.k]; }); MOVEL.aplicarMedidas(x, meus);
+  const R1 = calcTudo(x), ruim = R1.alertas.map(a => a.txt); if (!ruim.length) { MOVEL.verificar(R1).falhas.concat(SEGURANCA.conferir(R1).falhas).forEach(f => ruim.push(f.txt)); }
+  MOVEL.assinarMedidas(x, R1); return { x, R1, dif: MOVEL.diferencas(it.R, R1), ruim };
+}
+function medPrever() {
+  if (!MED || !$('#medPrev')) return; const q = medLer();
+  MED.campos.forEach(c => { const l = document.querySelector(`[data-medl="${c.k}"]`); if (!l) return; const e = q.erros[c.k], vazio = MED.ver && !c.opcional && !String(MED.v[c.k] || '').trim(); l.classList.toggle('ruim', !!e || vazio); l.classList.toggle('bom', !e && q.v[c.k] !== undefined && q.v[c.k] !== ''); l.querySelector('.mede').textContent = e || (vazio ? 'Falta esta medida.' : ''); });
+  let h = '';
+  if (q.ok) { const rs = MED.itens.map(it => medAplicar(it, q.v)), n = rs.reduce((s, r) => s + r.dif.length, 0), ruim = rs.flatMap(r => r.ruim); MED.pronto = rs;
+    h = ruim.length ? `<div class="al erro"><b>Com essas medidas aparece um ponto para corrigir:</b> ${esc(ruim[0])} Você pode salvar e corrigir na tela do projeto.</div>` : n ? `<div class="al ok"><b>${n} ${n > 1 ? 'itens mudam' : 'item muda'} com a sua medida.</b> O app conferiu tudo de novo e o móvel fecha.<details><summary>Ver o que muda</summary><ul class="segl">${rs.flatMap(r => r.dif).map(d => `<li>${esc(d)}</li>`).join('')}</ul></details></div>` : '<div class="al ok"><b>Nenhuma peça muda.</b> A lista de corte já está certa para o que você mediu.</div>'; }
+  else { MED.pronto = null; if (q.falta) h = `<p class="hint">${q.falta > 1 ? `Faltam ${q.falta} medidas` : 'Falta 1 medida'}.</p>`; }
+  $('#medPrev').innerHTML = h;
+}
+let medEsp = 0;
+$('#dlg').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.med; if (!k || !MED) return; MED.v[k] = e.target.value; try { const t = medRasc(); t[MED.chave] = MED.v; localStorage.setItem(MEDK, JSON.stringify(t)); } catch (er) { } clearTimeout(medEsp); medEsp = setTimeout(medPrever, 350); });
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-medir]'); if (a) { const o = a.dataset.medir !== 'junta' && p.par && p.par.papel === 'espelho' && parDe(p); if (o) { abrirProjeto(o); toast('Estas são as medidas do móvel original. Elas valem para o espelho também.'); } return medirAbrir(a.dataset.medir === 'junta'); }
+  const g = e.target.closest('[data-medig]'); if (g && MED) { const c = MED.campos.find(x => x.k === g.dataset.medig), i = $('#med_' + c.k); i.value = nf2(c.esp ? c.padrao : c.val); i.dispatchEvent(new Event('input', { bubbles: true })); clearTimeout(medEsp); return medPrever(); }
+  if (e.target.closest('[data-medok]') && MED) medSalvar();
+});
+function medSalvar() {
+  clearTimeout(medEsp); MED.ver = true; medPrever(); if (!MED.pronto) { const l = document.querySelector('.medl.ruim input'); if (l) { l.scrollIntoView({ block: 'center' }); l.focus(); } return; }
+  const M = MED, t = todos(); MED = null;
+  M.pronto.forEach(({ x, dif }) => { if (dif.length && TRAVA.includes(x.status)) x.versao += 1;   // aprovado: o cliente vê o mesmo móvel, mas o papel antigo não vale mais
+    if (x.id === p.id) { guardarMod(); mudar(() => { p = x; }); } else { x.atualizado = Date.now(); t[x.id] = x; } });
+  try { const g = todos(); M.pronto.forEach(({ x }) => { if (x.id !== p.id) g[x.id] = t[x.id]; }); localStorage.setItem(KEY, JSON.stringify(g)); const r0 = medRasc(); delete r0[M.chave]; localStorage.setItem(MEDK, JSON.stringify(r0)); } catch (er) { }
+  $('#dlg').close(); preencher(); const mal = M.pronto.some(q => q.ruim.length);
+  if (M.junta) juntarSobras(M.junta); else { if (window.irAba && innerWidth <= 900) irAba('docs'); $('#alertas').scrollIntoView({ block: 'start' }); if (innerWidth <= 900) window.scrollTo({ top: 0 }); }
+  toast(mal ? 'Medidas salvas. Falta corrigir o ponto em vermelho.' : 'Medidas salvas. O pedido para a loja está liberado para cortar.');
+}
+// PDF vencido: guarda a lista de corte do último PDF gerado, neste aparelho, e avisa se o móvel mudou depois (por uma mudança ou por versão nova do app)
+const PAPK = 'csm_papel_v1', papeis = () => { try { return JSON.parse(localStorage.getItem(PAPK)) || {}; } catch (e) { return {}; } };
+function papelGuardar() { try { const t = papeis(); t[p.id] = Object.assign({ em: Date.now(), v: p.versao }, SEGURANCA.foto(R)); Object.keys(t).sort((a, b) => t[b].em - t[a].em).slice(60).forEach(k => delete t[k]); localStorage.setItem(PAPK, JSON.stringify(t)); } catch (e) { } }
+function htmlPapel() {
+  if (CLIENTE || JANELA) return ''; const q = papeis()[p.id]; if (!q || q.num === SEGURANCA.numero(R)) return '';
+  const d = MOVEL.diferencas(q, R), em = new Date(q.em), z = v => String(v).padStart(2, '0'), quando = `${z(em.getDate())}/${z(em.getMonth() + 1)}, ${z(em.getHours())}h${z(em.getMinutes())}`, ja = /cortado|montado|entregue/.test(p.status);
+  return `<div class="al erro papel"><b>${ja ? '📄 A tela está diferente do PDF que foi cortado' : '📄 PDF vencido: não use para cortar'}</b><p class="segp">${ja ? `Este móvel já foi cortado. Monte pelo PDF de ${quando} (conferência nº ${q.num}), não pela tela.` : `O móvel mudou depois do PDF de ${quando} (conferência nº ${q.num}). Jogue fora o antigo, avise a loja se já mandou, e gere de novo.`}</p><details><summary>${d.length ? `Ver o que mudou (${d.length})` : 'O que mudou'}</summary><ul class="segl">${(d.length ? d : ['Só a cor, a fita ou o desconto do corte.']).map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></div>`;
 }
 
 // medidas que o app calcula sozinho (largura pela parede, altura do maleiro pelo pé-direito)
@@ -627,7 +713,8 @@ $('#alertas').addEventListener('click', e => {
     baixa: () => { ga.alt = []; ga.altOn = false; delete ga.prop; },
     corrOc: () => { optsTodos().forEach(x => MOVEL.corrNova(x.corredica)); toast('Pronto: as caixas das gavetas foram refeitas na medida do manual da corrediça oculta.'); },
     cavaBaixa: () => { o.puxador = { tipo: 'passante', h: o.puxador.h || 25, pas: 20 }; toast('Pronto: puxador passante, que não precisa de espaço atrás da frente.'); },
-    cavaL: () => { delete o.puxador.modelo; toast('Pronto: cava reta com frente larga, que cabe em gaveta mais baixa.'); },
+    cavaBate: () => { optsTodos().forEach(x => { if (x.puxador) x.puxador.livre = true; }); toast('Pronto: cada gaveta abre sozinha. Só a frente larga da caixa mudou.'); },
+    cavaL: () => { delete o.puxador.modelo; o.puxador.livre = true; toast('Pronto: cava reta com frente larga, que cabe em gaveta mais baixa.'); },
     colEstreita: () => { p.colL = p.colL.map(() => 0); },
     portaLarga: () => { const c = ga.col || 0; if (!p.colL) { p.colL = [0, 0]; p.andares = p.andares.concat(p.andares.map(a => Object.assign(JSON.parse(JSON.stringify(a)), { col: 1 }))); } else { p.colL.splice(c + 1, 0, 0); p.colL[c] = 0; p.andares.forEach(a => { if ((a.col || 0) > c) a.col = (a.col || 0) + 1; }); p.andares = p.andares.concat(p.andares.filter(a => (a.col || 0) === c).map(a => Object.assign(JSON.parse(JSON.stringify(a)), { col: c + 1 }))); } },
     portaEstreita: () => { ga.np = 1; },
@@ -687,8 +774,8 @@ function docsListaUI() {
 }
 function rotUI() { const on = rotOn(), k = docsTodos().length; $('#rotOn').checked = on; $('#bEnvTodos').textContent = 'Enviar os ' + k; $('#bBxTodos').textContent = 'Baixar os ' + k; $('#docRot').classList.toggle('off', !on); docsListaUI(); }
 function marcarOrcamento() { if (p.status === 'rascunho') { p.status = 'orçamento'; preencher(); atualizar(false); } }
-const gerarNome = tipo => `${DOCS[tipo][0]}-${arq(p.nome || 'movel')}-v${p.versao}.pdf`;
-function gerar(tipo) { const doc = PDFS[tipo](R); return { doc, nome: gerarNome(tipo) }; }
+const gerarNome = tipo => `${tipo === 'loja' && !medOk() ? '1-orcamento-loja-NAO-CORTAR' : DOCS[tipo][0]}-${arq(p.nome || 'movel')}-v${p.versao}.pdf`;
+function gerar(tipo) { if (R.alertas.length) throw new Error('A trava de segurança está fechada: corrija os avisos em vermelho.'); const doc = PDFS[tipo](R); if (tipo !== 'contrato') { papelGuardar(); render(); } return { doc, nome: gerarNome(tipo) }; }
 function baixar(tipos) { marcarOrcamento(); tipos.forEach((t, i) => setTimeout(() => seguro(() => { const g = gerar(t); g.doc.save(g.nome); }), i * 700)); toast(tipos.length > 1 ? `Baixando os ${tipos.length} documentos...` : 'Baixando o PDF...'); }
 async function enviar(tipos) {
   marcarOrcamento();
@@ -697,7 +784,8 @@ async function enviar(tipos) {
   catch (e) { seguro(() => { throw e; }); return; }
   const cod = PDFS.codigo(p);
   const txt = tipos.length === 1 && tipos[0] === 'loja'
-    ? `Olá! Segue o pedido de orçamento do móvel "${p.nome}" (código ${cod}). Peço o orçamento do corte, da fita e das ferragens. Obrigado!`
+    ? medOk() ? `Olá! Segue o pedido do móvel "${p.nome}" (código ${cod}), com as medidas finais para cortar. Se já mandei um orçamento antes, use só este. Obrigado!`
+      : `Olá! Segue o pedido de orçamento do móvel "${p.nome}" (código ${cod}). Peço o orçamento do corte, da fita e das ferragens. Ainda não é para cortar: mando o pedido final depois de medir a chapa. Obrigado!`
     : `Documentos do móvel "${p.nome}" (código ${cod}), feitos no app Construa seu Móvel em MDF.`;
   // no computador não usa o "compartilhar" do sistema: ele abria um WhatsApp novo (Klaus 17/12). Baixa e usa o que já está aberto.
   if (!EH_PC && navigator.canShare && navigator.canShare({ files: arqs })) {
@@ -784,7 +872,7 @@ $('#dlgBody').addEventListener('click', e => {
   if (d.abrir) { p = t[d.abrir]; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
   if (d.arq) { exportar(t[d.arq]); toast('Arquivo salvo em Downloads: ' + t[d.arq].nome); return; }
   if (d.espx) return espelharProjeto(t[d.espx]);
-  if (d.dup) { const x = JSON.parse(JSON.stringify(t[d.dup])); delete x.par; x.id = novoId(); x.nome += ' (cópia)'; x.status = 'rascunho'; x.versao = 1; x.historico = []; p = x; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
+  if (d.dup) { const x = JSON.parse(JSON.stringify(t[d.dup])); delete x.par; x.id = novoId(); x.nome += ' (cópia)'; x.status = 'rascunho'; x.versao = 1; x.historico = []; MOVEL.limparMedidas(x); p = x; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
   if (d.del) { if (e.target.textContent !== 'Confirmar') { e.target.textContent = 'Confirmar'; return; } delete t[d.del]; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { } { const sx = sinc(); sx.apagados = sx.apagados || {}; sx.apagados[d.del] = Date.now(); sincSalvar(sx); } $('#bProjetos').click(); }
 });
 function profSalvo() { try { return JSON.parse(localStorage.getItem('csm_prof_v1')) || null; } catch (e) { return null; } }
@@ -885,7 +973,12 @@ function juntarSobras(nome) {
     { const usa = {}; C.projs.forEach(x => coresTxt(x.p).forEach(c => (usa[c] = usa[c] || []).push(x.letra)));
       h += `<div class="jcores">${Object.keys(usa).map(c => usa[c].length > 1 ? `<div><b>MDF ${esc(c)}</b>: os móveis ${usa[c].join(', ')} dividem as chapas</div>` : `<div><b>MDF ${esc(c)}</b>: só no móvel ${usa[c][0]}, não junta com outro</div>`).join('')}</div>`; }
     const comAl = C.projs.filter(x => x.R.alertas.length);
-    if (comAl.length) h += `<div class="al erro">${comAl.map(x => `${x.letra} (${esc(x.p.nome)})`).join(', ')}: tem ponto em vermelho para corrigir. Abra o móvel e corrija antes de mandar cortar.</div>`;
+    const ruins = C.projs.filter(x => !x.R.alertas.length && !(SEGURANCA.conferir(x.R).ok && !MOVEL.verificar(x.R).falhas.length)), pl = SEGURANCA.conferirPlano(C.pecas, C.chapas); JC.trava = !!(comAl.length || ruins.length || !pl.ok);
+    if (ruins.length) h += `<div class="al erro">🔒 ${ruins.map(x => `${x.letra} (${esc(x.p.nome)})`).join(', ')}: não passou na trava de segurança. Abra o móvel para ver o que não bateu.</div>`;
+    if (!pl.ok) h += `<div class="al erro">🔒 O plano de corte junto não passou na conferência: ${esc(pl.falhas.slice(0, 2).join('; '))}. Mande cortar cada móvel com o seu pedido.</div>`;
+    if (comAl.length) h += `<div class="al erro">🔒 ${comAl.map(x => `${x.letra} (${esc(x.p.nome)})`).join(', ')}: tem ponto em vermelho para corrigir. Abra o móvel e corrija antes de mandar cortar.</div>`;
+    const semMed = JC.trava ? [] : C.projs.filter(x => !MOVEL.medidasOk(x.p, x.R)); JC.semMed = semMed.length;
+    if (semMed.length) h += `<div class="al aviso medir"><b>📏 Só para orçar: faltam as medidas reais</b><p class="segp">Falta medir em ${semMed.map(x => `${x.letra} (${esc(x.p.nome)})`).join(', ')}. Até lá, o PDF sai com a faixa "não cortar". Medindo aqui, vale para todos os móveis marcados.</p><button class="pri" data-medir="junta">Preencher medidas reais</button></div>`;
     const ks = [...new Set(Object.keys(C.sep).concat(Object.keys(C.jun)))], fch = v => v === 0.5 ? 'meia' : nf(v);
     h += `<div class="al ${C.economia > 0 ? 'ok' : 'aviso'}" style="font-size:16px">${C.economia > 0 ? `<b>Juntando, você compra ${fch(C.economia)} chapa${C.economia > 1 ? 's' : ''} a menos</b>: ${fch(C.nJun)} em vez de ${fch(C.nSep)}.` : C.economia < 0 ? `<b>Aqui juntar não ajuda</b>: separados dá ${fch(C.nSep)} e juntos ${fch(C.nJun)}. Mande cortar cada móvel com o seu pedido.` : `<b>Juntando, a quantidade de chapas é a mesma (${fch(C.nJun)}).</b> Mesmo assim, as sobras ficam maiores e numa chapa só.`}</div>`;
     h += `<table><thead><tr><th>MDF</th><th>Cada móvel sozinho</th><th>Todos juntos</th></tr></thead><tbody>${ks.map(k => `<tr><td>${esc(k)}</td><td>${fch(C.sep[k] || 0)}</td><td><b>${fch(C.jun[k] || 0)}</b></td></tr>`).join('')}</tbody></table>`;
@@ -893,7 +986,7 @@ function juntarSobras(nome) {
     if (C.chapaDiferente) h += `<div class="al aviso">Os móveis estão com tamanhos de chapa diferentes. Usei a chapa do móvel A (${MOVEL.mmChapa(C.chapas.ch)}).</div>`;
     const etq = etqLiga();
     h += `<label class="jchk" style="margin-top:8px!important"><input type="checkbox" data-jetq ${etq ? 'checked' : ''}> Incluir folha de etiquetas no PDF (1 por peça, para colar na hora de separar)</label><p class="hint" style="margin:2px 0 0 28px">Desmarque se a madeireira imprimir e colar as etiquetas. Pergunte: muitas fazem isso no programa de corte delas.</p>`;
-    h += `<div class="acts" style="margin:10px 0"><button class="pri" data-jpdf="env">Enviar o PDF para a loja</button><button data-jpdf="bx">Baixar o PDF</button></div>`;
+    h += `<div class="acts" style="margin:10px 0"><button class="pri" data-jpdf="env" ${JC.trava ? 'disabled' : ''}>Enviar o PDF para a loja</button><button data-jpdf="bx" ${JC.trava ? 'disabled' : ''}>Baixar o PDF</button></div>${JC.trava ? '<p class="hint">O PDF fica trancado até todos os móveis marcados passarem na trava de segurança. Você também pode desmarcar o móvel com problema.</p>' : ''}`;
     h += `<p class="hint"><b>Móveis:</b> ${C.projs.map(x => `<b>${x.letra}</b> = ${esc(x.p.nome)}`).join(' · ')}</p>`;
     let s = 0; C.chapas.forEach(e => e.chapas.forEach(c => { (c.sobras || []).forEach(q => delete q.letra); sobrasUteis(c).forEach(q => q.letra = 'S' + (++s)); }));
     C.chapas.forEach(e => e.chapas.forEach((c, i) => { const ms = [...new Set(c.pecas.map(q => q.id[0]))].sort().join(' + ');
@@ -905,11 +998,11 @@ function juntarSobras(nome) {
   $('#dlg').addEventListener('close', () => $('#dlg').classList.remove('largo'), { once: true });
 }
 const etqLiga = () => { try { return localStorage.getItem('csm_etq_v1') !== '0'; } catch (e) { return true; } };
-function pdfJunto() { const doc = PDFS.cliente(JC.C, { cli: JC.nome, prof: JC.sel[0].prof || {}, etiquetas: etqLiga() }); return { doc, nome: `plano-de-corte-junto-${arq(JC.nome)}.pdf` }; }
+function pdfJunto() { const doc = PDFS.cliente(JC.C, { cli: JC.nome, prof: JC.sel[0].prof || {}, etiquetas: etqLiga() }); return { doc, nome: `${JC.semMed ? 'orcamento-junto-NAO-CORTAR' : 'plano-de-corte-junto'}-${arq(JC.nome)}.pdf` }; }
 async function enviarJunto(env) {
-  if (!JC) return; let g; try { g = pdfJunto(); } catch (e) { seguro(() => { throw e; }); return; }
+  if (!JC || JC.trava) return; let g; try { g = pdfJunto(); } catch (e) { seguro(() => { throw e; }); return; }
   const f = new File([g.doc.output('blob')], g.nome, { type: 'application/pdf' });
-  const txt = `Olá! Segue o pedido de orçamento de ${JC.C.projs.length} móveis do mesmo cliente, com o plano de corte junto (${JC.C.nJun === 0.5 ? 'meia chapa' : nf(JC.C.nJun) + ' chapas'}). Peço o orçamento do corte, da fita e das ferragens. Obrigado!`;
+  const txt = `Olá! Segue o pedido de orçamento de ${JC.C.projs.length} móveis do mesmo cliente, com o plano de corte junto (${JC.C.nJun === 0.5 ? 'meia chapa' : nf(JC.C.nJun) + ' chapas'}). ${JC.semMed ? 'Peço o orçamento do corte, da fita e das ferragens. Ainda não é para cortar: mando o pedido final depois de medir a chapa.' : 'As medidas são as finais, para cortar.'} Obrigado!`;
   if (env && !EH_PC && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Plano de corte junto', text: txt }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
   if (env) { try { await navigator.clipboard.writeText(txt); } catch (e) { } toast('PDF baixado e mensagem copiada. Anexe o PDF no WhatsApp ou no e-mail da loja.'); }
