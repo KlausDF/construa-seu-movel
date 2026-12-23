@@ -8,6 +8,7 @@
   const REF = {
     tele: { lado: 12.7, sobra: 0.8, fonte: 'catálogos Hettich KA 5632 e Accuride DZ3832' },   // folga de cada lado
     oculta: { dentro: 42, sobra: 1.5, menos: 10, fonte: 'manual Blum Tandem 560H' },          // gaveta por dentro = vão - 42 (até 1,5 mm mais estreita); comprimento = corrediça - 10
+    rasgo: { aba: 8, resto: 7, entra: 5, folga: 0.2, parafuso: 3, oculta: 13, fonte: 'prática de marcenaria: canal de até metade da chapa; Blum Tandem 560H para a altura' },   // fundo no canal: beirada embaixo, chapa que sobra atrás, quanto entra, folga na largura, distância do parafuso da corrediça
     compr: [250, 300, 350, 400, 450, 500, 550, 600], serra: 4, livreDob: 35, fresta: 1.5,
     dobradicas: h => h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : 5
   };
@@ -32,6 +33,14 @@
     const cx = Object.values(g).filter(l => l.some(b => b.cod === 'glat'));
     bx.filter(b => b.bloco && b.cod === 'frente').forEach(f => cx.forEach(c => { const q = c.find(b => b.cod === 'glat'); if (!c.includes(f) && entra(q, f, 'x', 'w') > 0 && entra(q, f, 'y', 'h') > q.h * 0.6) c.push(f); }));   // porta-temperos: uma frente só para todos os cestos
     return cx;
+  }
+
+  // o fundo da gaveta só pode ocupar o lugar de outra peça se ela tem o rasgo na lista de corte, na altura e na fundura certas
+  const pecaDe = (rm, b) => rm.pecas.filter(x => x.cod === b.cod).find(x => { const q = [b.w, b.h, b.d].sort((u, v) => v - u); return perto(x.L, q[0]) && perto(x.C, q[1]); });
+  function rasgoOk(rm, a, b, e) {
+    const f = a.cod === 'gfun' ? a : b.cod === 'gfun' ? b : null, l = f === a ? b : a; if (!f || !/^(glat|gfr|cavT)$/.test(l.cod)) return false;
+    const pc = pecaDe(rm, l), r = pc && pc.rasgo; if (!r) return false;
+    const y0 = l.y + r.y, dentro = Math.min(e[0], e[2]); return f.y >= y0 - 0.05 && f.y + f.h <= y0 + r.larg - REF.rasgo.folga + 0.05 && dentro <= r.prof - 0.5 && Math.min(l.w, l.d) - r.prof >= REF.rasgo.resto - 0.35;
   }
 
   function plano(pecas, chapas, ok) {
@@ -71,7 +80,7 @@
         rm.pecas.filter(x => !/^(gab.*|tira|gi[lt]|ge[ft]|gt[ft]|gpr|cav[CF])$/.test(x.cod || '')).forEach(x => nl[x.cod] = (nl[x.cod] || 0) + (x.qtdMod || x.qtd));
         Object.keys(Object.assign({}, n3, nl)).forEach(c => { if (c !== 'porta' || !rm.portasExt) lista((n3[c] || 0) === (nl[c] || 0), `${nomeDe(c)}: o desenho tem ${n3[c] || 0} e a lista de corte tem ${nl[c] || 0}`); });
         bx.filter(b => b.cod !== 'tampo').forEach(b => { if (b.cod === 'porta' && b.porta && b.porta.wc && b.porta.wc !== b.w) return;
-          const q = [b.w, b.h, b.d].sort((x, y) => x - y), bate = lst(b.cod).some(x => [x.L, x.C, x.cod === 'gfun' && x.esp === 6 ? 6 : real(x.esp)].sort((u, v) => u - v).every((v, i) => Math.abs(v - q[i]) < (i === 0 && !/^fo/.test(b.cod) ? 0.3 : b.cod === 'porta' ? 3.6 : 1.1)));
+          const q = [b.w, b.h, b.d].sort((x, y) => x - y), bate = lst(b.cod).some(x => [x.L, x.C, x.solto ? x.esp : real(x.esp)].sort((u, v) => u - v).every((v, i) => Math.abs(v - q[i]) < (i === 0 && !/^fo/.test(b.cod) ? 0.3 : b.cod === 'porta' ? 3.6 : 1.1)));
           lista(bate, `${nomeDe(b.cod)}: no móvel montado mede ${q.reverse().map(nf).join(' × ')} mm, e não há peça assim na lista de corte`); });
         rm.pecas.forEach(x => lista(x.L > 0 && x.C > 0 && x.qtd > 0, `${x.id} ${x.nome} com medida inválida (${x.L} × ${x.C})`));
         G.lista.medi.push(`${m}${rm.pecas.length} tipos de peça conferidos`);
@@ -80,13 +89,14 @@
 
       // 3. encaixe: duas peças nunca no mesmo lugar
       for (let i = 0; i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) { const e = EIXOS.map(([k, d]) => entra(bx[i], bx[j], k, d));
+        if (rasgoOk(rm, bx[i], bx[j], e)) continue;
         enc(!e.every(v => v > 0.55), `${nomeDe(bx[i].cod)} e ${nomeDe(bx[j].cod)} ocupam o mesmo lugar (${nf(Math.min(...e))} mm a mais)`); }
 
       G.encaixe.medi.push(`${m}${bx.length} peças montadas, comparadas duas a duas`);
 
       // 4 e 5. gaveta: mede o vão com a trena, compara com o manual, e puxa a gaveta para fora
       { const c = o.corredica || {}, oc = c.tipo === 'oculta', digOc = c.intOc != null ? +c.intOc : c.folgaOc != null && +c.folgaOc !== 10 ? +c.folgaOc + 2 * t : REF.oculta.dentro;
-        const pede = oc ? digOc : c.folga != null ? +c.folga : REF.tele.lado, manual = oc ? REF.oculta.dentro : REF.tele.lado, menos = oc ? (c.menosComp != null ? +c.menosComp : REF.oculta.menos) : 0, gs = gavetas(bx), ja = new Set();
+        const pede = oc ? digOc : c.folga != null ? +c.folga : REF.tele.lado, manual = oc ? REF.oculta.dentro : REF.tele.lado, menos = oc ? (c.menosComp != null ? +c.menosComp : REF.oculta.menos) : 0, gs = gavetas(bx), ja = new Set(), trilhos = root.DESENHO3D.caixas(rm, true).filter(b => b.c === 0x6f7780);
         if (medido) ; else if (gs.length && Math.abs(pede - manual) > 0.01) avisos.push(`${m}a folga da corrediça foi digitada à mão (${nf(pede)} mm; o normal é ${nf(manual)}). Confira no manual da corrediça que você comprou.`);
         else if (gs.length && oc && c.ficha !== 'blumT') avisos.push(`${m}corrediça oculta sem marca escolhida: usei a medida da Blum. Confira no manual da que você comprar se ela também pede ${REF.oculta.dentro} mm.`);
         gs.forEach((q, i) => { const nm = `gaveta ${i + 1}`, ls = q.filter(b => b.cod === 'glat').sort((a, b) => a.x - b.x), e = ls[0], d = ls[1]; if (!d) { gav(false, `${nm} sem as duas laterais`); return; }
@@ -99,6 +109,16 @@
           else gav((vao - larg) / 2 >= pede - 0.05 && (vao - larg) / 2 <= pede + REF.tele.sobra + 0.05, `${x}medi ${nf(folga)} mm de folga de cada lado, e a corrediça pede ${nf(pede)}`);
           gav(REF.compr.some(v => perto(v, e.d + menos)), `${x}caixa com ${nf(e.d)} mm de comprimento, e não existe corrediça para ela`);
           gav(q.filter(b => /^(gfr|cavT)$/.test(b.cod)).length === 2 && q.some(b => b.cod === 'gfun'), `${x}falta a frente, a traseira ou o fundo da caixa`);
+          // fundo da gaveta: tem que estar preso em alguma coisa, e na oculta na altura do manual
+          { const f = q.find(b => b.cod === 'gfun'), lad = q.filter(b => /^(gfr|cavT)$/.test(b.cod)), rg = [e, d].concat(lad).map(b => ({ b, r: (pecaDe(rm, b) || {}).rasgo })).filter(k => k.r);
+            if (f) { const emb = perto(f.y + f.h, e.y), lar = perto(f.w, larg), entraL = Math.min(e.x + e.w - f.x, f.x + f.w - d.x);
+              if (oc) gav(perto(f.y - e.y, c.rebaixo != null ? +c.rebaixo : REF.rasgo.oculta), `${x}fundo a ${nf(f.y - e.y)} mm da borda da lateral, e o trilho pede ${nf(c.rebaixo != null ? +c.rebaixo : REF.rasgo.oculta)}`);
+              if (rg.length) { gav(entraL >= REF.rasgo.entra - 0.05, `${x}o fundo entra só ${nf(entraL)} mm no rasgo das laterais`);
+                rg.forEach(k => gav(k.b.cod === 'cavT' || k.r.y >= REF.rasgo.aba - 0.05, `${x}rasgo a ${nf(k.r.y)} mm da borda de baixo: a beirada quebra`)); gav(rg.filter(k => k.b.cod === 'glat').length === 2, `${x}rasgo só numa das laterais`);
+                lad.forEach(b => gav(Math.min(f.z + f.d - b.z, b.z + b.d - f.z) >= REF.rasgo.entra - 0.05 || oc, `${x}o fundo não chega no rasgo da frente ou da traseira`));
+                if (!oc) { const cen = trilhos.filter(b => Math.abs(b.x - e.x) < 40 && b.y + b.h / 2 > e.y && b.y + b.h / 2 < e.y + e.h).map(b => b.y + b.h / 2 - e.y); cen.forEach(v => gav(v - (rg[0].r.y + rg[0].r.larg) >= REF.rasgo.parafuso, `${x}o parafuso da corrediça cai em cima do rasgo`)); }
+              } else gav(emb && lar || perto(f.x, e.x + e.w) && perto(f.x + f.w, d.x), `${x}o fundo não encosta nas laterais`);
+              const v = nf(f.h); if (!ja.has('f' + v)) { ja.add('f' + v); G.gaveta.medi.push(`${m}fundo de ${v} mm, ${rg.length ? `${nf(entraL)} mm dentro do rasgo` : emb ? 'por baixo da caixa' : 'entre as laterais'}`); } } }
           const txt = oc ? `vão de ${nf(vao)}, gaveta de ${nf(dentro)} por dentro: ${nf(vao - dentro)} mm a menos (o manual pede ${nf(pede)})` : `vão de ${nf(vao)}, caixa de ${nf(larg)}: ${nf((vao - larg) / 2)} mm de cada lado (o manual pede ${nf(pede)})`;
           if (!ja.has(txt)) { ja.add(txt); G.gaveta.medi.push(m + txt); }
           // puxa a gaveta inteira: nada pode estar na frente dela (as portas já estão abertas)

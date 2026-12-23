@@ -131,6 +131,20 @@ const realEsp = (o, e) => { const v = o.reais && +o.reais[e]; return v > 0 && Ma
 const folgaEsp = e => e <= 3 ? 0.5 : 1;   // mais longe que isso não é a chapa que está no projeto
 // junta a ficha do projeto com os padrões do tipo (projetos antigos só têm amort e folga)
 const corrDe = o => { const c = o.corredica || {}, base = CORR_FICHAS[c.tipo === 'oculta' ? 'oculta' : 'tele']; const f = Object.assign({}, base, c); if (f.tipo === 'oculta') { const t = realEsp(o, o.t || 15); f.linha = f.alt / 2; if (c.intOc == null) { f.folgaOc = c.folgaOc != null ? +c.folgaOc : 10; f.intOc = r1(f.folgaOc + 2 * t); } else f.folgaOc = r1(f.intOc - 2 * t); } return f; };
+// fundo da gaveta (Klaus 23/12): o.fundoGav = { fix, esp }. Sem essa escolha vale o de sempre: telescópica com 6 mm parafusado por baixo; oculta com a chapa da caixa entre as laterais.
+// baixo: parafusado por baixo (só telescópica; na oculta o trilho passa ali). rasgo: canal aberto pela loja na face de dentro. entre: chapa grossa entre as laterais, parafusada pelos lados.
+// Rasgo: menos da metade da chapa (sobram 8 mm na de 15), 0,5 mm mais largo que o fundo, e o fundo fica 1 mm antes do fim dele. FG_DIST: borda de baixo até o rasgo (na oculta quem manda é o manual, 13 mm)
+const FG_ESPS = [6, 9], FG_PROF = 7, FG_FOLGA = 0.5, FG_DIST = 10, FG_NOMES = { baixo: 'Parafusado por baixo', rasgo: 'Encaixado no rasgo', entre: 'Chapa grossa entre as laterais' };
+function fundoGavDe(o) {
+  const cf = corrDe(o), oc = cf.tipo === 'oculta', q = o.fundoGav || {}, fix = q.fix === 'rasgo' || q.fix === 'entre' ? q.fix : oc ? 'entre' : 'baixo', esp = fix === 'entre' ? o.t : FG_ESPS.includes(+q.esp) ? +q.esp : 6, er = fix === 'baixo' ? esp : realEsp(o, esp);
+  return { fix, esp, er, oc, y: fix === 'baixo' ? -esp : oc ? cf.rebaixo : fix === 'rasgo' ? FG_DIST : 0, prof: fix === 'rasgo' ? FG_PROF : 0, larg: fix === 'rasgo' ? r1(er + FG_FOLGA) : 0 };   // y: da borda de baixo da lateral até a face de baixo do fundo
+}
+// quanto o fundo desce no meio (mm), apoiado nos 4 lados: conta nossa, com 60 kg por m² (15 kg numa gaveta de 55 × 45), MDF de 3000 N/mm² (EN 310) e o dobro com o tempo
+const FG_CARGA = 60, FG_DESCE = 5;
+function fundoDesce(e, a, b) {
+  const m = Math.min(a, b), k = Math.max(a, b) / m, T = [[1, .00406], [1.2, .00564], [1.4, .00705], [1.6, .0083], [1.8, .00931], [2, .01013], [3, .01223], [5, .01297]], i = Math.max(1, T.findIndex(x => x[0] >= k)), [x0, y0] = T[i - 1], [x1, y1] = T[i];
+  return r1(2 * (k >= 5 ? .0130 : y0 + (y1 - y0) * (k - x0) / (x1 - x0)) * FG_CARGA * 9.81e-6 * m ** 4 / (3000 * e ** 3 / (12 * 0.91)));
+}
 const HC = 45, LINHA_C = 40, GAV_INT_H = 170, TIRA_G = 100;   // gaveteiro interno: altura de cada gaveta (auto) e largura das tiras de cima e de baixo   // corrediça telescópica de 45 mm de altura; centro dela a 40 mm do piso do vão de cada gaveta
 // dobradiça fora das faixas proibidas (prateleiras, junção de módulos): muda só as que batem, para o lado mais perto
 const dobLivre = (dy, hTot, y0, faixas) => {
@@ -172,7 +186,7 @@ const r1 = v => Math.round(v * 10) / 10;
 const optsDe = p => [p.opt].concat((p.modulos || []).map(m => m.opt).filter(Boolean));
 function medirCampos(p, R) {
   const L = [], rs = R.mods || [R], os = rs.map(r => r.p.opt), esp = {}, virg = v => String(v).replace('.', ',');
-  R.pecas.forEach(x => { if (/^gab/.test(x.cod || '') || x.cod === 'gfun' && x.esp === 6) return; const g = esp[x.esp] = esp[x.esp] || { n: 0, nomes: [], cores: [] }; g.n += x.qtd; [[g.nomes, x.nome.split(' (')[0].toLowerCase()], [g.cores, x.corTxt]].forEach(([l, v]) => { if (v && !l.includes(v)) l.push(v); }); });   // gabarito e fundo de gaveta de 6 mm não mudam nenhuma conta
+  R.pecas.forEach(x => { if (/^gab/.test(x.cod || '') || x.solto) return; const g = esp[x.esp] = esp[x.esp] || { n: 0, nomes: [], cores: [] }; g.n += x.qtd; [[g.nomes, x.nome.split(' (')[0].toLowerCase()], [g.cores, x.corTxt]].forEach(([l, v]) => { if (v && !l.includes(v)) l.push(v); }); });   // gabarito e fundo de gaveta parafusado por baixo não mudam nenhuma conta
   Object.keys(esp).map(Number).sort((a, b) => b - a).forEach(e => { const g = esp[e], fo = os.map(o => o.forro).find(f => f && f.usa && +f.esp === e && +f.real > 0), d = folgaEsp(e);
     L.push({ k: 'esp' + e, esp: e, grupo: 'chapa', nome: `Chapa de ${e} mm`, padrao: e, val: fo ? +fo.real : realEsp(p.opt, e), min: e - d, max: e + d, passo: 0.1, onde: `${g.n} peça${g.n > 1 ? 's' : ''}: ${g.nomes.slice(0, 4).join(', ')}${g.nomes.length > 4 ? '…' : ''}`, cores: g.cores, ruim: `A chapa de ${e} mm costuma ter entre ${virg(e - d)} e ${virg(e + d)} mm. Meça de novo. Se der isso mesmo, a chapa é outra: troque a espessura no projeto.` }); });
   L.push({ k: 'fita', grupo: 'fita', nome: 'Fita de borda', padrao: +p.opt.fita, val: +p.opt.fita, min: 0.3, max: 3, passo: 0.05, onde: 'Espessura da fita que a máquina da loja vai colar', ruim: 'A fita de borda tem entre 0,3 e 3 mm.' });
@@ -378,6 +392,7 @@ function calcular(p) {
   let nCavP = 0, nCavG = 0, nCavL = 0, nCavLP = 0;   // cava reta: parafusos dos calços e gavetas presas por eles; cava em L: quantos L e os parafusos que juntam as 2 tiras
   let nDiv = 0, nGav = 0;
   let cavaPresa = 0;   // quanto a frente larga da cava passa por trás da frente vizinha (projeto antigo)
+  const FG = fundoGavDe(o);
   const procGav = (a, ai) => {
     // porta-temperos (Klaus 19/12): uma frente única por fora com os cestos presos atrás dela, todos correm juntos.
     // Corrediças em diagonal (Blum SPACE TWIN): 1 par só, a da direita embaixo do cesto de baixo e a da esquerda embaixo do de cima.
@@ -451,9 +466,9 @@ function calcular(p) {
             Object.assign(d, { yb: r1(yb), cavS: ys.map(y => ({ cod: 'cavG', k: 0, x: r1(xo + (abre - cc) / 2), y, w: cc, h })) });
             pcs.push(peca('Calço da cava da gaveta (entre a frente e a caixa)', cc, h, t, ys.length, 1, 0, { cod: 'cavG' })); nCavP += ys.length * nPar(cc, 200); nCavG++;
           }
-          // frente larga da caixa: tampa também a ponta do fundo de 6 mm e sobe (no aéreo, desce) até perto da caixa vizinha, por trás da frente vizinha
-          const f6 = CF.tipo === 'oculta' ? 0 : 6, abreAqui = !un || (pasBaixo ? i === 0 : i === nl - 1);
-          let pB = !abreAqui || !pasBaixo ? yb - f6 : i === 0 ? yo + 3 : yo - 15 + CAVT_V, pT = !abreAqui || pasBaixo ? yt : i === nl - 1 ? yo + hr - 3 : yo + hr + 15 - f6 - CAVT_V;
+          // frente larga da caixa: tampa também a ponta do fundo parafusado por baixo e sobe (no aéreo, desce) até perto da caixa vizinha, por trás da frente vizinha
+          const f6 = Math.max(0, -FG.y), fV = f6 > 6 ? CAVT_V - 1 : CAVT_V, abreAqui = !un || (pasBaixo ? i === 0 : i === nl - 1);
+          let pB = !abreAqui || !pasBaixo ? yb - f6 : i === 0 ? yo + 3 : yo - 15 + fV, pT = !abreAqui || pasBaixo ? yt : i === nl - 1 ? yo + hr - 3 : yo + hr + 15 - f6 - fV;
           if (!un && !a.interno) { const viz = pasBaixo ? i > 0 && fyAcc - 3 : i < nl - 1 && fyAcc + fhTot + 3, passa = viz === false ? 0 : pasBaixo ? viz - pB : pT - viz;   // viz: borda da frente vizinha, que fica parada quando esta gaveta abre
             if (viz !== false && o.puxador.livre) { if (pasBaixo) pB = Math.max(pB, viz + CAVT_F); else pT = Math.min(pT, viz - CAVT_F); } else if (passa > 0.3) cavaPresa = Math.max(cavaPresa, r1(passa)); }
           const ct = { cod: 'cavT', x: r1(xo + CAVT_L), y: r1(pB), w: Math.floor(abre - 2 * CAVT_L), h: r1(Math.floor((pT - pB) * 10 + 1e-6) / 10) };
@@ -463,15 +478,14 @@ function calcular(p) {
         g.gavs.push(d); gavs.push(d); nGav++;
         if (!sem) pcs.push(a.interno ? peca('Frente da gaveta interna', fw, fh, eF, 1, 2, 2, { cod: 'gfi' }) : un ? peca('Frente única do porta-temperos (cobre os cestos)', fw, fh, eF, 1, 2, 2, { cod: 'frente' }) : peca(emb ? 'Frente embutida da gaveta' : 'Frente sobreposta da gaveta', fw, fh, eF, 1, 2, 2, { cod: 'frente' }));
         const nm = un ? 'do cesto' : 'da gaveta';
-        if (CF.tipo === 'oculta') {   // corrediça por baixo: fundo entre as laterais, 13 mm acima da borda de baixo; frente interna e traseira apoiadas no fundo (o trilho passa por baixo)
-          pcs.push(peca('Lateral ' + nm, cl, bh, t, 2, 1, 0, { cod: 'glat' }));
-          pcs.push(peca(cav && !cavL ? `Traseira ${nm} (sobre o fundo)` : `Frente interna e traseira ${nm} (sobre o fundo)`, bw - 2 * t, r1(bh - CF.rebaixo - t), t, cav && !cavL ? 1 : 2, 1, 0, { cod: 'gfr' }));
-          pcs.push(peca(`Fundo ${nm} (entre as laterais)`, cl, bw - 2 * t, t, 1, 0, 0, { cod: 'gfun' }));
-        } else {
-          pcs.push(peca('Lateral ' + nm, cor, bh, t, 2, 1, 0, { cod: 'glat' }));
-          pcs.push(peca(cav && !cavL ? `Traseira ${nm}` : `Frente interna e traseira ${nm}`, bw - 2 * t, bh, t, cav && !cavL ? 1 : 2, 1, 0, { cod: 'gfr' }));
-          pcs.push(peca('Fundo ' + nm, cor, bw, 6, 1, 0, 0, { cod: 'gfun' }));
-        }
+        // sobe: a frente interna e a traseira se apoiam em cima do fundo (chapa entre as laterais, e sempre na oculta, porque o trilho passa por baixo). No rasgo da telescópica o canal dá a volta nas 4 peças
+        const rs = FG.fix === 'rasgo', larga = !!(cav && !cavL), sobe = FG.fix === 'entre' || FG.fix === 'rasgo' && FG.oc ? r1(FG.y + FG.er) : 0, ent = FG.prof - 1, wi = bw - 2 * t, comR = rs ? ' (com rasgo)' : '', rg = (y, comp) => rs ? { rasgo: { y: r1(y), larg: FG.larg, prof: FG.prof, comp } } : {};   // y: da borda de baixo da peça; comp: o canal vai de ponta a ponta
+        const fL = rs ? r1(FG.oc ? cl + (larga ? ent : 0) : cl - (larga ? 1 : 2) * t + 2 * ent) : cl, fC = rs ? r1(wi + 2 * ent) : FG.fix === 'entre' ? wi : bw;
+        d.fg = Object.assign({ sobe, L: fL, C: fC, z0: rs && !FG.oc ? r1(t - ent) : 0 }, FG);   // z0: de onde o fundo começa, contando da ponta de trás da caixa
+        pcs.push(peca('Lateral ' + nm + comR, cl, bh, t, 2, 1, 0, Object.assign({ cod: 'glat' }, rg(FG.y, cl))));
+        pcs.push(peca(`${larga ? 'Traseira' : 'Frente interna e traseira'} ${nm}${sobe ? ' (sobre o fundo)' : comR}`, wi, r1(bh - sobe), t, larga ? 1 : 2, 1, 0, Object.assign({ cod: 'gfr' }, sobe ? {} : rg(FG.y, wi))));
+        if (larga && rs) { const ct = pcs.filter(x => x.cod === 'cavT').pop(); if (ct && d.cavT) { ct.nome += comR; Object.assign(ct, rg(d.yb - d.cavT.y + FG.y, d.cavT.w)); d.cavT.rasgo = ct.rasgo.y; } }
+        pcs.push(peca(`Fundo ${nm}${rs ? ' (encaixa no rasgo)' : FG.fix === 'entre' ? ' (entre as laterais)' : ''}`, fL, fC, FG.er, 1, 0, 0, Object.assign({ cod: 'gfun', eN: FG.esp }, FG.fix === 'baixo' ? { solto: true } : {})));
         yo += hr; if (!sem) fyAcc += fhTot + 3;
       });
       xo += abre + t;
@@ -611,8 +625,8 @@ function calcular(p) {
   const nomeEsp = {}; [o.t, 18, tfN, o.tamp.esp].forEach(e => { if (e) nomeEsp[realEsp(o, e)] = e; });
   const lista = [];
   pcs.forEach(x => {
-    if (/^(foLat|foHor)$/.test(x.cod)) x.er = fe; else if (x.cod === 'foFun') x.er = ff; else if (x.cod === 'gfun' && x.esp === 6) x.er = 6; else { x.er = x.esp; x.esp = nomeEsp[x.esp] || x.esp; }
-    const ig = lista.find(y => y.nome === x.nome && y.L === x.L && y.C === x.C && y.esp === x.esp && y.mais === x.mais && y.menos === x.menos);
+    if (/^(foLat|foHor)$/.test(x.cod)) x.er = fe; else if (x.cod === 'foFun') x.er = ff; else if (x.eN) { x.er = x.esp; x.esp = x.eN; } else { x.er = x.esp; x.esp = nomeEsp[x.esp] || x.esp; }
+    const ig = lista.find(y => y.nome === x.nome && y.L === x.L && y.C === x.C && y.esp === x.esp && y.mais === x.mais && y.menos === x.menos && (y.rasgo || {}).y === (x.rasgo || {}).y);
     if (ig) ig.qtd += x.qtd; else lista.push(Object.assign({}, x));
   });
   lista.forEach((x, i) => {
@@ -640,7 +654,7 @@ function calcular(p) {
     if (q.cad) nNiCad += (q.nv - 1) * 2 * nCad(Din); else { if (fe && q.baixo === 'base') nNiL += k; else nNi40 += k; }
     if (fe && q.cima === 'tampo') nNiL += k; else nNi40 += k; nNiTapa += k; });
   const compL = parafPassa(o.t + fe), nLongo = fe ? nLatPrat + nNiL + (bs ? 2 * nPar(bs.Wb, 150) : 0) : 0;   // prateleira e divisória através de chapa + forro
-  let nGavP = 0; gavs.forEach(d => { nGavP += 4 * nPar(d.bh, esp); if (d.g.cf.tipo === 'oculta') nGavP += 2 * nPar(d.cl, esp); });   // oculta: o fundo é parafusado pelas laterais
+  let nGavP = 0; gavs.forEach(d => { nGavP += 4 * nPar(d.bh, esp); if (d.fg.fix === 'entre') nGavP += 2 * nPar(d.cl, esp); });   // chapa entre as laterais: o fundo é parafusado pelos lados
   let nGiCx = 0, nGiCad = 0, nGiBox = 0; gis.forEach(x => { nGiCx += (x.andar.gtira ? 16 : 4 * nPar(x.dg, esp)) + (x.prat ? 4 : 0); nGiCad += 4 * nCad(x.hg); nGiBox += 4 * nPar(x.hg, 300); });   // caixa; espelho preso na lateral do móvel com cadeirinhas; caixa parafusada nos espelhos
   const nRodP = rp ? 2 * 2 + 2 * nPar(Wi, esp) : 0;   // tiras do rodapé: 2 parafusos em cada ponta pela lateral + pela base, de cima
   const nBsQ = bs ? (2 + bs.nTr) * 4 : 0, nBsM = bs ? 2 * nPar(bs.Wb, 150) : 0;   // base solta: 2 parafusos em cada ponta dos lados e travessas; o móvel preso nela por dentro, a cada 15 cm na frente e atrás (Klaus 19/12: mais robusto)
@@ -692,8 +706,9 @@ function calcular(p) {
   const nDobT = portas.reduce((s, d) => s + d.nd, 0);
   if (nGav) {
     if (nGav > nCavG) F.push({ item: 'Parafuso 3,5 × 25 mm', qtd: compra(4 * (nGav - nCavG)), un: '', esp: 'Frentes das gavetas (por dentro)' });
-    let pf = 0, pc = 0; gavs.forEach(d => { pf += 2 * nPar(d.cor, 100) + (d.cavT ? 1 : 2) * nPar(d.bw, 100); pc += d.cor >= 450 ? 18 : 14; });
-    F.push({ item: 'Parafuso 3,5 × 16 mm', qtd: pf, un: '', esp: 'Fundos das gavetas' });
+    let pf = 0, pfr = 0, pc = 0; gavs.forEach(d => { if (d.fg.fix === 'baixo') pf += 2 * nPar(d.cor, 100) + (d.cavT ? 1 : 2) * nPar(d.bw, 100); else if (d.fg.fix === 'rasgo' && d.fg.sobe) pfr += (d.cavT ? 1 : 2) * nPar(d.bw - 2 * t, 150); pc += d.cor >= 450 ? 18 : 14; });
+    if (pf && FG.esp <= 6) F.push({ item: 'Parafuso 3,5 × 16 mm', qtd: pf, un: '', esp: 'Fundos das gavetas' });
+    if (pf && FG.esp > 6 || pfr) { const f25 = F.find(x => x.item === 'Parafuso 3,5 × 25 mm'), q = pf && FG.esp > 6 ? pf : compra(pfr); if (f25) { f25.qtd += q; f25.esp = 'Frentes das gavetas (por dentro) e fundos das gavetas (por baixo)'; } else F.push({ item: 'Parafuso 3,5 × 25 mm', qtd: q, un: '', esp: 'Fundos das gavetas (por baixo)' }); }
     F.push({ item: 'Parafuso 3,5 × 14 mm', qtd: pc + compra(4 * nDobT), un: '', esp: 'Corrediças' + (nDobT ? ' e dobradiças' : '') + ', se não vierem com parafusos' });
   } else if (nDobT) F.push({ item: 'Parafuso 3,5 × 14 mm', qtd: compra(4 * nDobT), un: '', esp: 'Dobradiças, se não vierem com parafusos' });
   let nPino = 0; pints.forEach(x => { if (!x.fixa) nPino += 4 * x.ys.length; });
@@ -839,6 +854,15 @@ function calcular(p) {
   if (grandes.length) al.push({ tipo: 'erro', id: 'chapa', txt: `${grandes.length > 1 ? grandes.length + ' peças são maiores' : 'Uma peça é maior'} que a chapa de ${mmChapa(CHP)}: ${grandes.map(x => `${x.id} ${x.nome} (${r1(x.cL / 10)} × ${r1(x.cC / 10)} cm)`).join('; ')}.`, fix: 'Dividir o móvel em módulos que cabem na chapa' });
   const chapas = planoCor(lista, o, CHP), fitaC = fitaCor(lista, o);
 
+  // fundo da gaveta: a loja faz o rasgo? a chapa fina aguenta a largura? (Klaus 23/12)
+  if (gavs.length) {
+    if (FG.fix === 'rasgo' && (p.corte || {}).rasgo === 'nao') al.push({ tipo: 'erro', id: 'fgLoja', txt: 'A loja escolhida não faz o rasgo (canal) para o fundo da gaveta.', fix: FG.oc ? 'Usar chapa grossa entre as laterais, parafusada' : 'Parafusar o fundo por baixo' });
+    if (FG.fix === 'rasgo' && FG.y < 8) al.push({ tipo: 'erro', id: 'fgBorda', txt: `O rasgo do fundo ficaria a ${FG.y} mm da borda de baixo da gaveta, e a beirada quebra com menos de 8 mm.`, fix: 'Usar chapa grossa entre as laterais, parafusada' });
+    const pior = gavs.map(d => ({ d, v: fundoDesce(FG.er, d.bw - 2 * t, d.cl) })).sort((a, b) => b.v - a.v)[0];
+    if (FG.fix !== 'entre' && pior.v > FG_DESCE) { const d9 = FG.esp < 9 && fundoDesce(9, pior.d.bw - 2 * t, pior.d.cl) <= FG_DESCE;
+      av.push(`Fundo de gaveta de ${FG.esp} mm numa gaveta de ${r1((pior.d.bw - 2 * t) / 10)} × ${r1(pior.d.cl / 10)} cm por dentro: cheia de peso (${Math.round(FG_CARGA * (pior.d.bw - 2 * t) * pior.d.cl / 1e6)} kg), ele pode descer uns ${Math.round(pior.v)} mm no meio com o tempo. Em Opções, "Fundo das gavetas", escolha ${d9 ? '9 mm' : 'a chapa grossa entre as laterais'}. Para roupa leve, ${FG.esp} mm serve.`); }
+    if (FG.fix === 'rasgo' && FG.oc) av.push(`Corrediça oculta com fundo de ${FG.esp} mm no rasgo: confira no manual da sua corrediça se ela aceita fundo dessa espessura antes de cortar.`);
+  }
   // o que a loja não entrega (Ficha da loja)
   { const lj = p.corte || {}, nms = l => l.map(x => `${x.id} ${x.nome.replace(' (ferramenta)', '').toLowerCase()} (${r1(Math.min(x.cL, x.cC))} mm)`).join('; ');
     if (lj.esps && lj.esps.length) { const f = [...new Set(lista.map(x => x.esp))].filter(e => !lj.esps.includes(e)).sort((a, b) => a - b); if (f.length) av.push(`A loja escolhida não tem chapa de ${f.join(' e ')} mm (peças ${lista.filter(x => f.includes(x.esp)).map(x => x.id).join(', ')}). Compre essa chapa em outra loja ou troque a espessura no painel de opções.`); }
@@ -1290,6 +1314,11 @@ function verificar(R) {
       (d.g.cf.tipo === 'oculta' ? ok(d.bw + d.g.cf.folgaOc <= d.abre + 0.01 && d.bw + d.g.cf.folgaOc >= d.abre - 1.5 && perto(d.cl, d.cor - d.g.cf.menosComp) && d.abre - (d.bw - 2 * t) >= d.g.cf.intOc - 0.01, `${nm}gaveta ${i + 1}: ${d.bw - 2 * t} mm por dentro, pelo menos ${d.g.cf.intOc} mm menor que o vão de ${d.abre} (corrediça oculta), e ${d.cl} mm de comprimento`) : ok(d.bw + 2 * d.g.cf.folga <= d.abre + 0.01 && d.bw + 2 * d.g.cf.folga >= d.abre - 1.5, `${nm}gaveta ${i + 1}: caixa ${d.bw} + corrediças 2 × ${d.g.cf.folga} cabe no vão de ${d.abre}`));
       ok(d.cor > 0 && d.cor + d.recuo <= r.Din + 0.01, `${nm}gaveta ${i + 1}: corrediça de ${d.cor} + recuo ${r1(d.recuo)} cabe no fundo de ${r.Din}`);
       ok(d.bh > 50 && d.bh <= d.hr - 25 && d.bw - 2 * t > 50, `${nm}gaveta ${i + 1}: caixa ${d.bw} × ${d.bh} cabe na altura ${d.hr} com folga`);
+      // fundo da gaveta (Klaus 23/12)
+      { const f = d.fg, nq = `${nm}gaveta ${i + 1}, fundo`, wi = d.bw - 2 * t, abaixo = d.yb !== undefined ? d.yb - d.y0 : 15; ok(r.pecas.some(x => x.cod === 'gfun' && x.esp === f.esp && perto(x.L, Math.max(f.L, f.C)) && perto(x.C, Math.min(f.L, f.C))), `${nq}: ${f.L} × ${f.C} × ${f.esp} mm na lista de corte`);
+        ok(d.g.cf.tipo === 'oculta' ? f.fix !== 'baixo' && perto(f.y, d.g.cf.rebaixo) : f.y >= -abaixo + 5, `${nq}: ${d.g.cf.tipo === 'oculta' ? 'o trilho passa por baixo dele' : 'não raspa embaixo'}`);
+        if (f.fix === 'rasgo') ok(perto(f.C, wi + 2 * f.prof - 2) && f.prof <= t / 2 + 0.1 && f.y >= 8 && f.larg > f.er && (d.g.cf.tipo === 'oculta' || f.y + f.larg <= d.g.cf.linha - abaixo - 3), `${nq}: entra ${f.prof - 1} mm em cada rasgo, sobram ${r1(t - f.prof)} mm de chapa e o rasgo não encontra o parafuso da corrediça`);
+        ok(d.bh - f.y - f.er >= 30, `${nq}: sobram ${r1(d.bh - Math.max(0, f.y + f.er))} mm de altura por dentro`); }
     });
     const fr = (r.portas || []).map(d => ({ x: d.x, y: d.y, w: d.w, h: d.hTot, nome: 'porta' })).concat((r.gavs || []).filter(d => !d.g.andar.interno && !d.sem).map(d => ({ x: d.fx, y: d.fy, w: d.fw, h: d.fhTot, nome: 'frente de gaveta' })));
     (r.portas || []).forEach((d, i) => {
@@ -1329,7 +1358,7 @@ function verificar(R) {
         ok(e.h.d >= 2 * t && Math.min(e.h.d, e.v.h) >= Math.min(cvR.tira, 2 * t) - tol && e.v.h >= cvR.tira - tol, `${nq}: ${t} mm para os dedos, e tiras largas o bastante para a fita (${e.h.d} e ${e.v.h})`);
         ok(topo - e.h.y - t >= 15 - tol && perto(e.v.y, e.h.y + t), `${nq}: ${r1(topo - e.h.y - t)} mm atrás da borda para os dedos`);
         ok(d.yb + d.bh <= e.h.y - 3 && tr <= e.h.y - 2, `${nq}: a caixa e a corrediça passam por baixo da tira`);
-        ok(viz ? fimV >= viz.fy + 0.9 && fimV <= viz.yb - 6 - 3 && (!oc || fimV <= viz.y0 - 0.5) : perto(fimV, ab.y0 + ab.hh), `${nq}: vão fechado por trás, sem encostar na gaveta de cima`);
+        ok(viz ? fimV >= viz.fy + 0.9 && fimV <= viz.yb - Math.max(0, -viz.fg.y) - 3 && (!oc || fimV <= viz.y0 - 0.5) : perto(fimV, ab.y0 + ab.hh), `${nq}: vão fechado por trás, sem encostar na gaveta de cima`);
         ok(d.recuo === (o.frentes === 'embutidas' ? d.eF : 0) && e.z === d.recuo, `${nq}: a gaveta não recua`); });
       if (!lCav) (r.gavs || []).filter(d => !d.g.andar.interno).forEach((d, i) => { const q = d.cavS || [], f = d.sem ? d.g.gavs.find(x => !x.sem && x.col === d.col) : d;
         ok(q.length && q.every(s => naLista(s, 'cavG') && s.y >= d.yb - tol && s.y + s.h <= d.yb + d.bh + tol && s.y >= f.fy - tol && s.y + s.h <= f.fy + f.fh + tol && s.x >= d.x0), `${nm}gaveta ${i + 1}, cava: calços na lista, entre a caixa e a frente`);
@@ -1471,7 +1500,7 @@ function medidasDentro(R) {
     const pos = d => d.y0, porCol = Array.from({ length: nC }, () => []);
     (r.gav || []).forEach(g => g.gavs.forEach(d => porCol[colDe(r.p, g.andar)].push({ d, g })));
     porCol.forEach((l, c) => { l.sort((a, b) => Math.abs(pos(b.d) - pos(a.d)) > 1 ? pos(b.d) - pos(a.d) : a.d.col - b.d.col).forEach(({ d, g }, i) => {
-      const oc = d.g ? d.g.cf : g.cf, alt = oc.rebaixo ? d.bh - oc.rebaixo - t : d.bh, dist = x => Math.abs(x.L - Math.max(d.fw, d.fh)) + Math.abs(x.C - Math.min(d.fw, d.fh)), pc = d.sem ? null : r.pecas.filter(x => (x.cod === 'frente' || x.cod === 'gfi') && dist(x) < 2.2).sort((x, y) => dist(x) - dist(y))[0];   // a mais parecida: há gavetas com 1 mm de diferença
+      const alt = d.bh - Math.max(0, d.fg.y + d.fg.er), dist = x => Math.abs(x.L - Math.max(d.fw, d.fh)) + Math.abs(x.C - Math.min(d.fw, d.fh)), pc = d.sem ? null : r.pecas.filter(x => (x.cod === 'frente' || x.cod === 'gfi') && dist(x) < 2.2).sort((x, y) => dist(x) - dist(y))[0];   // a mais parecida: há gavetas com 1 mm de diferença
       gav.push({ nome: `${md}Gaveta ${i + 1}${onde(c)}${l.length > 1 && !i ? ' (a de cima)' : l.length > 1 && i === l.length - 1 ? ' (a de baixo)' : ''}`, id: pc ? pc.id : '', frente: d.sem ? null : [r1(d.fw), r1(d.fh)], dentro: [r1(d.bw - 2 * t), r1((d.cl || d.cor) - (d.cavT ? 1 : 2) * t), r1(alt)] }); }); });
     const vs = vaosDe(r); for (let c = 0; c < nC; c++) vs.filter(v => v.col === c).sort((a, b) => Math.abs(b.y0 - a.y0) > 1 ? b.y0 - a.y0 : a.x - b.x).forEach((v, i, l) =>
       vaos.push({ nome: `${md}Vão ${i + 1}${onde(c)}${l.length > 1 && !i ? ' (o de cima)' : l.length > 1 && i === l.length - 1 ? ' (o de baixo)' : ''}${v.porta ? ', atrás da porta' : ''}${v.cab ? ', com cabideiro' : ''}`, larg: v.larg, alt: v.alt }));
@@ -1479,6 +1508,6 @@ function medidasDentro(R) {
   return { gav, vaos };
 }
 
-const API = { realEsp, medirCampos, medidasOk, aplicarMedidas, assinarMedidas, limparMedidas, medidasFora, vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, corrVelha, corrNova, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS, ajustaTira, cavaDe, CAVA_CANAL };
+const API = { fundoGavDe, fundoDesce, FG_ESPS, FG_NOMES, FG_DESCE, realEsp, medirCampos, medidasOk, aplicarMedidas, assinarMedidas, limparMedidas, medidasFora, vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, corrVelha, corrNova, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS, ajustaTira, cavaDe, CAVA_CANAL };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);

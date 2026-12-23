@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 32 · 23/12/2026 (Brasília) · app 2026-12-19k**
+**Código REG-BIB · versão 33 · 23/12/2026 (Brasília) · app 2026-12-19l**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -141,6 +141,15 @@ Pedido do Klaus: uma folha para ticar na loja, e o app se ajustar ao que ela ent
   - 3D: na vista explodida a caixa anda inteira (`bloco`) e a frente se solta para a frente dela. O manual tem a figura `frenteGav`. O teste R18 confere caixa completa, profundidade e frente por fora.
   - Gaveta baixa demais (caixa com menos de 5,2 cm, ou 6 cm com corrediça oculta): alerta `cavaL`, com conserto para a cava reta.
   - O `verificar` confere tiras na lista, vão fechado, dedos, e a passagem da caixa, da corrediça e da gaveta de cima. O teste R17 confere o 3D.
+
+- **A33. Fundo das gavetas (Klaus, 23/12, app 19l).** Todo móvel com gaveta tem a opção "Fundo das gavetas" (`o.fundoGav` {fix, esp}). Sem escolha, vale o de sempre, e projeto salvo não muda.
+  - **Por baixo** (`baixo`): 6 ou 9 mm, por fora das laterais, parafusado a cada 10 cm. Só na telescópica: na oculta o trilho corre ali.
+  - **No rasgo** (`rasgo`): 6 ou 9 mm. Canal de 7 mm de fundura (nunca mais que metade da chapa), 0,5 mm mais largo que o fundo medido. O fundo entra 6 mm. Na telescópica, a 10 mm da borda de baixo, nas 4 peças; na oculta, na altura do manual (13 mm na Blum), só nas laterais, com a frente interna e a traseira apoiadas no fundo. Com cava reta, a frente larga também leva o rasgo. O canal fica a 3 mm ou mais do parafuso da corrediça.
+  - **Chapa grossa** (`entre`): a chapa da caixa entre as laterais, parafusada pelos lados.
+  - Loja que não faz rasgo (Ficha da loja, pergunta 24): alerta com conserto. Fundo que desce mais de 5 mm no meio: aviso amarelo com a sugestão. A conta (60 kg/m², 3000 N/mm², o dobro com o tempo) é nossa e serve para comparar.
+  - 3 mm ficou de fora: desce demais.
+  - Fontes: [encaixe em rasgo de 6 × 10 mm com fundo de 6 mm](https://studio1202.com.br/tutorial/como-fazer-gabinete-de-banheiro-mdf), [teste de carga, fundo no rasgo × colado por baixo](https://woodgears.ca/joint_strength/drawer.html), [Blum Tandem, fundo a 13 mm e lateral até 16 mm](https://cdn.shopify.com/s/files/1/0709/8495/8225/files/Blum-Tandem-Plus-563H-Specs.pdf), [rigidez do MDF](https://demos-trade.cz/file/82460). A fundura de 7 mm e a distância de 10 mm são escolhas nossas, para a chapa de 15 mm.
+  - **Erro corrigido:** o manual e o desenho mandavam prender a corrediça telescópica a 28 mm da borda da gaveta; no móvel montado ela fica a 25. O teste dos documentos agora mede isso no 3D.
 
 ## B. Medidas e limites (com fonte)
 

@@ -11,6 +11,13 @@ const OCULTA = { tipo: 'oculta', ficha: 'blumT', intOc: 42, menosComp: 10, rebai
 const VARIANTES = {
   pronto: () => { },
   oculta: o => { o.corredica = Object.assign({}, OCULTA); },
+  fundo9: o => { o.fundoGav = { fix: 'baixo', esp: 9 }; },   // fundo da gaveta (Klaus 23/12)
+  rasgo: o => { o.fundoGav = { fix: 'rasgo', esp: 6 }; },
+  fundoGrosso: o => { o.fundoGav = { fix: 'entre' }; },
+  rasgoOculta: o => { o.corredica = Object.assign({}, OCULTA); o.fundoGav = { fix: 'rasgo', esp: 9 }; },
+  rasgoCava: o => { o.puxador = { tipo: 'cava', h: 25, pos: 'auto', livre: true }; o.fundoGav = { fix: 'rasgo', esp: 9 }; o.reais = { 9: 9.4, 15: 14.4 }; },
+  rasgoCavaOculta: o => { o.puxador = { tipo: 'cava', h: 25, pos: 'auto', livre: true }; o.corredica = Object.assign({}, OCULTA); o.fundoGav = { fix: 'rasgo', esp: 6 }; },
+  fundo9Cava: o => { o.puxador = { tipo: 'cava', h: 25, pos: 'auto', livre: true }; o.fundoGav = { fix: 'baixo', esp: 9 }; },
   passante: o => { o.puxador = { tipo: 'passante', h: 25, pas: 20 }; },
   cavaReta: o => { o.puxador = { tipo: 'cava', h: 25, pos: 'auto', livre: true }; },
   cavaL: o => { o.puxador = { tipo: 'cava', modelo: 'L', h: 25, pos: 'auto', livre: true }; },

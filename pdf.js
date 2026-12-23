@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19k', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19l', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -217,6 +217,7 @@ function pedido(r) {
   }
   (r.mods || [r]).forEach(rm => { if (rm.forno && rm.emb) { c.need(90); c.h2(`${sec++}. Usinagem no fundo ${rm.idDe('fundo')} (vista pela face de trás)${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.fig(DESENHO.FIGS.fundo(rm), 75); c.p(`Recorte da grelha: ${o.grelha.L} × ${o.grelha.A} mm, ${rm.nCol > 1 ? 'a ' + n(rm.usin.gx) + ' mm da borda esquerda (vista de trás)' : 'centralizado'}, a 40 mm da borda de cima. Furo do plugue: Ø80 mm, a ${n(rm.usin.px)} mm da borda esquerda (vista de trás) e a ${n(rm.forno.y0 - rm.t + 80)} mm de baixo.`); } });
   (r.mods || [r]).forEach(rm => { if (rm.nPor) { c.need(80); c.h2(`${sec++}. Usinagem: furos das dobradiças nas portas ${rm.idDe('porta')}${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.lista(txtPortas(rm)); c.fig(DESENHO.FIGS.porta(rm, 0), 60); } });
+  if (rasgoPdf(c, r, sec)) sec++;
   c.h2(`${sec++}. Ferragens`);
   c.tab(['Item', 'Qtd', 'Especificação'], r.ferragens.map(f => [f.item, f.qtd + (f.un ? ' ' + f.un : ''), f.esp]), [70, 26, 86]);
   c.p('Quantidades de ferragens com cerca de 10% de reserva. Este pedido não traz preços: a loja preenche o orçamento.', { fs: 8.5 });
@@ -233,6 +234,15 @@ function pedido(r) {
 const temCava = r => r.pecas.some(x => /^cav/.test(x.cod || ''));
 function txtCava(r) { const o = r.p.opt, cv = MOVEL.cavaDe(o), ids = r.pecas.filter(x => /^cav/.test(x.cod || '')).map(x => x.id);
   return `Não há puxador comprado nem usinagem: a cava é reta, sem inclinação, feita com as peças ${ids.join(', ')}, cortadas em esquadro. As medidas das portas e das frentes já descontam a abertura de ${n(cv.h)} mm: corte como está na lista. Elas levam a fita indicada na lista, passada na máquina. Se a máquina da loja não pegar tira de ${n(cv.tira)} mm de largura, avise antes de cortar: no app, em Puxador > Editar, dá para usar tira mais larga.`; }
+// rasgo do fundo da gaveta (Klaus 23/12): uma linha por peça que leva o canal
+function rasgoPdf(c, r, sec) {
+  const l = r.pecas.filter(x => x.rasgo), rm = (r.mods || [r]).find(m => m.pecas.some(x => x.rasgo)); if (!l.length || !rm) return false;
+  c.need(100); c.h2(`${sec}. Usinagem: rasgo para o fundo das gavetas`);
+  c.tab(['Nº', 'Peça', 'Qtd', 'Largura × fundura do rasgo', 'Da borda de baixo até o rasgo', 'Comprimento do rasgo'], l.map(x => [x.id, x.nome + (x.modulo ? ' [' + x.modulo + ']' : ''), x.qtd, `${n(x.rasgo.larg)} × ${n(x.rasgo.prof)} mm`, n(x.rasgo.y) + ' mm', `${n(x.rasgo.comp)} mm, de ponta a ponta`]), [12, 58, 12, 34, 34, 32]);
+  c.p(`Rasgo reto numa face só, a de dentro da gaveta. ${l.some(x => x.cod !== 'cavT') ? 'Nas laterais, na frente interna e na traseira, a borda de baixo é a que não tem fita. ' : ''}${l.some(x => x.cod === 'cavT') ? 'Na frente larga, marque a borda de baixo a lápis antes de fazer o rasgo. ' : ''}O rasgo é 0,5 mm mais largo que a chapa do fundo: teste com um pedaço dela na primeira peça. O fundo entra ${n(rm.gavs[0].fg.prof - 1)} mm, e a medida dele já conta isso.`, { fs: 8.5 });
+  c.fig(DESENHO.FIGS.fundoGav(rm), 58);
+  return true;
+}
 function figC(c, rm) { let ok = false; ['gav', 'porta'].forEach(k => { const f = DESENHO.FIGS.cava(rm, k); if (f) { c.fig(f, 58); ok = true; } }); return ok; }
 function ONDE(r, x) {
   r = x._r || r; const o = r.p.opt;
@@ -240,7 +250,7 @@ function ONDE(r, x) {
     foFun: 'Por dentro, encostado no fundo da caixa: é o primeiro forro a entrar', foLat: 'Por dentro, encostado nas laterais, de cima a baixo', foHor: 'Por dentro, em cima da base e embaixo do tampo, entre os forros das laterais',
     prat: 'Entre os andares', gfi: 'Frente da gaveta interna, atrás da porta', tira: 'Na frente, entre o módulo de cima e o teto', rodape: 'Embaixo da base, entre as laterais, recuada', rodapeT: 'Embaixo da base, atrás, entre as laterais', bsF: 'Base solta (no chão, embaixo do móvel): frente, por fora', bsT: 'Base solta: trás, por fora (lado da parede)', bsLE: 'Base solta: lateral esquerda, entre a frente e a trás', bsLD: 'Base solta: lateral direita, entre a frente e a trás', bsTr: 'Base solta: travessas por dentro, a cada 30 cm no máximo', gil: 'Lados da caixa do gaveteiro interno (montada fora do móvel)', git: 'Em cima e embaixo da caixa do gaveteiro interno, entre as laterais dela', gtf: 'Tiras de cima e de baixo do gaveteiro interno, na frente', gtt: 'Tiras de cima e de baixo do gaveteiro interno, atrás', gpr: 'Apoiada em cima do gaveteiro interno, de lateral a lateral', gef: 'Em pé, entre a lateral do móvel e o gaveteiro, 10 cm para dentro (fecha o espaço da dobradiça)', get: 'Em pé, entre a lateral do móvel e o gaveteiro, atrás', gab: 'Ferramenta: gabarito para pôr as corrediças (não vai no móvel)', gabt: 'Ferramenta: taco colado na ponta do gabarito (não vai no móvel)', gabp: 'Ferramenta: gabarito para furar os pinos das prateleiras (não vai no móvel)', porta: 'Na frente do vão, com dobradiças', pint: 'Dentro do vão (prateleira solta ou fixa)', dcol: 'Em pé, entre as colunas (da base ao tampo)', div: 'Entre as gavetas', frente: o.frentes === 'embutidas' ? 'No vão da gaveta' : 'Na frente da gaveta, por fora', glat: 'Lados das gavetas',
     cavT: 'Na frente da caixa da gaveta, por fora das laterais: fecha a cava', cavG: 'Entre a caixa da gaveta e a frente: abre o espaço dos dedos', cavH: 'Fixa no móvel, deitada, em cima de cada gaveta, rente à frente da caixa', cavV: 'Fixa no móvel, em pé em cima da tira deitada: fecha o vão da cava', cavC: 'Atrás da porta, perto da borda da cava', cavF: 'Atrás do calço da porta: fecha a cava por dentro',
-    gfr: /^Traseira/.test(x.nome) ? 'Atrás da caixa da gaveta, entre as laterais' : 'Frente e traseira da caixa da gaveta. A frente que aparece vai por fora, depois', gfun: 'Embaixo de cada gaveta', tamp: (m => !m.tm ? '' : `Por cima de tudo. A caixa tem ${n(m.cx.L)} × ${n(m.cx.P)}; ele tem ${n(m.tm.L)} × ${n(m.tm.P)}`)(MOVEL.medidasFora(r)) })[x.cod] || '';
+    gfr: /^Traseira/.test(x.nome) ? 'Atrás da caixa da gaveta, entre as laterais' : 'Frente e traseira da caixa da gaveta. A frente que aparece vai por fora, depois', gfun: ({ rasgo: 'Fundo de cada gaveta, encaixado no rasgo', entre: 'Fundo de cada gaveta, entre as laterais' })[MOVEL.fundoGavDe(o).fix] || 'Embaixo de cada gaveta, por fora das laterais', tamp: (m => !m.tm ? '' : `Por cima de tudo. A caixa tem ${n(m.cx.L)} × ${n(m.cx.P)}; ele tem ${n(m.tm.L)} × ${n(m.tm.P)}`)(MOVEL.medidasFora(r)) })[x.cod] || '';
 }
 function BORDAS(r, x) {
   r = x._r || r;
@@ -306,6 +316,7 @@ function loja(r) {
   let sec = 3;
   (r.mods || [r]).forEach(rm => { if (rm.forno && rm.emb) { c.need(85); c.h2(`${sec++}. Usinagem: só na peça ${rm.idDe('fundo')} (vista pela face de trás)${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.fig(DESENHO.FIGS.fundo(rm), 70); c.p(`Recorte da grelha: ${o.grelha.L} × ${o.grelha.A} mm (confirmar pela grelha comprada), ${rm.nCol > 1 ? 'a ' + n(rm.usin.gx) + ' mm da borda esquerda (vista de trás)' : 'centralizado'}, a 40 mm da borda de cima. Furo de 80 mm: centro a ${n(rm.usin.px)} mm da borda esquerda (vista de trás) e a ${n(rm.forno.y0 - rm.t + 80)} mm de baixo.`); } });
   (r.mods || [r]).forEach(rm => { if (rm.nPor) { c.need(80); c.h2(`${sec++}. Usinagem: furos das dobradiças nas portas ${rm.idDe('porta')}${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.lista(txtPortas(rm)); c.fig(DESENHO.FIGS.porta(rm, 0), 60); c.p(({ sim: 'Furação por conta da loja: peço incluir no orçamento.', nao: 'Não precisa furar: o cliente faz em casa com broca de 35 mm (ver manual). Os desenhos são só referência.' })[(p.corte || {}).furos] || 'Se a loja não fizer a furação, o cliente faz em casa com broca de 35 mm (ver manual).', { fs: 8.5 }); } });
+  if (rasgoPdf(c, r, sec)) { sec++; if ((p.corte || {}).rasgo !== 'sim') c.p('Se a loja não faz este rasgo, avise antes de cortar: o app troca a forma de prender o fundo e refaz as medidas das gavetas.', { fs: 8.5, b: true }); }
   c.h2(`${sec++}. ${ferrOutra(p) ? 'Ferragens (compradas em ' + ferrOutra(p) + ': só para referência, não orçar)' : 'Ferragens para orçar'}`);
   c.tab(['Item', 'Qtd', 'Especificação'], r.ferragens.map(f => [f.item, f.qtd + (f.un ? ' ' + f.un : ''), f.esp]), [70, 26, 86]);
   c.h2(`${sec++}. Observações`);
