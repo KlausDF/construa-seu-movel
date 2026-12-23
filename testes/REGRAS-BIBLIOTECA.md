@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 33 · 23/12/2026 (Brasília) · app 2026-12-19l**
+**Código REG-BIB · versão 34 · 23/12/2026 (Brasília) · app 2026-12-19m**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -14,7 +14,7 @@ Pedido do Klaus: ao criar ou mudar um móvel, conferir se a mudança atrapalhou 
 - "O que mudou" diz em que partes a mudança mexeu e quais ficaram iguais, no projeto inteiro (todos os módulos).
 - **Conferência nº:** código de 6 letras e números que muda se qualquer peça mudar. O do PDF tem que ser igual ao da tela. Se o móvel mudar depois do PDF, aparece "PDF vencido".
 
-**S2. Antes de publicar: `node testes/rotina.js`.** Cinco testes:
+**S2. Antes de publicar: `node testes/rotina.js`.** Os testes principais:
 1. **Biblioteca** (`teste-biblioteca.js`): todos os modelos e as variações, com a trava dentro.
 2. **Sabotagem** (`teste-sabotagem.js`): estraga uma conta de propósito e exige que a trava perceba. **Todo erro de verdade que aparecer vira uma linha nova nele.**
 3. **Foto das medidas** (`foto-medidas.js`): compara a lista de corte de todos os móveis, em 12 combinações cada, com a foto guardada. Qualquer peça que mudou aparece. Só se aceita a foto nova (`--aceitar`) depois de ler a lista e explicar ao Klaus o que mudou.
@@ -146,7 +146,7 @@ Pedido do Klaus: uma folha para ticar na loja, e o app se ajustar ao que ela ent
   - **Por baixo** (`baixo`): 6 ou 9 mm, por fora das laterais, parafusado a cada 10 cm. Só na telescópica: na oculta o trilho corre ali.
   - **No rasgo** (`rasgo`): 6 ou 9 mm. Canal de 7 mm de fundura (nunca mais que metade da chapa), 0,5 mm mais largo que o fundo medido. O fundo entra 6 mm. Na telescópica, a 10 mm da borda de baixo, nas 4 peças; na oculta, na altura do manual (13 mm na Blum), só nas laterais, com a frente interna e a traseira apoiadas no fundo. Com cava reta, a frente larga também leva o rasgo. O canal fica a 3 mm ou mais do parafuso da corrediça.
   - **Chapa grossa** (`entre`): a chapa da caixa entre as laterais, parafusada pelos lados.
-  - Loja que não faz rasgo (Ficha da loja, pergunta 24): alerta com conserto. Fundo que desce mais de 5 mm no meio: aviso amarelo com a sugestão. A conta (60 kg/m², 3000 N/mm², o dobro com o tempo) é nossa e serve para comparar.
+  - Loja que não faz rasgo (Ficha da loja, pergunta 22): alerta com conserto. Fundo que desce mais de 5 mm no meio: aviso amarelo com a sugestão. A conta (60 kg/m², 3000 N/mm², o dobro com o tempo) é nossa e serve para comparar.
   - 3 mm ficou de fora: desce demais.
   - Fontes: [encaixe em rasgo de 6 × 10 mm com fundo de 6 mm](https://studio1202.com.br/tutorial/como-fazer-gabinete-de-banheiro-mdf), [teste de carga, fundo no rasgo × colado por baixo](https://woodgears.ca/joint_strength/drawer.html), [Blum Tandem, fundo a 13 mm e lateral até 16 mm](https://cdn.shopify.com/s/files/1/0709/8495/8225/files/Blum-Tandem-Plus-563H-Specs.pdf), [rigidez do MDF](https://demos-trade.cz/file/82460). A fundura de 7 mm e a distância de 10 mm são escolhas nossas, para a chapa de 15 mm.
   - **Erro corrigido:** o manual e o desenho mandavam prender a corrediça telescópica a 28 mm da borda da gaveta; no móvel montado ela fica a 25. O teste dos documentos agora mede isso no 3D.
@@ -229,3 +229,13 @@ O teste roda para cada um dos 39 modelos, na chapa de 1850 e na de 1830, e em 15
 - **B14. Tamponamento, caixa e frentes (Klaus, 22/12, app 19h).** A largura e a profundidade digitadas são as de fora, com a sobra. A tela mostra juntas a medida da caixa, a do tamponamento e a das portas e gavetas. A sobra da frente conta a partir da face das portas e gavetas (`o.tamp.fr`), senão a frente de 15 ou 18 mm passa dele. Projeto antigo continua contando a partir da caixa até a pessoa trocar a opção.
 - **C11. Conferência separada (Klaus, 22/12, testes R19 e R20; desde a 19i é a trava `seguranca.js`, parte S).** O teste monta cada móvel peça por peça, sem usar as contas do `calc.js`: quantidade de cada peça, nenhuma peça no lugar da outra, medidas de fora, tamponamento, desconto da fita e folga da corrediça. O plano de corte é conferido à parte: toda peça na quantidade e na medida certas, dentro da chapa, com 4 mm de serra entre elas, também no "Juntar sobras".
 - **Regra para corrigir conta errada.** Projeto salvo não muda sozinho: ele dá alerta vermelho com "corrigir para mim", que trava os documentos até a correção.
+
+## Q. Códigos e quantidade final (Klaus, 23/12, app 19m)
+
+- **Q1. Um código só.** A peça tem o mesmo código na tela, no desenho, no plano de corte, nos PDFs e na etiqueta (P11). No Plano de corte junto, só entra a letra do móvel na frente: A-P11 é a P11 do móvel A. Letra sozinha é sempre móvel. Sobra é S1, S2.
+- **Q2. Móvel com módulos.** O módulo aberto usa os códigos do projeto inteiro (`MOVEL.codigosDoProjeto`), e a aba Peças abre em "Móvel inteiro", com a mesma quantidade dos PDFs.
+- **Q3. Quantidade final.** Com 2 ou mais móveis do cliente no plano junto, ou com par espelhado, a tela e os PDFs de um móvel dizem que a conta é de 1 móvel só e onde está a soma: parte 3 do Plano de corte junto. A loja recebe esse PDF ou o pedido de cada móvel, nunca os dois.
+- **Q4. O Plano de corte junto vale sozinho.** Ele leva também as usinagens (furos das dobradiças, recorte da grelha, rasgos) e as observações de cada móvel. Usinagem nova entra em `usinLoja`, que serve para os dois pedidos.
+- **Q6. Etiquetas em todo móvel (Klaus, 23/12).** Documento 7, uma por peça, também para móvel sozinho. Num plano junto sai com a letra do móvel, igual às do plano. Sem as medidas reais, sai "medida provisória".
+- **Q5. Ajuda.** Tela ou documento novo ganha uma pergunta em `ajuda.js` e, se puder confundir, um botão "Entenda" (`ajudaBt`).
+- Teste: `testes/teste-codigos.js`, dentro da rotina.

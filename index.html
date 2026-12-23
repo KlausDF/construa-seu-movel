@@ -19,9 +19,9 @@ button,.btn{font:600 15px Inter,sans-serif;border:0;border-radius:10px;padding:1
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}
 button.pri,.btn.pri{background:var(--acc);color:#fff}button.nav{background:var(--navy2);color:#fff}button.lnk{background:none;color:var(--blue);padding:4px 6px;min-height:32px}
 button:disabled{opacity:.5;cursor:default}
-main{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);grid-template-areas:"form draw" "form res";align-items:start;gap:0 18px;max-width:1400px;margin:0 auto;padding:18px 18px 90px}
+main{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);grid-template-areas:"form draw" "form res";grid-template-rows:auto 1fr;align-items:start;gap:0 18px;max-width:1400px;margin:0 auto;padding:18px 18px 90px}
 #form{grid-area:form}#draw{grid-area:draw;margin-bottom:14px}#res{grid-area:res}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"draw" "form" "res";padding:10px 10px 90px}#draw{position:sticky;top:56px;z-index:3;box-shadow:0 6px 14px #0002;max-height:46vh;overflow:auto;padding-bottom:0;transition:max-height .2s}#draw svg{max-height:30vh}#draw .hint{display:none}#draw.mini{max-height:none;overflow:hidden;padding-top:0}#draw.mini>:not(.puxa){display:none}#draw.mini .puxa{margin-top:0}.puxa{display:flex!important;position:sticky;bottom:0;justify-content:center;align-items:center;gap:6px;background:#1e2a44;color:#fff;font-size:14px;padding:8px;margin:6px -12px 0;cursor:pointer;touch-action:none;user-select:none}.puxa:before{content:'';width:40px;height:4px;border-radius:2px;background:#fff8;position:absolute;top:3px}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"draw" "form" "res";grid-template-rows:none;padding:10px 10px 90px}#draw{position:sticky;top:56px;z-index:3;box-shadow:0 6px 14px #0002;max-height:46vh;overflow:auto;padding-bottom:0;transition:max-height .2s}#draw svg{max-height:30vh}#draw .hint{display:none}#draw.mini{max-height:none;overflow:hidden;padding-top:0}#draw.mini>:not(.puxa){display:none}#draw.mini .puxa{margin-top:0}.puxa{display:flex!important;position:sticky;bottom:0;justify-content:center;align-items:center;gap:6px;background:#1e2a44;color:#fff;font-size:14px;padding:8px;margin:6px -12px 0;cursor:pointer;touch-action:none;user-select:none}.puxa:before{content:'';width:40px;height:4px;border-radius:2px;background:#fff8;position:absolute;top:3px}}
 .puxa{display:none}
 .docs .doc{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .docs .doc b{display:block}.docs .doc span{font-size:13px;color:var(--mut)}
@@ -159,13 +159,31 @@ th{background:#dbe8f9;color:#1f2a44}td{background:#fff}tr:nth-child(even) td{bac
 .cat{border-bottom-color:var(--az4)}
 dialog{border:1px solid var(--az3);background:linear-gradient(180deg,var(--az1),#fff 160px)}
 h3.tmed{font-size:15px;margin:14px 8px 6px}
+/* 19m: nome do móvel no topo, ajuda, códigos e quantidade final */
+.movn{display:none}@media(min-width:901px){header h1{display:flex;align-items:center;gap:22px}.movn{display:block;font-size:16px;border-left:2px solid #ffffff40;padding-left:16px}}
+@media(max-width:600px){header .appn{display:none}.movn{display:block;overflow:hidden;text-overflow:ellipsis;line-height:1.2}header .movn small{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+header #bDesfazer::after,header #bTour::after,header #bNovo::after,header #bProjetos::after{display:block;font:500 11px/1.1 Inter,sans-serif;margin-top:1px}header #bDesfazer::after{content:"Desfazer"}header #bTour::after{content:"Ajuda"}header #bNovo::after{content:"Novo"}header #bProjetos::after{content:"Projetos"}
+header #bDesfazer,header #bTour,header #bNovo,header #bProjetos{padding:5px 6px;min-width:46px;line-height:1.1}header{gap:4px}}
+body.cliente .movn,body.janela .movn{display:none}body.cliente .appn{display:inline!important}
+@media(min-width:601px){#bTour::after{content:" Ajuda";font-size:15px}}
+.ajb{font-size:13px;text-decoration:underline}.ajb::before{content:"ⓘ ";text-decoration:none}
+.codx{margin:0;padding:10px 10px 4px;font-size:14px;color:#33507a}
+.al.junto{background:#fff6e0;border:2px solid #e0a800}.al.junto .jl{width:20px;height:20px;font-size:12px}#tab .al{margin:8px}#tab .segm{padding:8px 8px 0}
+.stack .mo,.stack .modn{display:block;color:var(--mut)}.stack .modn{color:#8a5a2b}@media(min-width:601px){.stack .mo{display:none}}@media(max-width:600px){.stack .so{display:none}.stack th,.stack td{padding:6px 5px}}.stack .med span{white-space:nowrap}
+[data-pc]{cursor:pointer}[data-pc]:hover rect{stroke-width:10}
+.legp{margin:8px}.legp div{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 12px;margin-top:6px;font-size:14px}.legp i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #555;margin-right:6px;vertical-align:-2px}
+#pcInfo{position:sticky;bottom:0;background:var(--navy);color:#fff;border-radius:10px;padding:10px 14px;margin-top:8px}
+.lemb{background:#fff6e0;border:1px solid #f0cf7a;border-radius:10px;padding:10px 12px;margin:8px 0}.lemb .al{background:#fff}
+.passo{background:#fff;border:1px solid var(--az3);border-radius:12px;padding:10px 12px;margin-bottom:10px}.passo p{margin:8px 0 0;font-size:15px}.passo ol{display:flex;list-style:none;margin:0;padding:0;gap:4px}.passo li{flex:1;text-align:center;font-size:12px;color:var(--mut)}.passo li i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;margin:0 auto 3px;background:#e3eaf5;color:#41557a;font:700 13px Inter}.passo li.ok i{background:var(--ok);color:#fff}.passo li.on{color:var(--ink);font-weight:700}.passo li.on i{background:var(--acc);color:#fff}
+.faq summary{padding:10px 4px;font-weight:600;font-size:15px}.faq details{border-top:1px solid var(--az2)}.faq details>div{padding:0 4px 12px;font-size:15px}.faq details>div p{margin:0 0 8px}.faq ol,.faq ul{margin:4px 0 8px;padding-left:22px}.faq table{margin:4px 0 8px}.faq h4{margin:16px 0 4px}
+@media(max-width:900px){body[data-aba=docs] #draw{display:none}body[data-aba=docs] #res,body[data-aba=pecas] #res{display:flex;flex-direction:column}body[data-aba=docs] #alertas:not(:has(.erro)),body[data-aba=pecas] #alertas:not(:has(.erro)){order:2}}
 </style>
 </head>
 <body>
 <header>
-  <h1>Construa seu Móvel em MDF<small>Você clica, o app calcula. Grátis, sem cadastro.</small></h1>
+  <h1><span class="appn">Construa seu Móvel em MDF<small>Você clica, o app calcula. Grátis, sem cadastro.</small></span><span class="movn"><span id="movNome"></span><small id="movSub"></small></span></h1>
   <button class="nav" id="bDesfazer" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
-  <button class="nav" id="bTour" title="Como usar o app">?</button>
+  <button class="nav" id="bTour" title="Ajuda: perguntas e respostas" aria-label="Ajuda">?</button>
   <button class="nav" id="bNovo" title="Novo móvel" aria-label="Novo móvel">Novo móvel</button>
   <button class="nav" id="bProjetos" title="Meus projetos" aria-label="Meus projetos">Meus projetos</button>
 </header>
@@ -215,6 +233,8 @@ h3.tmed{font-size:15px;margin:14px 8px 6px}
   <div id="alertas"></div>
   <div class="card docs" id="docs">
     <h2>Documentos desta versão</h2>
+    <div id="docPasso"></div>
+    <div id="docJunto"></div>
     <p class="hint" id="docCod"></p>
     <div id="docMed"></div>
     <div id="docIr" class="docir"></div>
@@ -224,6 +244,7 @@ h3.tmed{font-size:15px;margin:14px 8px 6px}
     <div class="doc"><div><b>4. Link para o cliente aprovar</b><span>O cliente abre no celular, vê o desenho e as medidas, pode experimentar a cor do MDF e aprova pelo WhatsApp. As medidas ele não consegue mudar.</span></div><button class="pri" data-cli="env">Enviar</button><button data-cli="copy">Copiar</button></div>
     <div class="doc"><div><b>5. Contrato e recibo</b><span>Para o profissional: combina valor, prazo e garantia com o cliente, com recibo da entrada e do restante. Você digita os valores.</span></div><button class="pri" data-ct="1">Preencher</button><span></span></div>
     <div class="doc" id="docRot"><div><b>6. Roteiro de produção (passo a passo)</b><span>Folha para imprimir e marcar, feita para este móvel: medir o lugar e as peças compradas, lojas, revisar, aprovar, cortar e montar.</span><label class="rotChk"><input type="checkbox" id="rotOn" checked> Incluir no "Enviar todos" e "Baixar todos" (desligue quando já for rotina)</label></div><button class="pri" data-env="roteiro">Enviar</button><button data-bx="roteiro">Baixar</button></div>
+    <div class="doc"><div><b>7. Etiquetas das peças</b><span id="docEtqD">Uma por peça, com o mesmo código da lista.</span></div><button class="pri" data-env="etiquetas">Enviar</button><button data-bx="etiquetas">Baixar</button></div>
     <div class="todos"><button class="pri" data-env="todos" id="bEnvTodos">Enviar os 4</button><button data-bx="todos" id="bBxTodos">Baixar os 4</button></div>
     <div class="doclista" id="docLista"></div>
     <p class="hint">"Enviar" abre o WhatsApp, o e-mail ou outro app do seu celular com o PDF já anexado. No computador, o PDF é baixado e o app mostra como anexar.</p>
@@ -245,16 +266,17 @@ h3.tmed{font-size:15px;margin:14px 8px 6px}
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="calc.js?v=19l"></script>
-<script src="modelos.js?v=19l"></script>
-<script src="textos.js?v=19l"></script>
-<script src="desenho.js?v=19l"></script>
-<script src="desenho3d.js?v=19l"></script>
+<script src="calc.js?v=19m"></script>
+<script src="modelos.js?v=19m"></script>
+<script src="textos.js?v=19m"></script>
+<script src="desenho.js?v=19m"></script>
+<script src="desenho3d.js?v=19m"></script>
 <script>window.APP_LINK = "https://klausdf.github.io/construa-seu-movel/";</script>
-<script src="seguranca.js?v=19l"></script>
-<script src="ficha.js?v=19l"></script>
-<script src="pdf.js?v=19l"></script>
-<script src="app.js?v=19l"></script>
-<script src="tour.js?v=19l"></script>
+<script src="seguranca.js?v=19m"></script>
+<script src="ficha.js?v=19m"></script>
+<script src="pdf.js?v=19m"></script>
+<script src="app.js?v=19m"></script>
+<script src="ajuda.js?v=19m"></script>
+<script src="tour.js?v=19m"></script>
 </body>
 </html>

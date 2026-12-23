@@ -1125,6 +1125,17 @@ function dividir(p, n) {
   p.mi = 0; const m = p.modulos[0]; ['L', 'A', 'P', 'opt', 'andares'].forEach(k => p[k] = JSON.parse(JSON.stringify(m[k]))); if (m.colL) p.colL = JSON.parse(JSON.stringify(m.colL)); else delete p.colL;
   return p;
 }
+// troca o código das peças em tudo o que o móvel mostra (lista, plano de corte e avisos)
+function recodificar(r, ids) {
+  const de = {}; r.pecas.forEach((x, i) => { de[x.id] = ids[i]; x.id = ids[i]; }); const tx = t => String(t).replace(/\bP\d{2,3}\b/g, c => de[c] || c);
+  (r.chapas || []).forEach(e => e.chapas.forEach(c => new Set(c.pecas.concat(...(c.faixas || []).map(f => f.ps || []))).forEach(q => { q.id = de[q.id] || q.id; })));
+  r.avisos = (r.avisos || []).map(tx); (r.alertas || []).forEach(a => { a.txt = tx(a.txt); });
+}
+// módulo aberto na tela com os mesmos códigos dos PDFs (Klaus 23/12): sozinho ele recomeçava no P01, e a etiqueta dizia P18
+function codigosDoProjeto(r, R) {
+  const m = R.modDe && R.modDe(r.p.mi || 0); if (!m || m.pecas.length !== r.pecas.length || m.pecas.some((x, i) => x.cod !== r.pecas[i].cod)) return false;
+  recodificar(r, m.pecas.map(x => x.id)); return true;
+}
 function calcProjeto(p) {
   ajustarPilha(p);
   let ms = modulosDe(p);
@@ -1151,7 +1162,8 @@ function calcProjeto(p) {
   let num = 0; const pecas = [], F = [], fita = {}, al = [], av = [];
   rs.forEach(r => {
     const q = r.mod.qtd;
-    r.pecas.forEach(x => { x.id = 'P' + String(++num).padStart(2, '0'); x.qtdMod = x.qtd; x.qtd *= q; x.fitaMm *= q; x.modulo = r.mod.nome; x._r = r; pecas.push(x); });
+    recodificar(r, r.pecas.map(() => 'P' + String(++num).padStart(2, '0')));
+    r.pecas.forEach(x => { x.qtdMod = x.qtd; x.qtd *= q; x.fitaMm *= q; x.modulo = r.mod.nome; x._r = r; pecas.push(x); });
     r.ferragens.forEach(f => {
       const porMedida = /^\d/.test(f.esp || '');   // corrediça de 450 e de 550 ficam separadas
       const ig = F.find(g => g.item === f.item && (!porMedida || g.esp === f.esp));
@@ -1233,7 +1245,8 @@ function calcProjeto(p) {
     p, mods: rs, pecas, ferragens: F, fita, chapas: planoCor(pecas, p.opt, chapaDe(p)), fitaC: fitaCor(pecas, p.opt), alertas: al, avisos: av,
     kg: r1(soma('kg')), total: r1(soma('total')), nGav: soma('nGav'), nPor: soma('nPor'), nDiv: soma('nDiv'),
     gav: rs.flatMap(r => r.gav), gavs: rs.flatMap(r => r.gavs), portas: rs.flatMap(r => r.portas || []).concat(altas), altas, pints: rs.flatMap(r => r.pints || []), suportes: rs.flatMap(r => (r.suportes || []).map(x => Object.assign({}, x, { qtd: x.qtd * r.mod.qtd }))), cabs: rs.flatMap(r => r.cabs || []),
-    forno: (rs.find(r => r.forno) || {}).forno, idDe: ids, nMods, niveis, nPil, layout
+    forno: (rs.find(r => r.forno) || {}).forno, idDe: ids, nMods, niveis, nPil, layout,
+    modDe: j => rs[torres ? grupoDe[j] : j], indiceDe: k => torres ? grupoDe.indexOf(k) : k   // módulo da tela <-> módulo da conta (os iguais viram um só)
   });
   return R;
 }
@@ -1450,14 +1463,14 @@ function espelhar(p0) {
 }
 
 // ---------- juntar os móveis do mesmo cliente num plano de corte só (Klaus 19/12) ----------
-// A sobra da chapa de um móvel é usada nas peças do outro. Cada móvel ganha uma letra (A, B, C...) e as peças viram A01, B01...
+// A sobra da chapa de um móvel é usada nas peças do outro. Cada móvel ganha uma letra (A, B, C...) e a peça guarda o mesmo código do app, com a letra na frente: P11 do móvel A = A-P11 (Klaus 23/12).
 const contaChapas = chs => { const t = {}; chs.forEach(e => { const k = e.esp + ' mm' + (e.cor ? ' ' + e.cor : ''); t[k] = (t[k] || 0) + e.chapas.reduce((s, c) => s + (c.meia ? 0.5 : 1), 0); }); return t; };
 function calcCliente(lista) {
   const projs = lista.map((p, k) => { const R = ehMulti(p) ? calcProjeto(JSON.parse(JSON.stringify(p))) : calcular(JSON.parse(JSON.stringify(p))); return { p, R, letra: String.fromCharCode(65 + k) }; });
   const CH = chapaDe(lista[0]), pecas = [], F = [], fita = {};
   projs.forEach(({ R, letra, p }) => {
     const C = coresDe(p.opt);
-    R.pecas.forEach(x => pecas.push(Object.assign({}, x, { id: letra + x.id.replace(/^P/, ''), idOrig: x.id, movel: letra, _r: undefined, corTxt: x.corTxt || C.caixa.txt, corTipo: x.corTipo || C.caixa.tipo, veioCor: x.veioCor != null ? x.veioCor : veioCor(p.opt, C.caixa.tipo) && !/^gab/.test(x.cod || '') })));
+    R.pecas.forEach(x => pecas.push(Object.assign({}, x, { id: letra + '-' + x.id, idOrig: x.id, movel: letra, _r: undefined, corTxt: x.corTxt || C.caixa.txt, corTipo: x.corTipo || C.caixa.tipo, veioCor: x.veioCor != null ? x.veioCor : veioCor(p.opt, C.caixa.tipo) && !/^gab/.test(x.cod || '') })));
     R.ferragens.forEach(f => { const ig = F.find(g => g.item === f.item && g.esp === f.esp); if (ig) ig.qtd += f.qtd; else F.push(Object.assign({}, f)); });
     const FC = R.fitaC || { [C.caixa.txt]: R.fita };
     Object.keys(FC).forEach(cn => Object.keys(FC[cn]).forEach(l => Object.keys(FC[cn][l]).forEach(e => { const k = cn + '|' + l + '|' + e; fita[k] = (fita[k] || 0) + FC[cn][l][e]; })));
@@ -1508,6 +1521,8 @@ function medidasDentro(R) {
   return { gav, vaos };
 }
 
-const API = { fundoGavDe, fundoDesce, FG_ESPS, FG_NOMES, FG_DESCE, realEsp, medirCampos, medidasOk, aplicarMedidas, assinarMedidas, limparMedidas, medidasFora, vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, corrVelha, corrNova, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS, ajustaTira, cavaDe, CAVA_CANAL };
+// cor de cada peça no plano de corte: vizinhas de número ficam com cores bem diferentes (P08 e P10 saíam iguais)
+function matiz(id) { const m = /^(?:([A-Z]+)-)?P?(\d+)/.exec(String(id)) || []; return Math.round((+(m[2] || 0) * 137.5 + (m[1] ? (m[1].charCodeAt(0) - 64) * 23 : 0)) % 360); }
+const API = { matiz, codigosDoProjeto, fundoGavDe, fundoDesce, FG_ESPS, FG_NOMES, FG_DESCE, realEsp, medirCampos, medidasOk, aplicarMedidas, assinarMedidas, limparMedidas, medidasFora, vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, corrVelha, corrNova, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS, ajustaTira, cavaDe, CAVA_CANAL };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);
