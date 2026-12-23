@@ -228,17 +228,21 @@ function lojas() { let l = []; try { l = JSON.parse(localStorage.getItem(LKEY)) 
 function lojasSalvar(l) { try { localStorage.setItem(LKEY, JSON.stringify(l.filter(x => !x.soProjeto))); } catch (e) { } }
 const temGavFora = () => !p.opt.parede && p.andares.some(a => a.tipo === 'gavetas');   // a cava em L só vale para gaveta à vista, fora do aéreo
 function optsTodos() { return [p.opt].concat((p.modulos || []).map(m => m.opt).filter(Boolean)); }
-function lojaFoto(nome, id) { const o = p.opt, c = MOVEL.chapaDe(p); return { id: id || 'l' + Date.now().toString(36), nome, chapa: { L: c.L, C: c.C }, fita: o.fita, fitaLarg: o.fitaLarg, fitaMin: MOVEL.fitaMinDe(o), corredica: JSON.parse(JSON.stringify(o.corredica)), rodizio: { h: o.rodizio.h, roda: o.rodizio.roda, cap: o.rodizio.cap }, puxadorH: o.puxador.h, atualizado: Date.now() }; }
+function lojaFoto(nome, id, q = p) { const o = q.opt, c = MOVEL.chapaDe(q); return { corte: q.corte ? JSON.parse(JSON.stringify(q.corte)) : undefined, id: id || 'l' + Date.now().toString(36), nome, chapa: { L: c.L, C: c.C }, fita: o.fita, fitaLarg: o.fitaLarg, fitaMin: MOVEL.fitaMinDe(o), corredica: JSON.parse(JSON.stringify(o.corredica)), rodizio: { h: o.rodizio.h, roda: o.rodizio.roda, cap: o.rodizio.cap }, puxadorH: o.puxador.h, atualizado: Date.now() }; }
 function lojaResumo(l) { const cf = MOVEL.corrDe({ corredica: l.corredica }); return `chapa ${l.chapa.L} × ${l.chapa.C}, fita ${l.fitaLarg} × ${nf(l.fita)} mm em chapa a partir de ${l.fitaMin || 6} mm, ${cf.marca || cf.nome}, rodízio ${nf(l.rodizio.h / 10)} cm, perfil ${l.puxadorH} mm`; }
 function lojaAplicar(k, l) {
   p.lojas = p.lojas || {};
   if (!l) { delete p.lojas[k]; return; }
   p.lojas[k] = JSON.parse(JSON.stringify(l));
+  if (k === 'chapas') { delete p.corte; if (l.corte && !l.ficha) p.corte = JSON.parse(JSON.stringify(l.corte)); }
+  if (l.ficha) { FICHA.aplicar(p, FICHA.doGrupo(l.ficha, k === 'chapas' ? 'corte' : 'ferr')); return; }   // Ficha da loja (19j): só muda o que a loja respondeu
   if (k === 'chapas') { p.chapa = { L: l.chapa.L, C: l.chapa.C, outra: !MOVEL.CHAPAS.some(([a, b]) => a === l.chapa.L && b === l.chapa.C) }; optsTodos().forEach(o => { o.fita = l.fita; o.fitaLarg = l.fitaLarg; if (l.fitaMin) MOVEL.ajustaFita(o, l.fitaMin); }); }
   else optsTodos().forEach(o => { o.corredica = Object.assign(MOVEL.corrNova(JSON.parse(JSON.stringify(l.corredica))), { amort: o.corredica.amort }); Object.assign(o.rodizio, l.rodizio); o.puxador.h = l.puxadorH; });
 }
 // a loja escolhida ainda bate com as medidas do projeto? (se alguém mudou uma medida à mão depois)
-function lojaMudou(k) { const l = p.lojas && p.lojas[k]; if (!l) return false; const f = lojaFoto('', l.id);
+function lojaMudou(k) { const l = p.lojas && p.lojas[k]; if (!l) return false;
+  if (l.ficha) { const a = FICHA.atual(p), v = FICHA.doGrupo(l.ficha, k === 'chapas' ? 'corte' : 'ferr'); return Object.keys(v).some(x => !(p.medidas && /^(fita|corrf|corrOc|rodH|perfH|corrMarca)$/.test(x)) && a[x] !== undefined && JSON.stringify(a[x]) !== JSON.stringify(v[x])); }
+  const f = lojaFoto('', l.id);
   return k === 'chapas' ? (f.chapa.L !== l.chapa.L || f.chapa.C !== l.chapa.C || f.fita !== l.fita || f.fitaLarg !== l.fitaLarg || l.fitaMin && f.fitaMin !== l.fitaMin)
     : (JSON.stringify(Object.assign({}, f.corredica, { amort: 0 })) !== JSON.stringify(Object.assign({}, l.corredica, { amort: 0 })) || f.rodizio.h !== l.rodizio.h || f.puxadorH !== l.puxadorH); }
 function lojasTxt() { const t = k => { const l = p.lojas && p.lojas[k]; return l ? l.nome + (lojaMudou(k) ? ' (com medidas mudadas depois)' : '') : 'não escolhida'; }; return `Chapas: ${t('chapas')} · Ferragens: ${t('ferragens')}`; }
@@ -246,8 +250,8 @@ function lojasEd() {
   const L = lojas(), cur = k => p.lojas && p.lojas[k] ? p.lojas[k].id : '';
   const sel = (k, lbl) => `<label>${lbl}</label><select data-loja="${k}"><option value="">Nenhuma (medidas padrão do app)</option>${L.map(l => `<option value="${esc(l.id)}" ${cur(k) === l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select>`;
   return sel('chapas', 'Loja das chapas, do corte e da fita') + sel('ferragens', 'Loja das ferragens (corrediça, perfil, rodízio)')
-    + `<div class="seg"><button data-lojanova="1">+ Salvar as medidas de agora como uma loja</button></div>`
-    + (L.length ? `<p class="hint">${L.map(l => `<b>${esc(l.nome)}</b>: ${esc(lojaResumo(l))}. <button class="lnk" data-lojaupd="${esc(l.id)}">Atualizar com as medidas de agora</button> <button class="lnk" data-lojadel="${esc(l.id)}">Apagar</button>`).join('<br>')}</p>` : '<p class="hint">Nenhuma loja salva ainda. Ajuste as medidas das peças que a loja vende (Tamanho da chapa, Fita, Corrediça, Puxador, Base) e salve com o nome da loja.</p>');
+    + `<div class="seg"><button data-ir="ficha">🛒 Preencher a ficha de uma loja nova</button><button data-lojanova="1">+ Salvar as medidas de agora como uma loja</button></div>`
+    + (L.length ? `<p class="hint">${L.map(l => `<b>${esc(l.nome)}</b>: ${esc(lojaResumo(l))}. ${l.ficha ? `<button class="lnk" data-ir="ficha" data-l="${esc(l.id)}">Abrir a ficha</button>` : `<button class="lnk" data-lojaupd="${esc(l.id)}">Atualizar com as medidas de agora</button>`} <button class="lnk" data-lojadel="${esc(l.id)}">Apagar</button>`).join('<br>')}</p>` : '<p class="hint">Nenhuma loja salva ainda. Ajuste as medidas das peças que a loja vende (Tamanho da chapa, Fita, Corrediça, Puxador, Base) e salve com o nome da loja.</p>');
 }
 // sobra do tamponamento (Klaus 17/12): mudar a sobra só aumenta o tamponamento; a caixa fica igual e a medida de fora cresce
 const sobEf = () => p.opt.tamp.usa ? p.opt.tamp.sobra : 0;
@@ -396,7 +400,7 @@ function render() {
   r.avisos.forEach(a => h += `<div class="al aviso">${esc(a)}</div>`);
   h = htmlPapel() + htmlTrava() + h;
   $('#alertas').innerHTML = h; $('#medFora').innerHTML = htmlFora(r);
-  document.querySelectorAll('#docs button').forEach(b => b.disabled = R.alertas.length > 0);
+  htmlIrLoja(); document.querySelectorAll('#docs button').forEach(b => b.disabled = R.alertas.length > 0 && !b.dataset.ir);
   $('#docMed').innerHTML = R.alertas.length ? '' : medOk() ? (p.medidas ? '<p class="hint">📏 Medidas reais conferidas: os documentos saem liberados para cortar.</p>' : '') : '<p class="medfx">📏 <b>Só para orçar.</b> Para liberar o corte, preencha as medidas reais. <button class="lnk" data-medir="1">Preencher</button></p>';
   $('#docLojaT').textContent = !R.alertas.length && !medOk() ? '1. Pedido para a loja (só para orçar)' : '1. Pedido para a loja';
   $('#docCod').textContent = R.alertas.length ? 'Corrija os avisos em vermelho para liberar os documentos.' : `Código ${PDFS.codigo(p)} · conferência ${SEGURANCA.numero(R)} · todos os documentos saem com o mesmo código, para não misturar versões. Montagem: ${TEXTOS.esforco(R).txt}.`;
@@ -678,7 +682,7 @@ $('#form').addEventListener('click', e => {
   if (corClique(d)) return;
   if (d.sg) { const x = OPCOES().find(x => x.id === d.sg); abertos.add(d.sg); mudar(() => x.set(d.v)); return; }
   if (d.sg2) { const x = OPCOES().find(x => x.id === d.sg2); mudar(() => x.set2(d.v)); return; }
-  if (d.ed) { mudar(() => ({ cavh: () => o.puxador.cav = +d.v, cavt: () => o.puxador.tira = +d.v, cavpos: () => o.puxador.pos = d.v, rodh: () => { o.rodizio.h = +d.v; o.rodizio.roda = { 55: 40, 70: 50, 100: 75 }[d.v] || o.rodizio.roda; }, rodcap: () => o.rodizio.cap = +d.v, rprec: () => o.rodape.recuo = +d.v, bsrec: () => o.baseSolta.recuo = +d.v, bsPar: () => o.encParede = d.v, bauPega: () => o.bau.pega = +d.v, bauPar: () => o.bau.parede = d.v === '1', tsob: () => { const a = sobEf(); o.tamp.sobra = +d.v; ajustaSob(a); }, tesp: () => o.tamp.esp = +d.v, tfr: () => o.tamp.fr = d.v === '1', corrT: () => { o.corredica = Object.assign(JSON.parse(JSON.stringify(MOVEL.CORR_FICHAS[d.v])), { ficha: d.v, amort: o.corredica.amort, marca: o.corredica.marca }); } })[d.ed]()); return; }
+  if (d.ed) { mudar(() => ({ cavh: () => o.puxador.cav = +d.v, cavt: () => o.puxador.tira = +d.v, cavpos: () => o.puxador.pos = d.v, rodh: () => { o.rodizio.h = +d.v; o.rodizio.roda = { 55: 40, 70: 50, 100: 75 }[d.v] || o.rodizio.roda; }, rodcap: () => o.rodizio.cap = +d.v, rprec: () => o.rodape.recuo = +d.v, bsrec: () => o.baseSolta.recuo = +d.v, bsPar: () => o.encParede = d.v, bauPega: () => o.bau.pega = +d.v, bauPar: () => o.bau.parede = d.v === '1', tsob: () => { const a = sobEf(); o.tamp.sobra = +d.v; ajustaSob(a); }, tesp: () => o.tamp.esp = +d.v, tfr: () => o.tamp.fr = d.v === '1', corrT: () => { o.corredica = Object.assign(JSON.parse(JSON.stringify(MOVEL.CORR_FICHAS[d.v])), { ficha: d.v, amort: o.corredica.amort, marca: o.corredica.marca }, o.corredica.tem ? { tem: o.corredica.tem } : {}); } })[d.ed]()); return; }
   if (d.lojanova || d.lojaupd) { const L = lojas(), velho = L.find(x => x.id === d.lojaupd); const nome = velho ? velho.nome : (prompt('Nome da loja (ex.: Madeireira Centro):') || '').trim(); if (!nome) return; const nova = lojaFoto(nome, velho && velho.id); const l2 = L.filter(x => x.id !== nova.id).concat([nova]); lojasSalvar(l2); p.lojas = p.lojas || {}; ['chapas', 'ferragens'].forEach(k => { if (velho ? (p.lojas[k] && p.lojas[k].id === nova.id) : !p.lojas[k]) p.lojas[k] = JSON.parse(JSON.stringify(nova)); }); salvar(); abertos.add('lojas'); htmlOpcoes(); toast(velho ? `Loja ${nome} atualizada com as medidas de agora.` : `Loja ${nome} salva. Ela fica neste aparelho para os próximos projetos.`); return; }
   if (d.lojadel) { const L = lojas(), l = L.find(x => x.id === d.lojadel); if (!l || !confirm(`Apagar a loja ${l.nome}? Os projetos que já usam ficam como estão.`)) return; lojasSalvar(L.filter(x => x.id !== l.id)); abertos.add('lojas'); htmlOpcoes(); return; }
   const colDe = i => p.andares[i].col || 0;
@@ -758,7 +762,7 @@ $('#tabs').addEventListener('click', e => { const b = e.target.closest('button')
 $('#bDestravar').onclick = () => { p.versao += 1; p.status = 'orçamento'; preencher(); atualizar(false); toast(`Versão v${p.versao} criada. Agora você pode editar.`); };
 const arq = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
 // ---------- documentos: baixar e enviar ----------
-const DOCS = { loja: ['1-pedido-loja', 'Pedido para a loja'], pedido: ['2-pedido-completo-construtor', 'Pedido completo (construtor)'], manual: ['3-manual-montagem', 'Manual de montagem'], contrato: ['5-contrato-recibo', 'Contrato e recibo'], roteiro: ['6-roteiro-producao', 'Roteiro de produção (passo a passo)'] };
+const DOCS = { loja: ['1-pedido-loja', 'Pedido para a loja'], pedido: ['2-pedido-completo-construtor', 'Pedido completo (construtor)'], manual: ['3-manual-montagem', 'Manual de montagem'], contrato: ['5-contrato-recibo', 'Contrato e recibo'], roteiro: ['6-roteiro-producao', 'Roteiro de produção (passo a passo)'], ficha: ['7-folha-para-levar-a-loja', 'Folha para levar à loja'] };
 // Roteiro de produção (regra do Klaus 17/12): sai junto com os documentos até virar rotina; o profissional pode desligar.
 const ROTK = 'csm_roteiro_v1', rotOn = () => localStorage.getItem(ROTK) !== '0';
 const docsTodos = () => ['loja', 'pedido', 'manual'].concat(rotOn() ? ['roteiro'] : []);
@@ -775,7 +779,7 @@ function docsListaUI() {
 function rotUI() { const on = rotOn(), k = docsTodos().length; $('#rotOn').checked = on; $('#bEnvTodos').textContent = 'Enviar os ' + k; $('#bBxTodos').textContent = 'Baixar os ' + k; $('#docRot').classList.toggle('off', !on); docsListaUI(); }
 function marcarOrcamento() { if (p.status === 'rascunho') { p.status = 'orçamento'; preencher(); atualizar(false); } }
 const gerarNome = tipo => `${tipo === 'loja' && !medOk() ? '1-orcamento-loja-NAO-CORTAR' : DOCS[tipo][0]}-${arq(p.nome || 'movel')}-v${p.versao}.pdf`;
-function gerar(tipo) { if (R.alertas.length) throw new Error('A trava de segurança está fechada: corrija os avisos em vermelho.'); const doc = PDFS[tipo](R); if (tipo !== 'contrato') { papelGuardar(); render(); } return { doc, nome: gerarNome(tipo) }; }
+function gerar(tipo) { if (R.alertas.length && tipo !== 'ficha') throw new Error('A trava de segurança está fechada: corrija os avisos em vermelho.'); const doc = PDFS[tipo](R); if (tipo !== 'contrato' && tipo !== 'ficha') { papelGuardar(); render(); } return { doc, nome: gerarNome(tipo) }; }
 function baixar(tipos) { marcarOrcamento(); tipos.forEach((t, i) => setTimeout(() => seguro(() => { const g = gerar(t); g.doc.save(g.nome); }), i * 700)); toast(tipos.length > 1 ? `Baixando os ${tipos.length} documentos...` : 'Baixando o PDF...'); }
 async function enviar(tipos) {
   marcarOrcamento();
@@ -821,6 +825,81 @@ $('#docs').addEventListener('click', e => {
 });
 $('#rotOn').addEventListener('change', e => { localStorage.setItem(ROTK, e.target.checked ? '1' : '0'); rotUI(); toast(e.target.checked ? 'O roteiro de produção vai junto com os documentos.' : 'Roteiro desligado. Você ainda pode baixar só ele quando quiser.'); });
 rotUI();
+// ---------- Vou à loja e Ficha da loja (Klaus 22/12) ----------
+// A folha impressa e esta tela têm as mesmas perguntas e os mesmos números (ficha.js). A resposta fica na loja; o móvel só muda quando a pessoa salva a ficha ou escolhe a loja.
+const FICK = 'csm_ficha_rasc_v1'; let FIC = null;
+function htmlIrLoja() {
+  const el = $('#docIr'); if (!el) return; const L = lojas().filter(l => l.ficha), lc = p.lojas && p.lojas.chapas, sv = lc && L.find(l => l.id === lc.id), pad = L.find(l => l.padrao) || L[0], velha = sv && (sv.atualizado !== lc.atualizado || lojaMudou('chapas') || sv.ferr && lojaMudou('ferragens')), alvo = velha ? sv : !lc && pad;
+  el.innerHTML = `<h3>🛒 Vou à loja</h3><p>Imprima, marque tudo na loja e depois passe as respostas para o app.</p>
+    <div class="irb"><button class="pri" data-ir="baixar">1. Baixar tudo para imprimir</button><button class="pri" data-ir="ficha"${sv ? ` data-l="${esc(sv.id)}"` : ''}>2. Preencher a ficha da loja</button></div>
+    <p class="hint">Vêm ${R.alertas.length ? 'só a folha de marcar, porque há avisos em vermelho para corrigir antes dos pedidos' : '3 PDFs: a folha de marcar, o pedido para a loja e o pedido completo'}. <button class="lnk" data-ir="enviar">Enviar para o computador ou WhatsApp</button> <button class="lnk" data-ir="branco">Só a folha em branco</button></p>
+    ${alvo ? `<div class="al aviso">${velha ? `Este móvel não está igual à ficha da loja <b>${esc(alvo.nome)}</b>.` : `Você já tem a ficha da loja <b>${esc(alvo.nome)}</b>, mas este móvel ainda não usa.`} <button class="pri" data-ir="usar" data-l="${esc(alvo.id)}">Ajustar este móvel</button></div>` : sv ? `<p class="hint">✔ Este móvel está ajustado à loja <b>${esc(sv.nome)}</b>.</p>` : ''}`;
+}
+const usarLoja = l => mudar(() => { lojaAplicar('chapas', l); if (l.ferr) lojaAplicar('ferragens', l); });
+const LOCK = () => TRAVA.includes(p.status) || p.par && p.par.papel === 'espelho';
+function fichaAbrir(id) {
+  const l = id && lojas().find(x => x.id === id); let r = null; if (!l) try { r = JSON.parse(localStorage.getItem(FICK)); } catch (e) { }
+  FIC = l ? { id: l.id, nome: l.nome, contato: l.contato || '', v: JSON.parse(JSON.stringify(l.ficha || {})), t: {}, ferr: !!l.ferr, padrao: !!l.padrao } : r && r.v ? r : { nome: '', contato: '', v: {}, t: {}, ferr: true, padrao: true };
+  fichaTela();
+}
+function fichaTela() {
+  const tipo = FIC.v.corrTipo || (MOVEL.corrDe(p.opt).tipo === 'oculta' ? 'oculta' : 'tele'), txt = v => typeof v === 'string' ? v.replace('x', ' x ') : nf(v);
+  const item = x => {
+    if (x.so && x.so !== tipo) return ''; const v = FIC.v[x.k], on = o => x.multi ? (v || []).includes(o) : v === o, fora = x.ops && !x.multi && v !== undefined && !x.ops.some(o => o[0] === v), t = FIC.t[x.k] !== undefined ? FIC.t[x.k] : fora ? txt(v) : '';
+    return `<div class="fici ${v !== undefined && !(x.multi && !v.length) ? 'bom' : ''}" data-fici="${x.k}"><b>${x.n}. ${esc(x.t)}</b>${x.multi ? ' <small>(marque todas)</small>' : ''}
+      ${x.txt ? `<input data-fict="${x.k}" placeholder="Ex.: FGV, Hafele, Blum Tandem" value="${esc(v || '')}">` : `<div class="seg">${x.ops.map((o, i) => `<button class="${on(o[0]) ? 'on' : ''}" data-fico="${x.k}|${i}">${esc(o[1])}</button>`).join('')}</div>`}
+      ${x.outra || x.outraTxt ? `<input class="ficx" data-fict="${x.k}" ${x.outra ? 'inputmode="decimal"' : ''} placeholder="${x.outra ? 'Outra, em ' + x.outra[0] : 'Outra, ex.: 2800 x 2100'}" value="${esc(t)}">` : ''}<p class="mede"></p><small>Hoje: ${esc(x.usa(p, R))}. ${esc(x.muda)}</small></div>`; };
+  const g = k => FICHA.ITENS.filter(x => x.g === k).map(item).join('');
+  dialogo(`<h3 style="margin-top:0">🛒 Ficha da loja</h3><p class="hint">Use a folha que você marcou: os números são os mesmos. O que você não souber, deixe sem marcar, e o app continua como está. O rascunho fica guardado neste aparelho.</p>
+    <div class="row2"><div><label>Nome da loja</label><input data-ficn="nome" placeholder="Ex.: Madeireira Centro" value="${esc(FIC.nome)}"></div><div><label>WhatsApp da loja</label><input data-ficn="contato" inputmode="tel" value="${esc(FIC.contato)}"></div></div>
+    <h4 class="medh">A. Chapas, corte e fita</h4>${g('corte')}
+    <h4 class="medh">B. Ferragens que mudam as medidas</h4><label class="chk"><input type="checkbox" data-ficc="ferr" ${FIC.ferr ? 'checked' : ''}> As ferragens também são desta loja</label>${FIC.ferr ? g('ferr') : '<p class="hint">As ferragens ficam como estão no projeto. Se forem de outra loja, faça outra ficha para ela.</p>'}
+    <label class="chk"><input type="checkbox" data-ficc="padrao" ${FIC.padrao ? 'checked' : ''}> Usar esta loja em todo móvel novo</label>
+    <div id="ficPrev"></div><div class="acts" style="margin-top:10px"><button class="pri" data-ficok="1">${LOCK() ? 'Salvar a loja' : 'Salvar e ajustar este móvel'}</button></div>`);
+  fichaPrever();
+}
+const fichaResp = () => { const v = {}; FICHA.ITENS.forEach(x => { const y = FIC.v[x.k]; if (y !== undefined && y !== '' && !(Array.isArray(y) && !y.length) && (x.g === 'corte' || FIC.ferr)) v[x.k] = y; }); return v; };
+const fichaErros = () => FICHA.ITENS.filter(x => !x.txt && FIC.t[x.k] && FICHA.ler(x, FIC.t[x.k]) === null && (x.g === 'corte' || FIC.ferr));
+function fichaPrever() {
+  if (!FIC || !$('#ficPrev')) return; if (!FIC.id) try { localStorage.setItem(FICK, JSON.stringify(FIC)); } catch (e) { }
+  const er = fichaErros(); document.querySelectorAll('.fici').forEach(d => { const x = er.find(y => y.k === d.dataset.fici); d.classList.toggle('ruim', !!x); d.querySelector('.mede').textContent = x ? (x.outra ? `Digite um número de ${nf(x.outra[1])} a ${nf(x.outra[2])}, em ${x.outra[0]}.` : 'Escreva assim: 2750 x 1850, em milímetros.') : ''; });
+  const v = fichaResp(), n = Object.keys(v).length; let h = '';
+  if (n && !LOCK()) { const q = JSON.parse(JSON.stringify(p)); if (q.modulos) { const m = q.modulos[q.mi || 0]; if (m) m.opt = JSON.parse(JSON.stringify(q.opt)); }
+    delete q.corte; FICHA.aplicar(q, v); const r = calcTudo(q), dif = MOVEL.diferencas(R, r), av = r.avisos.filter(a => !R.avisos.includes(a));
+    h = `<div class="al ${r.alertas.length ? 'erro' : 'ok'}"><b>${dif.length ? `${dif.length} ${dif.length > 1 ? 'itens mudam' : 'item muda'} neste móvel com esta loja.` : 'Nenhuma peça muda neste móvel.'}</b>${r.alertas.length ? ' Um ponto vai precisar de correção: ' + esc(r.alertas[0].txt) + ' Salve e toque em "Corrigir para mim".' : ''}${dif.length ? `<details><summary>Ver o que muda</summary><ul class="segl">${dif.map(d => `<li>${esc(d)}</li>`).join('')}</ul></details>` : ''}</div>${av.map(a => `<div class="al aviso">${esc(a)}</div>`).join('')}`; }
+  else if (LOCK()) h = `<div class="al aviso">${p.par && p.par.papel === 'espelho' ? 'Este é o espelho: a loja fica salva, e você escolhe ela no móvel original.' : 'Este móvel já foi aprovado e não muda sozinho. A loja fica salva: crie uma nova versão do móvel e escolha a loja.'}</div>`;
+  $('#ficPrev').innerHTML = h;
+}
+function fichaSalvar() {
+  const er = fichaErros(), nome = FIC.nome.trim(), v = fichaResp(); fichaPrever();
+  if (er.length) { document.querySelector(`[data-fici="${er[0].k}"]`).scrollIntoView({ block: 'center' }); return; }
+  if (!nome) { const i = document.querySelector('[data-ficn="nome"]'); i.scrollIntoView({ block: 'center' }); i.focus(); toast('Escreva o nome da loja.'); return; }
+  if (!Object.keys(v).length) { toast('Marque pelo menos uma resposta.'); return; }
+  const q = FICHA.aplicar(JSON.parse(JSON.stringify(p)), v), l = Object.assign(lojaFoto(nome, FIC.id, q), { ficha: v, contato: FIC.contato.trim(), ferr: FIC.ferr && FICHA.ITENS.some(x => x.g === 'ferr' && v[x.k] !== undefined), padrao: FIC.padrao }), lock = LOCK();
+  lojasSalvar(lojas().filter(x => x.id !== l.id).map(x => l.padrao ? Object.assign(x, { padrao: false }) : x).concat([l]));
+  try { localStorage.removeItem(FICK); } catch (e) { } FIC = null; $('#dlg').close(); if (lock) { render(); toast(`Loja ${nome} salva. Este móvel não mudou.`); return; }
+  usarLoja(l); toast(`Loja ${nome} salva e este móvel ajustado. Veja em "O que mudou".`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ir]'); if (b) { const d = b.dataset.ir, ts = ['ficha'].concat(R.alertas.length ? [] : ['loja', 'pedido']);
+    if (d === 'ficha') return fichaAbrir(b.dataset.l);
+    if (d === 'baixar') return baixar(ts); if (d === 'enviar') return void enviar(ts);
+    if (d === 'branco') return void seguro(() => PDFS.ficha(null).save('folha-para-levar-a-loja.pdf'));
+    const l = lojas().find(x => x.id === b.dataset.l); if (!l) return; if (LOCK()) { toast(p.par && p.par.papel === 'espelho' ? 'Este é o espelho: escolha a loja no móvel original.' : 'Este móvel já foi aprovado. Crie uma nova versão para mudar a loja.'); return; }
+    usarLoja(l); toast(`Móvel ajustado à loja ${l.nome}. Veja em "O que mudou".`); return; }
+  if (!FIC) return;
+  const o = e.target.closest('[data-fico]'); if (o) { const [k, i] = o.dataset.fico.split('|'), x = FICHA.it(k), val = x.ops[+i][0]; delete FIC.t[k];
+    if (x.multi) { const a = FIC.v[k] || []; FIC.v[k] = (a.includes(val) ? a.filter(y => y !== val) : a.concat(val)).sort((m, n) => m - n); if (!FIC.v[k].length) delete FIC.v[k]; } else if (FIC.v[k] === val) delete FIC.v[k]; else FIC.v[k] = val;
+    const s = $('#dlg').scrollTop; fichaTela(); $('#dlg').scrollTop = s; return; }
+  if (e.target.closest('[data-ficok]')) fichaSalvar();
+});
+let ficEsp = 0;
+$('#dlg').addEventListener('input', e => { if (!FIC) return; const d = e.target.dataset || {};
+  if (d.ficn) FIC[d.ficn] = e.target.value;
+  else if (d.ficc) { FIC[d.ficc] = e.target.checked; const s = $('#dlg').scrollTop; fichaTela(); $('#dlg').scrollTop = s; return; }
+  else if (d.fict) { const x = FICHA.it(d.fict), s = e.target.value.trim(); if (x.txt) { if (s) FIC.v[x.k] = s; else delete FIC.v[x.k]; } else { FIC.t[x.k] = s; const n = s ? FICHA.ler(x, s) : null; if (n === null) delete FIC.v[x.k]; else FIC.v[x.k] = n; const c = e.target.closest('.fici'); c.querySelectorAll('.seg button').forEach((b, i) => b.classList.toggle('on', x.ops[i][0] === n)); c.classList.toggle('bom', n !== null); } }
+  else return; clearTimeout(ficEsp); ficEsp = setTimeout(fichaPrever, 350); });
+$('#dlg').addEventListener('close', () => { FIC = null; });
 function formContrato() {
   const k = p.contrato || {}, f = (id, l, ph, t) => `<div><label>${l}</label><input data-ctf="${id}" ${t ? 'inputmode="' + t + '"' : ''} placeholder="${ph || ''}" value="${esc(k[id] || '')}"></div>`;
   dialogo(`<h3 style="margin-top:0">Contrato e recibo</h3><p class="hint">Preencha o que já souber. O que ficar vazio sai com uma linha para escrever à mão. Nome, WhatsApp e cidade vêm de "Profissional e cliente". Os valores são seus: o app não sugere preço.</p>
@@ -848,7 +927,7 @@ $('#bRef').onclick = () => {
   img.onload = () => { const c = document.createElement('canvas'); c.width = img.width + 160; c.height = img.height + 160; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 80, 80); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `referencia-ia-${arq(p.nome)}.png`; a.click(); }); URL.revokeObjectURL(url); };
   img.src = url;
 };
-function dialogo(html) { $('#dlgBody').innerHTML = html; $('#dlg').showModal(); }
+function dialogo(html) { $('#dlgBody').innerHTML = html; if (!$('#dlg').open) $('#dlg').showModal(); }
 $('#dlgFechar').onclick = () => $('#dlg').close();
 function htmlClientes(t) {   // clientes com 2 ou mais móveis: juntar as sobras das chapas
   const g = {}; t.forEach(x => { const k = normCli(nomeCli(x)); if (k) (g[k] = g[k] || []).push(x); });
@@ -861,7 +940,7 @@ $('#bProjetos').onclick = () => {
 };
 $('#dlgBody').addEventListener('click', e => {
   const mb = e.target.closest('[data-mod]'); if (mb && mb.dataset.mod === 'livre') { montarZero(); return; }
-  if (mb) { $('#dlg').close(); iniciar(MODELOS.criar(mb.dataset.mod)); toast('Modelo aberto. Agora ajuste as medidas.'); return; }
+  if (mb) { $('#dlg').close(); iniciar(MODELOS.criar(mb.dataset.mod), true); toast('Modelo aberto. Agora ajuste as medidas.'); return; }
   const d = e.target.dataset, t = todos();
   if (d.act === 'link') return copiarLink();
   if (d.act === 'cpEnv') return enviarCopia();
@@ -876,7 +955,8 @@ $('#dlgBody').addEventListener('click', e => {
   if (d.del) { if (e.target.textContent !== 'Confirmar') { e.target.textContent = 'Confirmar'; return; } delete t[d.del]; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { } { const sx = sinc(); sx.apagados = sx.apagados || {}; sx.apagados[d.del] = Date.now(); sincSalvar(sx); } $('#bProjetos').click(); }
 });
 function profSalvo() { try { return JSON.parse(localStorage.getItem('csm_prof_v1')) || null; } catch (e) { return null; } }
-function iniciar(x) { x.id = novoId(); x.historico = []; const pr = profSalvo(); if (pr) x.prof = pr; p = x; pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); window.scrollTo(0, 0); }
+// novo = móvel começado agora: já nasce ajustado à loja de sempre. Projeto recebido ou aberto nunca muda sozinho
+function iniciar(x, novo) { x.id = novoId(); x.historico = []; const pr = profSalvo(); if (pr) x.prof = pr; p = x; const lp = novo && lojas().find(l => l.padrao); if (lp) { lojaAplicar('chapas', lp); if (lp.ferr) lojaAplicar('ferragens', lp); } pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); window.scrollTo(0, 0); }
 function miniatura(x) { const rr = x.modulos ? MOVEL.calcProjeto(x) : MOVEL.calcular(x), v = DESENHO.vistas(rr); if (rr.mods) return DESENHO.svg(Object.assign({}, v, { items: v.items.filter(i => i.k !== 'd' && i.k !== 't') })); return DESENHO.svg({ w: x.L + 60, h: v.h, x0: -60, y0: -20, items: v.items.filter(i => i.k !== 'd' && i.k !== 't' && (i.x === undefined || i.x < x.L + 30) && (i.x1 === undefined || i.x1 < x.L + 30)) }); }
 // ---------- Duplicar espelhado e Juntar sobras do cliente (Klaus 19/12) ----------
 // Espelhado: o mesmo móvel do outro lado do quarto (colunas e porta trocam de lado). Juntar sobras: os móveis do mesmo
@@ -1068,7 +1148,7 @@ function zRender() {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-z]'); if (!b || !WZ || !$('#dlgBody').contains(b)) return;
   const W = WZ, k = +b.dataset.k, v = b.dataset.v, z = b.dataset.z;
-  if (z === 'criar') { let x; try { x = zP(); } catch (er) { toast('Não consegui criar com essas escolhas.'); return; } $('#dlg').close(); iniciar(x); toast('Móvel criado. Ajuste o que quiser nos andares e no painel de opções.'); return; }
+  if (z === 'criar') { let x; try { x = zP(); } catch (er) { toast('Não consegui criar com essas escolhas.'); return; } $('#dlg').close(); iniciar(x, true); toast('Móvel criado. Ajuste o que quiser nos andares e no painel de opções.'); return; }
   if (z === 'base') { W.base = v; if (v === 'parede' && W.puxador === 'perfil') W.puxador = 'perfilLado'; } else if (z === 'ncol') { const n = +v; while (W.cols.length < n) W.cols.push(Object.assign({}, W.cols[W.cols.length - 1])); W.cols.length = n; if (W.Lc < n * 30) W.Lc = n * 40; }
   else if (z === 'lay') W.cols[k].lay = v; else if (z === 'cob') W.cols[k].cobre = v === '1'; else if (z === 'ng') W.cols[k].ng = +v; else if (z === 'pt') W.cols[k].porta = v; else if (z === 'npr') W.cols[k].npr = +v;
   else if (z === 'copia') W.cols = W.cols.map(() => Object.assign({}, W.cols[0]));

@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 30 · 23/12/2026 (Brasília) · app 2026-12-19i**
+**Código REG-BIB · versão 31 · 23/12/2026 (Brasília) · app 2026-12-19j**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -32,6 +32,17 @@ Pedido do Klaus: ao criar ou mudar um móvel, conferir se a mudança atrapalhou 
 **S5. O que a trava não vê:** erro de corte da loja, chapa trocada depois da medição e medida digitada errada dentro do limite. Confira as peças com a trena ao receber.
 
 **S6. 3D.** Raio-X: chapas de fora transparentes; caixa da gaveta laranja, corrediça vermelha, prateleira e divisória verdes. Peça nova de dentro precisa de `cod` para ganhar cor. O giro vai até ver o móvel por baixo.
+
+## L. Ficha da loja (Klaus, 22/12, app 19j)
+
+Pedido do Klaus: uma folha para ticar na loja, e o app se ajustar ao que ela entrega sempre que for mandar cortar.
+
+- **L1. Uma lista só.** As perguntas ficam em `ficha.js`. A folha impressa (`PDFS.ficha`) e a tela "Ficha da loja" saem dela, com os mesmos números. Pergunta nova entra só ali.
+- **L2. Em branco não muda nada.** Só a resposta marcada mexe no projeto. Projeto salvo, recebido ou aprovado nunca muda sozinho: o app oferece "Ajustar este móvel". Móvel novo já nasce com a loja marcada como "usar em todo móvel novo".
+- **L3. O que muda.** Tamanho da chapa, meia chapa e serra (plano de corte); fita (desconto, largura, chapa mínima); tira mais estreita da fita (tiras da cava); comprimentos de corrediça que a loja tem; folga, trilho, rodízio e perfil; pedido com medida pronta ou de corte.
+- **L4. O que vira aviso com solução.** Espessura que a loja não tem, tira que ela não corta e tira em que ela não passa fita.
+- **L5. Teste.** `testes/teste-ficha-loja.js` ajusta todos os modelos a 4 lojas diferentes, gera os PDFs e estraga 4 contas de propósito. Faz parte da rotina.
+- **L6. "Vou à loja".** O botão em Documentos baixa a folha, o pedido para a loja e o pedido completo. Se houver aviso vermelho, só a folha sai.
 
 ## A. Regras fixas do Klaus
 

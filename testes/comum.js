@@ -1,6 +1,6 @@
 // partes usadas pelos testes de segurança: carrega o app (com ou sem um erro de propósito) e monta os móveis nas combinações que mais mudam gaveta e porta
 const vm = require('vm'), fs = require('fs'), path = require('path');
-const raiz = path.join(__dirname, '..'), ARQS = ['calc.js', 'modelos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js'];
+const raiz = path.join(__dirname, '..'), ARQS = ['calc.js', 'modelos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js', 'ficha.js'];
 const fonte = {}; ARQS.forEach(f => fonte[f] = fs.readFileSync(path.join(raiz, f), 'utf8'));
 function carregar(troca) {   // troca: { arq, de, para }
   const ctx = { console, Math }; vm.createContext(ctx);

@@ -395,8 +395,8 @@ function calcular(p) {
     const perf = !a.interno && o.puxador.tipo === 'perfil' ? o.puxador.h : 0;
     const eF = a.interno ? t : perf ? t18 : t, f = o.folgaFrente, emb = a.interno || o.frentes === 'embutidas';
     const cav = cv && !a.interno ? cv.h : 0, cavL = !!cav && cv.L && !pasBaixo, recuo = a.interno ? t + a.recP : (emb ? eF : 0) + (cav && !cavL ? 2 * t : 0), prof = Din - recuo - (cav && !cavL ? FOLGA_CAVA : 20);   // cava: o calço e a frente larga da caixa vêm antes da corrediça
-    const CF = corrDe(o), dProf = tf - tfN + (fe ? ff - ffEsp : 0) + (a.interno ? t - o.t : (emb ? eF - (perf ? 18 : o.t) : 0) + (cav && !cavL ? 2 * (t - o.t) : 0)), cor = CORREDICAS.filter(c => c <= prof + dProf + 0.001).pop() || 0;   // dProf: décimos da chapa medida na loja não trocam o comprimento da corrediça já comprada; saem da folga de trás
-    if (!cor) al.push({ tipo: 'erro', id: 'corr', andar: ai, falta: Math.ceil((CORREDICAS[0] - prof) / 10) * 10, txt: 'A profundidade é pequena demais para qualquer corrediça (a menor tem 25 cm).', fix: 'Aumentar a profundidade do móvel até caber a corrediça' });
+    const CF = corrDe(o), dProf = tf - tfN + (fe ? ff - ffEsp : 0) + (a.interno ? t - o.t : (emb ? eF - (perf ? 18 : o.t) : 0) + (cav && !cavL ? 2 * (t - o.t) : 0)), corrTem = Array.isArray(o.corredica.tem) && o.corredica.tem.length ? CORREDICAS.filter(c => o.corredica.tem.includes(c)) : CORREDICAS, cor = corrTem.filter(c => c <= prof + dProf + 0.001).pop() || 0;   // dProf: décimos da chapa medida na loja não trocam o comprimento da corrediça já comprada; saem da folga de trás
+    if (!cor) al.push({ tipo: 'erro', id: 'corr', andar: ai, falta: Math.ceil((corrTem[0] - prof) / 10) * 10, txt: `A profundidade é pequena demais para qualquer corrediça${corrTem.length < CORREDICAS.length ? ' que a loja tem' : ''} (a menor tem ${corrTem[0] / 10} cm).`, fix: 'Aumentar a profundidade do móvel até caber a corrediça' });
     // alturas das frentes: repartidas na mesma proporção das linhas
     const nlF = un ? 1 : nl, totF = emb ? a.hh - 2 * f - (nlF - 1) * 3 : a.hh + t - 3 - (nlF - 1) * 3;
     // cava: a emenda entre duas frentes nunca se afasta da emenda entre as caixas, senão a frente larga não fecharia o vão (só muda com alturas bem diferentes)
@@ -839,6 +839,13 @@ function calcular(p) {
   if (grandes.length) al.push({ tipo: 'erro', id: 'chapa', txt: `${grandes.length > 1 ? grandes.length + ' peças são maiores' : 'Uma peça é maior'} que a chapa de ${mmChapa(CHP)}: ${grandes.map(x => `${x.id} ${x.nome} (${r1(x.cL / 10)} × ${r1(x.cC / 10)} cm)`).join('; ')}.`, fix: 'Dividir o móvel em módulos que cabem na chapa' });
   const chapas = planoCor(lista, o, CHP), fitaC = fitaCor(lista, o);
 
+  // o que a loja não entrega (Ficha da loja)
+  { const lj = p.corte || {}, nms = l => l.map(x => `${x.id} ${x.nome.replace(' (ferramenta)', '').toLowerCase()} (${r1(Math.min(x.cL, x.cC))} mm)`).join('; ');
+    if (lj.esps && lj.esps.length) { const f = [...new Set(lista.map(x => x.esp))].filter(e => !lj.esps.includes(e)).sort((a, b) => a - b); if (f.length) av.push(`A loja escolhida não tem chapa de ${f.join(' e ')} mm (peças ${lista.filter(x => f.includes(x.esp)).map(x => x.id).join(', ')}). Compre essa chapa em outra loja ou troque a espessura no painel de opções.`); }
+    if (lj.tiraCorte) { const f = lista.filter(x => Math.min(x.cL, x.cC) < lj.tiraCorte), g = f.filter(x => /^gab/.test(x.cod || '')), q = f.filter(x => !g.includes(x));
+      if (g.length) av.push(`A loja não corta tira com menos de ${lj.tiraCorte} mm: ${nms(g)}. É só ferramenta de montagem: não peça essa peça e, na hora de montar, marque a mesma altura com a trena e um risco a lápis.`);
+      if (q.length) av.push(`A loja não corta tira com menos de ${lj.tiraCorte} mm, e o móvel usa: ${nms(q)}. Combine essas peças com outra loja antes de pedir.`); }
+    if (lj.tiraFita) { const f = lista.filter(x => x.mais + x.menos > 0 && Math.min(x.cL, x.cC) < lj.tiraFita); if (f.length) av.push(`A máquina da loja não passa fita em tira com menos de ${lj.tiraFita} mm, e o móvel usa: ${nms(f)}. ${cv && f.some(x => /^cav/.test(x.cod || '')) ? 'Escolha outro puxador em Puxador, ou combine' : 'Combine'} essas peças com outra loja antes de pedir.`); } }
   const vistos = new Set(), alertas = al.filter(x => { x.txt = x.txt.replace(/(\d)\.(\d)/g, '$1,$2'); if (vistos.has(x.txt)) return false; vistos.add(x.txt); return true; });
   av.forEach((x, i) => av[i] = x.replace(/(\d)\.(\d)/g, '$1,$2'));
   const avisos = av.filter((x, i) => av.indexOf(x) === i);
@@ -852,7 +859,11 @@ function nomeAndar(a, g) { const nc = g ? g.nc : a.n, nl = g ? g.nl : (a.lin || 
 // Com veio (MDF amadeirado), a peça não gira: o lado maior fica no sentido do veio da chapa (2750).
 const CHAPA = { L: 2750, C: 1850, k: 4 };
 const CHAPAS = [[2750, 1850], [2750, 1830], [2750, 1840], [2440, 1220]];
-const chapaDe = p => { const c = p && p.chapa; return c && c.L >= 1000 && c.C >= 600 ? { L: Math.max(c.L, c.C), C: Math.min(c.L, c.C), k: CHAPA.k } : CHAPA; };
+// p.corte (19j, Ficha da loja): o que a loja das chapas entrega. serra = mm que ela come; meia = 'branco' (padrão), 'todas' ou 'nao'; tiraCorte e tiraFita = tira mais estreita; esps = espessuras que tem
+const chapaDe = p => { const c = p && p.chapa, l = (p && p.corte) || {}, k = +l.serra >= 2 && +l.serra <= 8 ? +l.serra : CHAPA.k; return Object.assign(c && c.L >= 1000 && c.C >= 600 ? { L: Math.max(c.L, c.C), C: Math.min(c.L, c.C), k } : { L: CHAPA.L, C: CHAPA.C, k }, l.meia ? { meia: l.meia } : {}); };
+const meiaDe = (CH, tipo) => !CH || !CH.meia || CH.meia === 'branco' ? tipo === 'Branco' : CH.meia === 'todas';
+// puxador cava: a tira nunca é mais estreita do que a máquina da loja consegue fitar
+function ajustaTira(o, min) { if (o.puxador && min) { const q = +o.puxador.tira || CAVA_TIRA; if (q < min) o.puxador.tira = [40, 60, 80].find(v => v >= min) || 80; } }
 const mmChapa = ch => `${ch.L} × ${ch.C} mm`;
 // o que dá para fazer com um pedaço que sobra (medidas em mm)
 function usoSobra(w, h) {
@@ -907,10 +918,10 @@ function pintar(lista, o) { const C = coresDe(o); lista.forEach(x => { x.corK = 
 // plano de corte por cor: cada cor é uma chapa diferente (partes com a mesma cor dividem a chapa)
 function planoCor(lista, o, CH) {
   const C = pintar(lista, o);
-  if (!C.duas) return planoCorte(lista, veioCor(o, C.caixa.tipo), CH, C.caixa.tipo === 'Branco');
+  if (!C.duas) return planoCorte(lista, veioCor(o, C.caixa.tipo), CH, meiaDe(CH, C.caixa.tipo));
   const out = []; let algum = false;
   C.lista.forEach(c => { const ls = lista.filter(x => x.corTxt === c.txt); if (!ls.length) return; const v = veioCor(o, c.tipo); algum = algum || v;
-    planoCorte(ls, v, CH, c.tipo === 'Branco').forEach(e => { e.cor = c.txt; e.corK = ls[0].corK; e.veio = v; out.push(e); }); });
+    planoCorte(ls, v, CH, meiaDe(CH, c.tipo)).forEach(e => { e.cor = c.txt; e.corK = ls[0].corK; e.veio = v; out.push(e); }); });
   out.veio = algum; out.ch = CH || CHAPA; out.duas = true; return out;
 }
 // fita por cor (só quando o móvel tem mais de uma cor)
@@ -1425,12 +1436,12 @@ function calcCliente(lista) {
   // agrupa por cor (a mesma cor em móveis diferentes divide a chapa)
   const cores = []; pecas.forEach(x => { let c = cores.find(c => c.txt === x.corTxt); if (!c) cores.push(c = { txt: x.corTxt, tipo: x.corTipo, veio: false, ls: [] }); c.ls.push(x); if (x.veioCor) c.veio = true; });
   const chapas = []; let algum = false;
-  cores.forEach(c => { algum = algum || c.veio; planoCorte(c.ls, c.veio, CH, c.tipo === 'Branco').forEach(e => { e.cor = c.txt; e.corTipo = c.tipo; e.veio = c.veio; chapas.push(e); }); });
+  cores.forEach(c => { algum = algum || c.veio; planoCorte(c.ls, c.veio, CH, meiaDe(CH, c.tipo)).forEach(e => { e.cor = c.txt; e.corTipo = c.tipo; e.veio = c.veio; chapas.push(e); }); });
   chapas.veio = algum; chapas.ch = CH; chapas.duas = true;
   // comparação: cada móvel sozinho × todos juntos
   const sep = {}; projs.forEach(({ R, p }) => { const cs = R.chapas.duas ? R.chapas : R.chapas.map(e => Object.assign({}, e, { cor: coresDe(p.opt).caixa.txt })); const t = contaChapas(cs); Object.keys(t).forEach(k => sep[k] = (sep[k] || 0) + t[k]); });
   const jun = contaChapas(chapas), soma = o => Object.values(o).reduce((s, v) => s + v, 0);
-  const difCh = lista.some(p => { const c = chapaDe(p); return c.L !== CH.L || c.C !== CH.C; });
+  const difCh = lista.some(p => { const c = chapaDe(p); return c.L !== CH.L || c.C !== CH.C || c.k !== CH.k || meiaDe(c, '') !== meiaDe(CH, '') || meiaDe(c, 'Branco') !== meiaDe(CH, 'Branco'); });
   // separar na chegada (Klaus 19/12): peças com a mesma medida de corte, espessura e cor servem em qualquer móvel; a lista diz quantas vão para cada um
   const separa = []; pecas.forEach(x => { const a = Math.max(x.cL, x.cC), b = Math.min(x.cL, x.cC); let g = separa.find(s => s.esp === x.esp && s.cor === x.corTxt && s.a === a && s.b === b); if (!g) separa.push(g = { esp: x.esp, cor: x.corTxt, a, b, qtd: 0, por: {}, ids: [], nomes: [] }); g.qtd += x.qtd; g.por[x.movel] = (g.por[x.movel] || 0) + x.qtd; g.ids.push(x.id); if (!g.nomes.includes(x.nome)) g.nomes.push(x.nome); });
   separa.sort((p, q) => q.esp - p.esp || String(p.cor).localeCompare(String(q.cor)) || q.a - p.a || q.b - p.b);
@@ -1468,6 +1479,6 @@ function medidasDentro(R) {
   return { gav, vaos };
 }
 
-const API = { realEsp, medirCampos, medidasOk, aplicarMedidas, assinarMedidas, limparMedidas, medidasFora, vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, corrVelha, corrNova, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS, cavaDe, CAVA_CANAL };
+const API = { realEsp, medirCampos, medidasOk, aplicarMedidas, assinarMedidas, limparMedidas, medidasFora, vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, corrVelha, corrNova, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS, ajustaTira, cavaDe, CAVA_CANAL };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);

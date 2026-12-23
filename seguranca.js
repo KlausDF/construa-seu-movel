@@ -35,11 +35,12 @@
   }
 
   function plano(pecas, chapas, ok) {
-    const CH = chapas.ch, cont = {}, ig = (a, b) => Math.abs(a - b) < 0.05;
+    const CH = chapas.ch, serra = CH.k >= 2 && CH.k !== REF.serra ? CH.k : REF.serra,   // a serra da loja (Ficha da loja) ou os 4 mm de sempre
+      cont = {}, ig = (a, b) => Math.abs(a - b) < 0.05;
     chapas.forEach(E => E.chapas.forEach(c => c.pecas.forEach((a, i) => { const pc = pecas.find(x => x.id === a.id); cont[a.id] = (cont[a.id] || 0) + 1;
       ok(pc && pc.esp === E.esp && (ig(a.w, pc.cL) && ig(a.h, pc.cC) || ig(a.w, pc.cC) && ig(a.h, pc.cL)), `a peça ${a.id} está no plano com medida ou espessura diferente da lista`);
       ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= (c.meia ? CH.L / 2 : CH.L) + 0.01 && a.y + a.h <= CH.C + 0.01, `a peça ${a.id} passa da borda da chapa`);
-      c.pecas.slice(i + 1).forEach(b => ok(Math.max(-entra(a, b, 'x', 'w'), -entra(a, b, 'y', 'h')) >= REF.serra - 0.01, `sem os ${REF.serra} mm da serra entre ${a.id} e ${b.id}`));
+      c.pecas.slice(i + 1).forEach(b => ok(Math.max(-entra(a, b, 'x', 'w'), -entra(a, b, 'y', 'h')) >= serra - 0.01, `sem os ${nf(serra)} mm da serra entre ${a.id} e ${b.id}`));
       (c.sobras || []).forEach(q => ok(!(entra(q, a, 'x', 'w') > 0.5 && entra(q, a, 'y', 'h') > 0.5), `uma sobra foi marcada em cima da peça ${a.id}`)); })));
     pecas.forEach(x => ok(cont[x.id] === x.qtd, `o plano tem ${cont[x.id] || 0} de ${x.qtd} da peça ${x.id}`));
   }
