@@ -18,6 +18,8 @@ const VARIANTES = {
   baseSolta: o => { if (!o.parede && !(o.rodizio && o.rodizio.usa)) { o.baseSolta = { usa: true, h: 100, recuo: 30 }; o.rodape = Object.assign({}, o.rodape, { usa: false }); } },
   alto: () => { },   // mais 50 cm de altura: portas altas e gavetas maiores
   mdf18: o => { o.t = 18; },
+  chapaFina: o => { o.reais = { 15: 14.3, 18: 17.3, 6: 5.6, 9: 8.5, 3: 2.7, 25: 24.3 }; o.corredica = Object.assign({}, OCULTA); },   // medidas reais: chapa mais fina que o nome
+  chapaGrossa: o => { o.reais = { 15: 15.7, 18: 18.7, 6: 6.4, 9: 9.5, 3: 3.3, 25: 25.7 }; },
   tampo: o => { if (!o.parede && !(o.bau && o.bau.usa)) o.tamp = { usa: true, esp: 18, sobra: 10, fr: true }; }
 };
 function montar(A, id, variante) {

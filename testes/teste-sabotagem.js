@@ -35,6 +35,10 @@ const ERROS = [
   c('plano de corte sem o espaço da serra', 'best.f.usado += best.y + CH.k;', 'best.f.usado += best.y;'),
   c('plano de corte esquecendo a última peça repetida', 'for (let i = 0; i < x.qtd; i++) (porEsp', 'for (let i = 0; i < Math.max(1, x.qtd - 1); i++) (porEsp'),
   c('corrediça a menos na lista de compra', "(d.corr === 'par' ? 1 : 0.5)", "(d.corr === 'par' ? 0.5 : 0.5)"),
+  c('chapa medida ignorada na gaveta oculta', 'const t = realEsp(o, o.t || 15); f.linha', 'const t = o.t || 15; f.linha'),
+  c('chapa medida ignorada na caixa inteira', 'const o = p.opt, t = realEsp(o, o.t), t18', 'const o = p.opt, t = o.t, t18'),
+  c('chapa medida ignorada na frente de 18 mm', "eP = perfP ? t18 : t;", "eP = perfP ? 18 : t;"),
+  c('chapa medida ignorada no tamponamento', 'tE = o.tamp.usa ? realEsp(o, o.tamp.esp) : 0,', 'tE = o.tamp.usa ? o.tamp.esp : 0,'),
   c('porta alta (2 módulos) com dobradiça a menos', 'const nd = nDobA(hTot),', 'const nd = nDobA(hTot) - 1,'),
 ];
 const MOV = ['gaveteiro', 'buffet', 'temperos', 'bau', 'ilha2'];

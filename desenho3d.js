@@ -149,7 +149,7 @@
       const ex = (estE > 0 && alvo) ? (q.bloco ? new THREE.Vector3(...q.bloco.c) : q.c.clone()).sub(alvo).multiplyScalar(0.55 * estE).add(new THREE.Vector3(0, subE * estE, q.bloco ? q.bloco.sol * estE : 0)) : null;
       q.o.position.copy(q.base); if (ex) q.o.position.add(ex);
       if (q.gav) q.o.position.z -= q.gav * (1 - estA * (1 - estE));   // explodida: a gaveta já sai do móvel, não precisa correr de novo
-      if (q.interno) q.o.visible = estA > 0.03;
+      if (q.interno) q.o.visible = raioX || estA > 0.03;
       if (q.ang) q.o.rotation.y = q.ang * estA;
       if (q.angX) q.o.rotation.x = q.angX * estA;
     });
@@ -160,22 +160,29 @@
     const a0 = estA, e0 = estE; estA = anda(estA, alvoA); estE = anda(estE, alvoE);
     if (a0 !== estA || e0 !== estE) pose();
   }
+  // raio-X (Klaus 22/12): as chapas de fora viram vidro e as de dentro ficam cheias, com uma cor para cada tipo de peça
+  let raioX = false;
+  const RX = { gaveta: 0xffb347, prat: 0x5fd38d, trilho: 0xff5a5f }, RX_FORA = /^(lat|tampo|base|fundo|tamp|frente|porta|bau[TF]|rodapeT?|bs.*|tira|foLat|foHor|foFun|cav[GCFHV])$/;
+  const tomRaioX = b => b.frente || b.porta || RX_FORA.test(b.cod || '') ? 'fora' : /^(gl|gf|cavT)/.test(b.cod || '') ? RX.gaveta : b.cod ? RX.prat : b.c === 0x6f7780 || b.c === 0xb8c0c8 ? RX.trilho : null;
   function montar(R, abertas) {
+    cena.background.set(raioX ? 0x0f1b2d : 0xf7f8fa);
     if (grupo) { cena.remove(grupo); grupo.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
     grupo = new THREE.Group(); mov = [];
     const todasL = todas(R, true), lista = todasL.filter(b => !b.casa), casa = todasL.filter(b => b.casa), mats = {};
     const reg = (o, b, extra) => mov.push(Object.assign({ o, base: o.position.clone(), c: new THREE.Vector3(b.x + (b.w || 0) / 2, b.y + (b.h || 0) / 2, b.z + (b.d || 0) / 2), hy: (b.h || 0) / 2, gav: b.gav || 0, bloco: b.bloco, interno: !!b.interno }, extra || {}));
-    const mat = c => mats[c] || (mats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: c === 0x9aa3ad ? 0.6 : 0 }));
-    const linha = new THREE.LineBasicMaterial({ color: 0x3a3630, transparent: true, opacity: 0.55 });
-    const caixa = b => { const g = new THREE.BoxGeometry(b.w, b.h, b.d), m = new THREE.Mesh(g, mat(b.c)); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), linha)); return m; };
+    const mat = (c, b) => { const x = raioX && b ? tomRaioX(b) : null;
+      if (x === 'fora') return mats.fora || (mats.fora = new THREE.MeshStandardMaterial({ color: 0x8fc1ff, roughness: 0.4, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
+      const k = x || c; return mats[k] || (mats[k] = new THREE.MeshStandardMaterial({ color: k, roughness: 0.75, metalness: k === 0x9aa3ad ? 0.6 : 0 })); };
+    const linha = new THREE.LineBasicMaterial({ color: raioX ? 0x0b1524 : 0x3a3630, transparent: true, opacity: 0.55 }), linhaX = new THREE.LineBasicMaterial({ color: 0xa9d1ff, transparent: true, opacity: 0.75 }), risco = b => raioX && tomRaioX(b) === 'fora' ? linhaX : linha;
+    const caixa = b => { const g = new THREE.BoxGeometry(b.w, b.h, b.d), m = new THREE.Mesh(g, mat(b.c, b)); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), risco(b))); return m; };
     lista.forEach(b => {
       if (b.roda) { const m = new THREE.Mesh(new THREE.CylinderGeometry(b.r, b.r, 22, 20), mat(0x333333)); m.rotation.z = Math.PI / 2; m.position.set(b.x, b.y, b.z); grupo.add(m); reg(m, Object.assign({}, b, { w: 0, h: 0, d: 0 })); return; }
       if (b.tubo) { const m = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, b.w, 16), mat(0x9aa3ad)); m.rotation.z = Math.PI / 2; m.position.set(b.x + b.w / 2, b.y, b.z); grupo.add(m); reg(m, Object.assign({}, b, { h: 0, d: 0 })); return; }
       if (b.furos && b.furos.length) {   // chapa com furos de verdade: dá para ver através
         const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(b.w, 0); sh.lineTo(b.w, b.h); sh.lineTo(0, b.h); sh.lineTo(0, 0);
         b.furos.forEach(q => { const hp = new THREE.Path(); if (q.ret) { const x = b.fx + q.x, y = b.fy + q.y; hp.moveTo(x, y); hp.lineTo(x, y + q.h); hp.lineTo(x + q.w, y + q.h); hp.lineTo(x + q.w, y); hp.lineTo(x, y); } else hp.absarc(b.fx + q.x, b.fy + q.y, q.r, 0, Math.PI * 2, true); sh.holes.push(hp); });
-        const g = new THREE.ExtrudeGeometry(sh, { depth: b.d, bevelEnabled: false, curveSegments: 24 }), m = new THREE.Mesh(g, mat(b.c));
-        m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), linha)); m.position.set(b.x, b.y, b.z); grupo.add(m); reg(m, b); return;
+        const g = new THREE.ExtrudeGeometry(sh, { depth: b.d, bevelEnabled: false, curveSegments: 24 }), m = new THREE.Mesh(g, mat(b.c, b));
+        m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), risco(b))); m.position.set(b.x, b.y, b.z); grupo.add(m); reg(m, b); return;
       }
       const m = caixa(b);
       if (b.pistao) {   // cilindro entre a lateral e a tampa; a pose() estica e gira
@@ -192,12 +199,12 @@
         if (b.porta.perfLado) {   // perfil em pé, na borda oposta à dobradiça
           const wc = b.porta.wc, pfw = b.w - wc, mc = caixa(Object.assign({}, b, { w: wc })), sg = dir ? -1 : 1;
           mc.position.set(sg * wc / 2, b.h / 2, -b.d / 2); piv.add(mc);
-          const pf = caixa({ w: pfw, h: b.h, d: b.d, c: 0x9aa3ad }); pf.position.set(sg * (wc + pfw / 2), b.h / 2, -b.d / 2); piv.add(pf);
+          const pf = caixa({ w: pfw, h: b.h, d: b.d, c: 0x9aa3ad, cod: b.cod }); pf.position.set(sg * (wc + pfw / 2), b.h / 2, -b.d / 2); piv.add(pf);
           grupo.add(piv); reg(piv, b, { ang: (dir ? 1 : -1) * (b.porta.ang || 1.75) }); return;
         }
         m.position.set(dir ? -b.w / 2 : b.w / 2, b.h / 2, -b.d / 2); piv.add(m);
         (b.porta.tiras || []).forEach(q => { const s = caixa(q); s.position.set(q.x + q.w / 2 - piv.position.x, q.y + q.h / 2 - piv.position.y, q.z + q.d / 2 - piv.position.z); piv.add(s); });
-        if (b.porta.perf) { const pf = caixa({ w: b.w, h: b.porta.perf, d: b.d, c: 0x9aa3ad }); pf.position.set(dir ? -b.w / 2 : b.w / 2, b.h + b.porta.perf / 2, -b.d / 2); piv.add(pf); }
+        if (b.porta.perf) { const pf = caixa({ w: b.w, h: b.porta.perf, d: b.d, c: 0x9aa3ad, cod: b.cod }); pf.position.set(dir ? -b.w / 2 : b.w / 2, b.h + b.porta.perf / 2, -b.d / 2); piv.add(pf); }
         grupo.add(piv); reg(piv, b, { ang: (dir ? 1 : -1) * (b.porta.ang || 1.75) }); return;
       }
       m.position.set(b.x + b.w / 2, b.y + b.h / 2, b.z + b.d / 2); grupo.add(m); reg(m, b);
@@ -210,13 +217,13 @@
     estE = eS; estA = aS; pose();
     casa.forEach(b => { const m = caixa(b); m.position.set(b.x + b.w / 2, b.y + b.h / 2, b.z + b.d / 2); grupo.add(m); });   // rodapé da casa: fixo, não explode nem conta no enquadramento
     tamMov = tam; esf.r = distancia();
-    const chao = new THREE.Mesh(new THREE.PlaneGeometry(tam.x * 4 + 2000, tam.z * 4 + 2000), new THREE.MeshStandardMaterial({ color: 0xe9ecf1, roughness: 1 }));
+    const chao = new THREE.Mesh(new THREE.PlaneGeometry(tam.x * 4 + 2000, tam.z * 4 + 2000), new THREE.MeshStandardMaterial({ color: raioX ? 0x16263d : 0xe9ecf1, roughness: 1 }));
     chao.rotation.x = -Math.PI / 2; chao.position.set(alvo.x, -1, alvo.z); grupo.add(chao);
     cena.add(grupo); posCam();
   }
   let folgaK = 1;   // caixas soltas uma acima da outra ocupam altura e fundo: a câmera fica um pouco mais longe
   function distancia() { const a = Math.min(1.4, cam.aspect || 1); return Math.max(tamMov.y, Math.hypot(tamMov.x, tamMov.z) / a) * 2.1 * folgaK * (1 + 0.8 * alvoE); }
-  function posCam() { const s = Math.sin(esf.ph); cam.position.set(alvo.x + esf.r * s * Math.sin(esf.th), alvo.y + esf.r * Math.cos(esf.ph), alvo.z + esf.r * s * Math.cos(esf.th)); cam.lookAt(alvo); }
+  function posCam() { const s = Math.sin(esf.ph), d = esf.r * (1 + 0.35 * Math.max(0, Math.min(1, esf.ph - 1.5))); cam.position.set(alvo.x + d * s * Math.sin(esf.th), alvo.y + d * Math.cos(esf.ph), alvo.z + d * s * Math.cos(esf.th)); cam.lookAt(alvo); }
 
   function iniciar(box) {
     cena = new THREE.Scene(); cena.background = new THREE.Color(0xf7f8fa);
@@ -224,13 +231,14 @@
     cena.add(new THREE.HemisphereLight(0xffffff, 0xb8bcc4, 0.85));
     const sol = new THREE.DirectionalLight(0xffffff, 0.55); sol.position.set(1500, 3000, 2500); cena.add(sol);
     const sol2 = new THREE.DirectionalLight(0xffffff, 0.25); sol2.position.set(-2000, 1000, -1000); cena.add(sol2);
+    const sol3 = new THREE.DirectionalLight(0xffffff, 0.35); sol3.position.set(800, -3000, 1200); cena.add(sol3);   // clareia a parte de baixo
     rend = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); rend.setPixelRatio(Math.min(2, root.devicePixelRatio || 1));
     // girar com o dedo ou o mouse; pinça ou roda para aproximar
     const pts = new Map(); let d0 = 0;
     const cv = rend.domElement; cv.style.touchAction = 'none';
     cv.addEventListener('pointerdown', e => { rodando = false; pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const [x, y] = pts.get(e.pointerId);
-      if (pts.size === 1) { esf.th -= (e.clientX - x) * 0.008; esf.ph = Math.max(0.2, Math.min(1.55, esf.ph - (e.clientY - y) * 0.006)); }
+      if (pts.size === 1) { esf.th -= (e.clientX - x) * 0.008; esf.ph = Math.max(0.2, Math.min(2.85, esf.ph - (e.clientY - y) * 0.006)); }
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0) { zoom = true; } if (d0) esf.r = Math.max(500, Math.min(30000, esf.r * d0 / d)); d0 = d; }
       posCam(); });
@@ -239,20 +247,21 @@
   }
 
   // mostra o 3D dentro de "box" (um div); chama de novo a cada mudança do projeto
-  async function mostrar(box, R, abertas, explod) {
+  async function mostrar(box, R, abertas, explod, rx) {
     await carregar();
     if (!rend) iniciar(box);
     if (rend.domElement.parentNode !== box) { box.innerHTML = ''; box.appendChild(rend.domElement); }
     el = rend.domElement;
     const w = box.clientWidth || 600, h = box.clientHeight || 360; rend.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
     folgaK = R.p.kit && R.mods && R.mods.some(m => m.p.opt.baixoEm) ? 1.35 : 1;
-    const chave = JSON.stringify([R.p.L, R.p.A, R.p.P, R.p.opt, R.p.andares, R.p.colL, R.p.modulos]);
+    const chave = JSON.stringify([R.p.L, R.p.A, R.p.P, R.p.opt, R.p.andares, R.p.colL, R.p.modulos]), mudaX = raioX !== !!rx; raioX = !!rx;
     alvoA = abertas ? 1 : 0; alvoE = explod ? 1 : 0;
     if (chave !== ultimo) { const novo = ultimo === null; if (novo) { estA = alvoA; estE = alvoE; } montar(R, abertas); ultimo = chave; aberto = abertas; zoom = false; }
+    else if (mudaX) { const e0 = Object.assign({}, esf); montar(R, abertas); Object.assign(esf, e0); posCam(); }   // liga ou desliga sem mexer no ângulo nem no zoom
     else if (!zoom && tamMov) { esf.r = distancia(); posCam(); }
     if (alvoA !== estA || alvoE !== estE) rodando = false;
     if (!laco.ativo) { laco.ativo = true; requestAnimationFrame(function passo(t) { if (!el || !el.isConnected) { laco.ativo = false; return; } passoAnim(t); if (rodando) { esf.th += 0.003; posCam(); } rend.render(cena, cam); requestAnimationFrame(passo); }); }
   }
   function enquadrar() { if (!grupo) return; esf.th = -0.6; esf.ph = 1.15; zoom = false; esf.r = distancia(); rodando = false; posCam(); }
-  root.DESENHO3D = { CORES, mostrar, enquadrar, caixas: todas, girar: v => { rodando = v; } };
+  root.DESENHO3D = { RX, CORES, mostrar, enquadrar, caixas: todas, girar: v => { rodando = v; } };
 })(typeof window !== 'undefined' ? window : globalThis);

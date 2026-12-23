@@ -151,7 +151,7 @@ function passos(r) {
   const subL = ['Descubra a borda de cima de cada lateral: é a que vai ficar embaixo do tampo e por isso <b>não tem fita</b>.',
     'Escolha qual lateral vai ser a esquerda e qual a direita. Escreva "ESQ" e "DIR" na face que vai ficar <b>para dentro</b> do móvel.',
     'Escolha a borda da frente de cada lateral e escreva "FRENTE" nela. A partir de agora, todas as medidas saem <b>da frente</b> e <b>de baixo</b>.',
-    `Deite uma lateral com a face de dentro para cima. A partir de baixo, marque ${t} mm e risque com o esquadro de lado a lado. A faixa de 0 a ${t} mm é o lugar da base.`];
+    `Deite uma lateral com a face de dentro para cima. A partir de baixo, marque ${n(t)} mm e risque com o esquadro de lado a lado. A faixa de 0 a ${n(t)} mm é o lugar da base.`];
   if (r.rp) subL.splice(3, 0, `Rodapé: esta lateral desce até o chão. No pé dela, marque ${n(r.hRod)} mm e risque de lado a lado. <b>Essa linha passa a ser o "baixo"</b>: todas as medidas deste passo saem dela, não do pé da lateral.`);
   if (r.recorte) subL.push(`Recorte do rodapé da casa: no canto de baixo, atrás (no pé da lateral, do lado oposto à FRENTE), marque ${n(r.recorte.h)} mm de altura e ${n(r.recorte.e)} mm de fundo e corte esse retângulo. Peça para a loja fazer, ou use serra tico-tico com um adulto. É por ele que o móvel passa por cima do rodapé da casa e encosta na parede.`);
   if (fo && prats.length) subL.push('As prateleiras só entram depois do forro, mas os furos delas são feitos agora, com a lateral ainda solta: é mais fácil e mais exato.');
@@ -160,7 +160,7 @@ function passos(r) {
   prats.forEach(a => subL.push(`Pontos da prateleira: no meio da faixa (${n(a.pratY + t / 2)} mm de baixo), marque ${np} pontos a partir da frente: ${lst(posP)} mm.`));
   const bz = r.bau, nbf = bz ? MOVEL.nPar(bz.hF, esp) : 0;
   if (bz) { subL[0] = 'Descubra a borda de cima de cada lateral: é a que vai ficar embaixo da tampa do baú e por isso <b>não tem fita</b>.';
-    subL.push(`Frente fixa do baú: na borda da FRENTE, marque a faixa de 0 a ${t} mm (a espessura da frente fixa), de ${n(bz.a.y0)} mm até o topo (${n(bz.a.y1)} mm de baixo). No meio dela (${n(t / 2)} mm da frente), marque ${nbf} pontos a partir de ${n(bz.a.y0)} mm: ${lst(MOVEL.pos(bz.hF, nbf).map(v => v + bz.a.y0))} mm de baixo.`); }
+    subL.push(`Frente fixa do baú: na borda da FRENTE, marque a faixa de 0 a ${n(t)} mm (a espessura da frente fixa), de ${n(bz.a.y0)} mm até o topo (${n(bz.a.y1)} mm de baixo). No meio dela (${n(t / 2)} mm da frente), marque ${nbf} pontos a partir de ${n(bz.a.y0)} mm: ${lst(MOVEL.pos(bz.hF, nbf).map(v => v + bz.a.y0))} mm de baixo.`); }
   subL.push(`Fure os ${nb + prats.length * np + nbf} pontos com a broca de 3 mm, de dentro para fora, atravessando a lateral.`, 'Vire a lateral. Pelo lado de fora, escareie os furos.');
   if (nC > 1) {
     subL.push('Na outra lateral (DIR), marque a base do mesmo jeito. As prateleiras dela são outras, porque ela fica do lado da última coluna:');
@@ -174,7 +174,7 @@ function passos(r) {
 
   const subB = ['O móvel vai ser montado <b>deitado de costas</b>: as peças ficam em pé sobre a borda de trás, com a frente virada para cima.',
     'Coloque a lateral ESQ em pé sobre a borda de trás, com a face de dentro virada para o meio do papelão. A outra pessoa segura.',
-    `Base: passe cola na ponta da base ${id('base')}. Encoste a base na faixa de 0 a ${t} mm, com a frente rente à frente da lateral.`,
+    `Base: passe cola na ponta da base ${id('base')}. Encoste a base na faixa de 0 a ${n(t)} mm, com a frente rente à frente da lateral.`,
     'Pelo lado de fora da lateral, faça os furos-piloto entrando na base pelos furos que você já fez (técnica B).',
     `Parafuse os ${nb} parafusos 4,0 × 40. Comece pelos das pontas e termine pelos do meio.`];
   if (prats.length && !fo) subB.push(`Prateleira${prats.length > 1 ? 's' : ''} ${id('prat')}: ela tem ${n(r.Din)} mm de fundo, ${n(r.Dcx - r.Din)} mm a menos que a lateral, porque atrás dela entra o fundo. Coloque um calço de ${n(r.Dcx - r.Din)} mm no chão, embaixo dela, para a frente ficar rente à frente da lateral.`,
@@ -283,7 +283,7 @@ function passos(r) {
     se: 'Se as diagonais não ficarem iguais, solte as cadeirinhas de um lado, empurre o canto mais comprido até igualar e parafuse de novo. Até 2 mm de diferença é aceitável.',
     conf: 'Meça as diagonais de novo: continuam iguais. O fundo está firme, sem balançar.', fig: 'cadeirinhas' });
   if (r.emb && !fo && nC > 1) P[P.length - 1].sub[2] = P[P.length - 1].sub[2].replace('embaixo de cada prateleira', 'embaixo de cada prateleira e ao longo de cada divisória entre colunas').replace(`(${r.cad} no total)`, `(${r.cadFundo} no total)`);
-  if (!r.emb) P.push({ t: `Fundo (${id('fundo')})`, tp: '30 min · 2 pessoas', usa: `Fundo ${id('fundo')}, parafusos ${r.tf <= 6 ? '3,5 × 16' : r.tf <= 10 ? '3,5 × 25' : '4,0 × 30'}, parafusadeira, broca de 2,5 mm.`,
+  if (!r.emb) P.push({ t: `Fundo (${id('fundo')})`, tp: '30 min · 2 pessoas', usa: `Fundo ${id('fundo')}, parafusos ${r.tfN <= 6 ? '3,5 × 16' : r.tfN <= 10 ? '3,5 × 25' : '4,0 × 30'}, parafusadeira, broca de 2,5 mm.`,
     sub: ['Deite a caixa de frente, sobre o papelão.', 'Confira o esquadro pelas diagonais (técnica E).', 'Apoie o fundo por cima, rente em todas as bordas.', 'Parafuse a cada 15 cm, a 7 mm da borda, começando pelos cantos. Faça furo-piloto de 2,5 mm antes de cada parafuso. Não use prego: o parafuso segura o esquadro por muito mais tempo.'],
     se: 'Se o fundo sobrar de um lado, a caixa está fora de esquadro: solte, acerte as diagonais e fixe de novo.', conf: 'O fundo está rente em volta e a caixa não balança.' });
 
@@ -337,7 +337,7 @@ function passos(r) {
   }
 
   if (r.p.opt.tamp.usa) {
-    const tg = r.tGrid, comp = MOVEL.parafTamp(t + (r.forro ? r.forro.e : 0) + r.tE);
+    const tg = r.tGrid, comp = MOVEL.parafTamp(o.t + (r.forro ? r.forro.e : 0) + (o.tamp.usa ? o.tamp.esp : 0));
     const xs = tg.xs || Array.from({ length: tg.nx }, (_, i) => (r.Wi - (tg.nx - 1) * 190) / 2 + i * 190);
     const zs = Array.from({ length: tg.nz }, (_, i) => (r.Dcx - (tg.nz - 1) * 210) / 2 + i * 210);
     P.push({ t: `Tamponamento (${id('tamp')})`, tp: '30 min · 2 pessoas', usa: `Tamponamento ${id('tamp')}, cola, ${r.nTp} parafusos 4,0 × ${comp}, broca de 3 mm, fita crepe, trena.`,
@@ -490,13 +490,13 @@ function passos(r) {
     const ds = g.gavs.filter(d => d.cavL), itc = idTira(r.pecas), so = f => [...new Set(ds.map(f))].join(' ou '), idH = so(d => itc('cavH', { w: d.cavL.h.w, h: d.cavL.h.d })), idV = so(d => itc('cavV', d.cavL.v)), nu = MOVEL.nPar(ds[0].cavL.h.w, 200), z = ds[0].cavL.z, wH = ds[0].cavL.h.d;
     const med = porLugar(ds, d => `tira em pé ${itc('cavV', d.cavL.v)} (${n(d.cavL.v.w)} × ${n(d.cavL.v.h)} mm), com a face de baixo do L a ${n(d.cavL.h.y - g.andar.y0)} mm do piso do vão`);
     return { t: `Cava em L, fixa no móvel${tit}`, tp: `${15 * ds.length} min · 1 pessoa`, usa: `${ds.length} tira${ds.length > 1 ? 's' : ''} deitada${ds.length > 1 ? 's' : ''} ${idH}, ${ds.length} tira${ds.length > 1 ? 's' : ''} em pé ${idV}, ${ds.length * nu} parafusos 4,0 × 40, ${4 * ds.length} cadeirinhas com parafusos, cola, broca de 3 mm, escareadora, esquadro, trena, lápis.`,
-      sub: [`Na bancada, risque na face de cima de cada tira deitada ${idH} (${n(ds[0].cavL.h.w)} × ${n(wH)} mm) uma linha a ${t} mm da borda da frente (a que tem fita). A tira em pé ${idV} fica atrás dessa linha, com a borda com fita para cima.`,
+      sub: [`Na bancada, risque na face de cima de cada tira deitada ${idH} (${n(ds[0].cavL.h.w)} × ${n(wH)} mm) uma linha a ${n(t)} mm da borda da frente (a que tem fita). A tira em pé ${idV} fica atrás dessa linha, com a borda com fita para cima.`,
         `Fure a tira deitada com broca de 3 mm, a ${n(1.5 * t)} mm da borda da frente: ${nu} furos, a ${lst(MOVEL.pos(ds[0].cavL.h.w, nu))} mm da ponta. Escareie por baixo. Passe cola, encoste a tira em pé na linha e parafuse os 4,0 × 40 por baixo. Confira com o esquadro.`,
         `No móvel, risque dos dois lados do vão a altura de cada L. ${med.join(' ')}`,
         `Prenda 2 cadeirinhas em cada ponta, atrás da tira em pé, uma ao lado da outra na altura: um lado na tira e o outro na peça em pé do móvel. A borda da frente da tira deitada fica ${z ? `a ${n(z)} mm da frente do móvel, para a frente embutida encostar nela` : 'rente à frente do móvel'}.`],
       at: `Prenda o L só depois das corrediças: o gabarito delas passa por esse lugar. A tira em pé fica sempre para cima, como no desenho.`,
       se: 'Se a gaveta raspar embaixo do L, ele ficou baixo ou torto: confira a medida dos dois lados, solte as cadeirinhas e ajuste.',
-      conf: `Cada L fica firme e no nível, com ${t} mm livres na frente da tira em pé para os dedos.`, fig: 'cava:gav' };
+      conf: `Cada L fica firme e no nível, com ${n(t)} mm livres na frente da tira em pé para os dedos.`, fig: 'cava:gav' };
   };
   const passoCaixaCava = (g, tit, gi, oc) => {
     const ds = g.gavs, itc = idTira(r.pecas), lados = [...new Set(ds.map(d => n((d.cavT.w - d.bw) / 2)))], larg = [...new Set(ds.map(d => d.bw))], comp = ds[0].cl || g.cor;
@@ -528,7 +528,7 @@ function passos(r) {
         `Parafuse os 4,0 × ${r.fix.compCav} de dentro para fora. Feche e confira a folga; se estiver torta, solte, ajuste e aperte de novo.`],
       at: 'Nunca fure por fora: o parafuso apareceria na frente. Use calços e frente juntos: sem os calços, os dedos não entram.',
       se: 'Se a frente ficar torta, solte os parafusos, use os calços de 2 mm de novo e aperte.',
-      conf: `Os dedos entram pela abertura de ${n(r.cava.h)} mm e seguram a frente por trás, com ${t} mm de espaço. ${unica ? 'O conjunto sai e entra' : 'As gavetas saem e entram'} sem raspar.`, fig: 'cava:gav', fig2: 'frenteGav' };
+      conf: `Os dedos entram pela abertura de ${n(r.cava.h)} mm e seguram a frente por trás, com ${n(t)} mm de espaço. ${unica ? 'O conjunto sai e entra' : 'As gavetas saem e entram'} sem raspar.`, fig: 'cava:gav', fig2: 'frenteGav' };
   };
   // porta-temperos (Klaus 19/12): cestos no lugar de gavetas, corrediças em diagonal e uma frente única
   const cestos = x => typeof x === 'string' ? x.replace(/cada gaveta/g, 'cada cesto').replace(/ela encaixa/g, 'ele encaixa').replace(/das gavetas/g, 'dos cestos').replace(/Das gavetas/g, 'Dos cestos').replace(/da gaveta/g, 'do cesto').replace(/na gaveta/g, 'no cesto').replace(/cada gaveta/g, 'cada cesto').replace(/\bA gaveta/g, 'O cesto').replace(/\ba gaveta/g, 'o cesto').replace(/gavetas/g, 'cestos').replace(/gaveta/g, 'cesto') : Array.isArray(x) ? x.map(cestos) : x;
@@ -637,7 +637,7 @@ function passos(r) {
           `Parafuse os 4,0 × ${r.fix.compCav} de dentro para fora.`],
         at: 'Confira qual é a borda da cava antes de furar: ' + [...new Set(cvs.map(d => d.cavPos === 'topo' ? 'nas portas daqui, é a de cima' : d.cavPos === 'baixo' ? 'nas portas daqui, é a de baixo' : 'nas portas daqui, é a do lado oposto à dobradiça'))].join('; ') + '.',
         se: 'Se a porta bater ao fechar, veja se alguma tira ficou fora da medida: solte, acerte e parafuse de novo.',
-        conf: `Os dedos entram atrás da borda da porta: ${r.t} mm de espaço e ${MOVEL.CAVA_CANAL} mm para descer. As tiras não aparecem nem ficam para fora nas pontas.`, fig: 'cava:porta' }); }
+        conf: `Os dedos entram atrás da borda da porta: ${n(r.t)} mm de espaço e ${MOVEL.CAVA_CANAL} mm para descer. As tiras não aparecem nem ficam para fora nas pontas.`, fig: 'cava:porta' }); }
     P.push({ t: `Portas (${id('porta')}) e dobradiças`, tp: `${15 * r.nPor} min · 2 pessoas + 1 adulto para furar`, usa: `${r.nPor} porta${r.nPor > 1 ? 's' : ''} ${id('porta')}, ${nd} dobradiças de caneco 35 mm (${dobs.join(' e ')}), parafusos 3,5 × 14, broca de 35 mm (se a loja não furou), fita crepe, calços de ${r.p.opt.frentes === 'embutidas' ? 2 : 3} mm, chave Phillips.`,
       sub: ['Se a loja já fez os furos de 35 mm nas portas, pule para o item 4.',
         `Deite a porta com a face de dentro para cima. Do lado da dobradiça, marque o centro de cada furo a 22 mm da borda, nestas alturas (de baixo da porta): ${Object.values(grupos).map(d => `porta de ${n(d.h)} mm: ${lst(d.dy)} mm`).join('; ')}.`,

@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 29 · 22/12/2026 21h30 (Brasília) · app 2026-12-19i**
+**Código REG-BIB · versão 30 · 23/12/2026 (Brasília) · app 2026-12-19i**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -14,15 +14,24 @@ Pedido do Klaus: ao criar ou mudar um móvel, conferir se a mudança atrapalhou 
 - "O que mudou" diz em que partes a mudança mexeu e quais ficaram iguais, no projeto inteiro (todos os módulos).
 - **Conferência nº:** código de 6 letras e números que muda se qualquer peça mudar. O do PDF tem que ser igual ao da tela. Se o móvel mudar depois do PDF, aparece "PDF vencido".
 
-**S2. Antes de publicar: `node testes/rotina.js`.** Quatro testes:
+**S2. Antes de publicar: `node testes/rotina.js`.** Cinco testes:
 1. **Biblioteca** (`teste-biblioteca.js`): todos os modelos e as variações, com a trava dentro.
 2. **Sabotagem** (`teste-sabotagem.js`): estraga uma conta de propósito e exige que a trava perceba. **Todo erro de verdade que aparecer vira uma linha nova nele.**
-3. **Foto das medidas** (`foto-medidas.js`): compara a lista de corte de todos os móveis, em 10 combinações cada, com a foto guardada. Qualquer peça que mudou aparece. Só se aceita a foto nova (`--aceitar`) depois de ler a lista e explicar ao Klaus o que mudou.
+3. **Foto das medidas** (`foto-medidas.js`): compara a lista de corte de todos os móveis, em 12 combinações cada, com a foto guardada. Qualquer peça que mudou aparece. Só se aceita a foto nova (`--aceitar`) depois de ler a lista e explicar ao Klaus o que mudou.
 4. **Documentos** (`teste-documentos.js`): gera todos os PDFs de todos os móveis e confere se saem inteiros e com o nº da conferência. Na 19h o manual não saía nos móveis sem tamponamento, e nenhum teste via.
+5. **Medidas reais** (`teste-medidas-reais.js`): mede a chapa mais fina e mais grossa em cada móvel e confere se ele continua fechando.
 
 **S3. Peça ou regra nova** entra junto na trava, com a medida vinda do manual do fabricante, e com um erro de propósito no teste de sabotagem.
 
-**S4. O que a trava não vê:** chapa com espessura diferente da nominal, corrediça de outra marca que não a escolhida e erro de corte da loja. Por isso o app avisa o que confirmar antes de cortar.
+**S4. Medidas reais (Klaus, 22/12).** A chapa de 15 quase nunca tem 15,0. Antes do corte, a pessoa digita o que mediu na loja: cada espessura de chapa, a fita, a corrediça (folga ou medidas do manual, marca), o rodízio e o perfil puxador.
+- `o.reais = { 15: 14.8 }` guarda a medida em cada módulo. A peça continua se chamando 15 mm (`x.esp`); a conta usa a real (`x.er`, `realEsp`). Conta nova com espessura usa sempre `t`, `tf`, `tE`, `eP`, nunca `o.t` direto.
+- Sem as medidas, o pedido, o manual e o plano junto saem com faixa vermelha "não cortar" e servem só para orçar. Trocar chapa, fita, corrediça, rodízio ou perfil depois tranca de novo (`p.medidas.sig`). Mudar largura ou altura não tranca.
+- A medida de fora não muda e a corrediça comprada não troca de comprimento por causa de décimos. Mais de 1 mm de diferença (0,5 na de 3 mm) é outra chapa: o app não aceita.
+- Vale para um móvel, para módulos e para o "Juntar sobras" (mede uma vez, aplica em todos os marcados).
+
+**S5. O que a trava não vê:** erro de corte da loja, chapa trocada depois da medição e medida digitada errada dentro do limite. Confira as peças com a trena ao receber.
+
+**S6. 3D.** Raio-X: chapas de fora transparentes; caixa da gaveta laranja, corrediça vermelha, prateleira e divisória verdes. Peça nova de dentro precisa de `cod` para ganhar cor. O giro vai até ver o móvel por baixo.
 
 ## A. Regras fixas do Klaus
 

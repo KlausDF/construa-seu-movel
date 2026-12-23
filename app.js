@@ -356,7 +356,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-v3d]
   if (e.target.closest('[data-enq]')) DESENHO3D.enquadrar(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-vport]'); if (b) { portasAbertas = b.dataset.vport === '1'; render(); } });
 // vista explodida do 3D (ideia do MarcenaPro): as peças se afastam do centro para ver como o móvel se encaixa
-let explodido = false;
+let explodido = false, raioX = false;
+document.addEventListener('click', e => { const b = e.target.closest('[data-raiox]'); if (b) { raioX = !raioX; render(); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-vexp]'); if (b) { explodido = !explodido; render(); } });
 let drawMini = false; try { drawMini = localStorage.getItem('csm_drawmini') === '1'; } catch (e) { }
 // tela cheia do 3D (Klaus 17/12: no celular o 3D ficava pequeno e cortado)
@@ -383,8 +384,8 @@ function render() {
   const chipJ = (CLIENTE || JANELA) ? '' : '<button class="chip outraj" data-janela="1" title="Abre o desenho numa janela separada, para pôr no outro monitor. Ele muda junto, a cada alteração.">⧉ Abrir em outra janela</button>';
   const chipsP = (temFrente || DESENHO.DES.abertas) ? `<button class="chip ${DESENHO.DES.abertas ? '' : 'on'}" data-vport="0">${ver3d ? 'Fechado' : temBau && !temPorta ? 'Tampa fechada' : 'Portas fechadas'}</button><button class="chip ${DESENHO.DES.abertas ? 'on' : ''}" data-vport="1">${ver3d ? 'Aberto' : temBau && !temPorta ? 'Tampa aberta' : 'Portas abertas (ver por dentro)'}</button>` : '';
   if (ver3d) {
-    $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}${chipsPar()}<button class="chip ${explodido ? 'on' : ''}" data-vexp="1" title="Afasta as peças para ver como o móvel se encaixa">${explodido ? '✕ Juntar as peças' : '💥 Vista explodida'}</button><button class="chip" data-enq="1">⛶ Enquadrar</button><button class="chip cheia" data-cheia="1">${cheia3d ? '✕ Sair da tela cheia' : '⤢ Tela cheia'}</button>${chipJ}</div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div><p class="hint" style="margin:6px 4px 0">Arraste para girar · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
-    DESENHO3D.mostrar($('#v3d'), R, !!portasAbertas, explodido).catch(() => { $('#v3d').innerHTML = '<p class="hint" style="padding:30px;text-align:center">Não foi possível abrir o 3D neste aparelho. Use as medidas 2D.</p>'; });
+    $('#draw').innerHTML = `<div class="vbar">${chips3}<span class="vsep"></span>${chipsP}${chipsPar()}<button class="chip ${explodido ? 'on' : ''}" data-vexp="1" title="Afasta as peças para ver como o móvel se encaixa">${explodido ? '✕ Juntar as peças' : '💥 Vista explodida'}</button><button class="chip ${raioX ? 'on' : ''}" data-raiox="1" title="As chapas de fora ficam transparentes e as peças de dentro aparecem">${raioX ? '✕ Sair do raio-X' : '🩻 Raio-X'}</button><button class="chip" data-enq="1">⛶ Enquadrar</button><button class="chip cheia" data-cheia="1">${cheia3d ? '✕ Sair da tela cheia' : '⤢ Tela cheia'}</button>${chipJ}</div><div class="v3d" id="v3d"><p class="hint" style="padding:40px;text-align:center">Carregando o 3D…</p></div>${raioX ? `<p class="rxleg">${[['gaveta', 'Caixa da gaveta'], ['trilho', 'Corrediça'], ['prat', 'Prateleira e divisória']].map(([k, l]) => `<span><i style="background:#${DESENHO3D.RX[k].toString(16).padStart(6, '0')}"></i>${l}</span>`).join('')}<span><i class="vidro"></i>Chapas de fora</span></p>` : ''}<p class="hint" style="margin:6px 4px 0">Arraste para girar; suba o dedo para ver por baixo · dois dedos ou a roda do mouse para aproximar. ${multi() ? 'Mostrando o projeto inteiro.' : ''} As cores são aproximadas.</p>`;
+    DESENHO3D.mostrar($('#v3d'), R, !!portasAbertas, explodido, raioX).catch(() => { $('#v3d').innerHTML = '<p class="hint" style="padding:30px;text-align:center">Não foi possível abrir o 3D neste aparelho. Use as medidas 2D.</p>'; });
   } else $('#draw').insertAdjacentHTML('afterbegin', `<div class="vbar">${chips3 + (chipsP ? '<span class="vsep"></span>' : '')}${chipsP}${chipsPar()}${chipJ}</div>`);
   $('#draw').classList.toggle('is3d', !!ver3d); document.body.classList.toggle('cheio3d', !!(ver3d && cheia3d));
   $('#draw').insertAdjacentHTML('beforeend', '<div class="puxa" role="button" aria-label="Recolher ou abrir o desenho"></div>'); puxaDesenho(drawMini); if (CLIENTE || JANELA) $('#draw').classList.remove('mini');
@@ -396,6 +397,8 @@ function render() {
   h = htmlPapel() + htmlTrava() + h;
   $('#alertas').innerHTML = h; $('#medFora').innerHTML = htmlFora(r);
   document.querySelectorAll('#docs button').forEach(b => b.disabled = R.alertas.length > 0);
+  $('#docMed').innerHTML = R.alertas.length ? '' : medOk() ? (p.medidas ? '<p class="hint">📏 Medidas reais conferidas: os documentos saem liberados para cortar.</p>' : '') : '<p class="medfx">📏 <b>Só para orçar.</b> Para liberar o corte, preencha as medidas reais. <button class="lnk" data-medir="1">Preencher</button></p>';
+  $('#docLojaT').textContent = !R.alertas.length && !medOk() ? '1. Pedido para a loja (só para orçar)' : '1. Pedido para a loja';
   $('#docCod').textContent = R.alertas.length ? 'Corrija os avisos em vermelho para liberar os documentos.' : `Código ${PDFS.codigo(p)} · conferência ${SEGURANCA.numero(R)} · todos os documentos saem com o mesmo código, para não misturar versões. Montagem: ${TEXTOS.esforco(R).txt}.`;
   if (CLIENTE) htmlCliente();
   if (typeof docsListaUI === 'function' && !CLIENTE && !JANELA) try { docsListaUI(); } catch (e) { }
@@ -459,11 +462,11 @@ function renderTab() {
   else {
     const V = TESTE || { total: 0, falhas: [], itens: [] };
     const cab = `<div class="al ${V.falhas.length ? 'erro' : 'ok'}"><b>Teste automático de encaixe e fita:</b> ${V.falhas.length ? V.falhas.length + ' problema(s) em ' + V.total + ' verificações. Não mande cortar.' : 'todas as ' + V.total + ' verificações passaram.'}<details><summary>Ver cada verificação</summary><ul style="margin:4px 0 0;padding-left:18px;font-size:13px">${V.itens.map(x => `<li>${x.ok ? '✔' : '✘'} ${esc(x.txt)}</li>`).join('')}</ul></details></div>`;
-    const altC = k => { const np = k.andares.length - 1, soma = k.andares.reduce((s, a) => s + a.hh, 0) + np * r.t + 2 * r.t + (r.forro ? 2 * r.forro.e : 0); return `<tr><td>Altura${r.nCol > 1 ? ' (coluna ' + (k.c + 1) + ')' : ''}</td><td>${r.hRod - (r.hPasB || 0) ? 'rodízio ' + (r.hRod - (r.hPasB || 0)) + ' + ' : ''}${r.hPasB ? 'porta passante ' + r.hPasB + ' + ' : ''}base ${r.t}${r.forro ? ' + forro ' + nf(r.forro.e) : ''} + ${k.andares.map(a => nf(a.hh)).join(' + ')}${np ? ' + prateleiras ' + np + ' × ' + r.t : ''}${r.forro ? ' + forro ' + nf(r.forro.e) : ''} + tampo ${r.t}${r.tE ? ' + tamponamento ' + r.tE : ''}${r.hPasC ? ' + porta passante ' + r.hPasC : ''} = <b>${nf(r.hRod + soma + r.tE + (r.hPasC || 0))} mm</b></td></tr>`; };
+    const altC = k => { const np = k.andares.length - 1, soma = k.andares.reduce((s, a) => s + a.hh, 0) + np * r.t + 2 * r.t + (r.forro ? 2 * r.forro.e : 0); return `<tr><td>Altura${r.nCol > 1 ? ' (coluna ' + (k.c + 1) + ')' : ''}</td><td>${r.hRod - (r.hPasB || 0) ? 'rodízio ' + (r.hRod - (r.hPasB || 0)) + ' + ' : ''}${r.hPasB ? 'porta passante ' + r.hPasB + ' + ' : ''}base ${nf(r.t)}${r.forro ? ' + forro ' + nf(r.forro.e) : ''} + ${k.andares.map(a => nf(a.hh)).join(' + ')}${np ? ' + prateleiras ' + np + ' × ' + nf(r.t) : ''}${r.forro ? ' + forro ' + nf(r.forro.e) : ''} + tampo ${nf(r.t)}${r.tE ? ' + tamponamento ' + nf(r.tE) : ''}${r.hPasC ? ' + porta passante ' + r.hPasC : ''} = <b>${nf(r.hRod + soma + r.tE + (r.hPasC || 0))} mm</b></td></tr>`; };
     h = cab + `<table><tbody>
     ${r.colunas.map(altC).join('')}
-    <tr><td>Largura</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}lateral ${r.t} + ${r.nCol > 1 ? r.colunas.map(k => 'coluna ' + nf(k.w)).join(' + divisória ' + r.t + ' + ') : (r.forro ? 'forro ' + nf(r.forro.e) + ' + ' : '') + 'vão livre ' + nf(r.WiF) + (r.forro ? ' + forro ' + nf(r.forro.e) : '')} + lateral ${r.t}${r.sob ? ' + sobra ' + r.sob : ''} = <b>${nf(r.Wi + 2 * r.t + 2 * r.sob)} mm</b></td></tr>
-    <tr><td>Profundidade</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}caixa ${nf(r.Dcx)}${r.emb ? '' : ' + fundo ' + r.tf}${r.forro ? ` (fundo ${r.tf} + forro do fundo ${nf(r.forro.ff)} + folga ${r.forro.fg} + prateleira ${nf(r.Din)} + filete da frente ${r.forro.rec})` : ''} = <b>${nf(r.Dcx + r.sob + (r.emb ? 0 : r.tf))} mm</b></td></tr>
+    <tr><td>Largura</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}lateral ${nf(r.t)} + ${r.nCol > 1 ? r.colunas.map(k => 'coluna ' + nf(k.w)).join(' + divisória ' + nf(r.t) + ' + ') : (r.forro ? 'forro ' + nf(r.forro.e) + ' + ' : '') + 'vão livre ' + nf(r.WiF) + (r.forro ? ' + forro ' + nf(r.forro.e) : '')} + lateral ${nf(r.t)}${r.sob ? ' + sobra ' + r.sob : ''} = <b>${nf(r.Wi + 2 * r.t + 2 * r.sob)} mm</b></td></tr>
+    <tr><td>Profundidade</td><td>${r.sob ? 'sobra ' + r.sob + ' + ' : ''}caixa ${nf(r.Dcx)}${r.emb ? '' : ' + fundo ' + nf(r.tf)}${r.forro ? ` (fundo ${nf(r.tf)} + forro do fundo ${nf(r.forro.ff)} + folga ${r.forro.fg} + prateleira ${nf(r.Din)} + filete da frente ${r.forro.rec})` : ''} = <b>${nf(r.Dcx + r.sob + (r.emb ? 0 : r.tf))} mm</b></td></tr>
     ${r.gavs.map((d, k) => `<tr><td>${d.unica ? 'Cesto' : 'Gaveta'} ${k + 1}</td><td>vão ${nf(d.abre)} × ${nf(d.hr)} → ${d.sem ? 'preso na frente única' : `frente${d.unica ? ' única' : ''} ${d.fw} × ${nf(d.fh)}`}${d.perf ? ' + perfil ' + d.perf : ''}${d.cav ? ' + cava ' + d.cav : ''}; ${d.corr === '' ? 'sem corrediça' : `corrediça ${d.cor} mm${d.corr === 'dir' ? ' (só a da direita)' : d.corr === 'esq' ? ' (só a da esquerda)' : ''}`}; caixa ${d.bw} × ${nf(d.bh)} × ${d.cl || d.cor} mm</td></tr>`).join('')}
     ${(r.portas || []).map((d, k) => `<tr><td>Porta ${k + 1}</td><td>${d.w} × ${nf(d.hTot)} mm${d.perf ? (d.perfPos === 'lado' ? ' (chapa ' + nf(d.wc) + ' + perfil ' + d.perf + ' em pé, do lado da abertura)' : ' (chapa ' + nf(d.h) + ' + perfil ' + d.perf + ')') : ''}${d.cav ? ` (chapa ${nf(d.wc)} × ${nf(d.h)} + cava de ${d.cav} ${d.cavPos === 'topo' ? 'em cima' : d.cavPos === 'baixo' ? 'embaixo' : 'na lateral'})` : ''}; dobradiça ${d.dob} no lado ${d.lado === 'esq' ? 'esquerdo' : 'direito'}, ${d.nd} unidades a ${d.dy.map(nf).join(', ')} mm de baixo da porta</td></tr>`).join('')}
     ${(r.pints || []).map(x => `<tr><td>Prateleiras internas</td><td>${x.ys.length} × ${nf(x.larg)} × ${nf(x.prof)} mm, ${x.fixa ? 'fixas' : 'reguláveis'}, a ${x.ys.map(nf).join(', ')} mm do chão da caixa (vão de ${nf(x.vao)} mm)</td></tr>`).join('')}
@@ -496,11 +499,73 @@ function atualizar(houveMudanca) {
 function htmlTrava() {
   if (CLIENTE || JANELA) return '';
   const lista = S => S.grupos.map(g => `<li class="${g.falhas.length ? 'nao' : 'sim'}"><b>${g.falhas.length ? '✘' : '✔'} ${esc(g.nome)}</b> <small>${esc(g.falhas.length ? g.falhas.slice(0, 3).join('; ') + '.' : g.oque)}</small>${g.medi.length ? `<br><small class="medi">Medi: ${esc(g.medi.slice(0, 4).join(' · '))}${g.medi.length > 4 ? ` · e mais ${g.medi.length - 4}` : ''}</small>` : ''}</li>`).join('');
-  if (!R.alertas.length && SEG && SEG.ok) return `<div class="al ok trava"><b>🔓 Trava de segurança: pode cortar</b><p class="segp">O app montou o móvel peça por peça, mediu e comparou com os manuais. As ${SEG.grupos.length} conferências passaram (${nf(SEG.total + (TESTE ? TESTE.total : 0))} medidas). Conferência nº <b class="segn">${SEGURANCA.numero(R)}</b></p>${SEG.avisos.map(a => `<p class="segp">⚠️ <b>Confirme antes de cortar:</b> ${esc(a)}</p>`).join('')}<details><summary>Ver o que foi medido</summary><ul class="segl">${lista(SEG)}</ul></details></div>`;
+  const med = !R.alertas.length && medOk();
+  if (!R.alertas.length && SEG && SEG.ok) return (med ? '' : htmlFaltaMedir()) + `<div class="al ok trava"><b>${med ? '🔓 Trava de segurança: pode cortar' : '✔ O projeto passou na conferência'}</b><p class="segp">O app montou o móvel peça por peça, mediu e comparou com os manuais. As ${SEG.grupos.length} conferências passaram (${nf(SEG.total + (TESTE ? TESTE.total : 0))} medidas). Conferência nº <b class="segn">${SEGURANCA.numero(R)}</b></p>${med && p.medidas ? `<p class="segp">📏 <b>Medidas reais:</b> ${MOVEL.medirCampos(p, R).filter(m => !m.txt || m.val).map(m => `${esc(m.nome.charAt(0).toLowerCase() + m.nome.slice(1))} ${m.txt ? esc(m.val) : `<b>${nf2(m.val)} mm</b>`}`).join(' · ')}. <button class="lnk" data-medir="1">Mudar</button></p>` : ''}${SEG.avisos.map(a => `<p class="segp">⚠️ <b>Confirme antes de cortar:</b> ${esc(a)}</p>`).join('')}<details><summary>Ver o que foi medido</summary><ul class="segl">${lista(SEG)}</ul></details></div>`;
   const falhou = R.alertas.some(a => a.id === 'seg' || a.id === 'teste');
   return `<div class="al erro trava"><b>🔒 Trava de segurança: não corte</b><p class="segp">Os documentos ficam trancados até resolver ${R.alertas.length > 1 ? `os ${R.alertas.length} pontos` : 'o ponto'} em vermelho abaixo.</p>${falhou ? `<p class="segp">Uma medida não bateu na conferência.${pilha.length ? ' Volte a última mudança ou escolha outra opção.' : ' Troque a opção dessa peça.'} Se aparecer de novo, mande um print desta tela.</p>${pilha.length ? '<button data-segvolta="1">↶ Voltar a última mudança</button>' : ''}` : ''}${SEG && falhou ? `<details><summary>Ver o que foi medido</summary><ul class="segl">${lista(SEG)}</ul></details>` : ''}</div>`;
 }
 $('#alertas').addEventListener('click', e => { if (e.target.closest('[data-segvolta]')) desfazer(); });
+// ---------- medidas reais (Klaus 22/12) ----------
+// A chapa de 15 quase nunca tem 15,0. Antes do corte, a pessoa digita o que mediu na loja e o app refaz as peças. Sem isso, o pedido sai só para orçar.
+const nf2 = v => String(Math.round(v * 100) / 100).replace('.', ','), medOk = () => MOVEL.medidasOk(p, R), calcTudo = x => MOVEL.ehMulti(x) ? MOVEL.calcProjeto(x) : MOVEL.calcular(x);
+const MEDK = 'csm_medir_v1', medRasc = () => { try { return JSON.parse(localStorage.getItem(MEDK)) || {}; } catch (e) { return {}; } };   // o que já foi digitado, se a pessoa fechar o app no meio da loja
+let MED = null;
+function htmlFaltaMedir() {
+  const orig = p.par && p.par.papel === 'espelho' ? parDe(p) : null, ch = MOVEL.medirCampos(p, R), t = [...new Set(ch.map(c => ({ chapa: 'a chapa', fita: 'a fita', corr: 'a corrediça', ferr: 'as ferragens' })[c.grupo]))], frase = t.join(', ').replace(/, ([^,]*)$/, ' e $1');
+  return `<div class="al aviso medir"><b>📏 Falta 1 passo para cortar: medidas reais</b><p class="segp">${p.medidas ? 'O projeto mudou depois que você mediu. Confira as medidas de novo.' : `Na loja, meça ${frase} de verdade e digite aqui. O app refaz as peças com a sua medida.`} Até lá, o pedido sai só para orçar, com uma faixa vermelha "não cortar".</p>${orig ? `<button class="pri" data-par="${orig.id}">Medir no móvel original</button><p class="segp">Este é o espelho: as medidas do original valem para os dois.</p>` : '<button class="pri" data-medir="1">Preencher medidas reais</button>'}</div>`;
+}
+function medirAbrir(junta) {
+  const itens = junta && JC ? JC.C.projs.map(x => ({ p: x.p.id === p.id ? p : x.p, R: x.R })) : [{ p, R }], campos = [];
+  itens.forEach(it => MOVEL.medirCampos(it.p, it.R).forEach(c => { const q = campos.find(x => x.k === c.k); if (q) q.n++; else campos.push(Object.assign({ n: 1 }, c)); }));
+  const ja = itens.every(it => it.p.medidas && MOVEL.medidasOk(it.p, it.R)), chave = itens.map(it => it.p.id).join('+'), rasc = medRasc()[chave] || {}, v = {};
+  campos.forEach(c => { const s = rasc[c.k] != null ? rasc[c.k] : ja || c.txt ? String(c.val).replace('.', ',') : ''; if (s !== '') v[c.k] = s; });
+  MED = { itens, campos, v, chave, junta: junta && JC ? JC.nome : '', ver: false };
+  const G = [['chapa', 'Chapas', 'Meça na borda da chapa que vai ser cortada, em 3 pontos, longe da fita. Vale a medida que mais se repete.'], ['fita', 'Fita de borda', 'Pergunte à loja ou leia no rolo.'], ['corr', 'Corrediça', 'Use a corrediça que você comprou, não a do mostruário.'], ['ferr', 'Outras ferragens', '']];
+  dialogo(`<h3 style="margin-top:0">📏 Medidas reais</h3><p class="hint">Digite o que você mediu, em milímetros. Se deu igual, toque em "Deu igual". O tamanho do móvel por fora não muda.${itens.length > 1 ? ` Vale para os ${itens.length} móveis marcados.` : ''}</p>
+    <details class="medc"><summary>Como medir na loja</summary><ol><li>Leve um paquímetro (o digital é o mais fácil) ou peça o da loja.</li><li>Sem paquímetro: junte 5 pedaços da mesma chapa, meça a pilha com a régua e divida por 5. Exemplo: 74 mm dá 14,8.</li><li>Cada lote é diferente: meça a chapa que vai para a serra, não a amostra.</li><li>Se a mesma chapa em duas cores der medidas diferentes, use a da cor da caixa.</li><li>Pergunte se o programa da loja já desconta a fita. O pedido completo tem as duas medidas.</li></ol></details>
+    ${G.map(([g, t, como]) => { const l = campos.filter(c => c.grupo === g); return !l.length ? '' : `<h4 class="medh">${t}</h4>${como ? `<p class="hint" style="margin:0 0 6px">${como}</p>` : ''}${l.map(c => `<div class="medl" data-medl="${c.k}"><label for="med_${c.k}">${esc(c.nome)}${c.opcional ? ' <small>(se souber)</small>' : ''}</label><small class="medo">${esc(c.n > 1 && c.esp ? `Usada em ${c.n} móveis` : c.onde)}</small><div class="medi2"><input id="med_${c.k}" data-med="${c.k}" ${c.txt ? 'placeholder="Ex.: FGV, Hafele, Blum Tandem"' : `inputmode="decimal" placeholder="${nf2(c.val)}"`} value="${esc(v[c.k] || '')}">${c.txt ? '' : `<span>mm</span><button data-medig="${c.k}">Deu igual (${nf2(c.esp ? c.padrao : c.val)})</button>`}</div><p class="mede"></p></div>`).join('')}`; }).join('')}
+    <div id="medPrev"></div><div class="acts" style="margin-top:10px"><button class="pri" data-medok="1">Salvar e liberar o corte</button></div>`);
+  medPrever();
+}
+// lê os campos; devolve os valores bons e diz o que falta
+function medLer() {
+  const v = {}, erros = {}; let falta = 0;
+  MED.campos.forEach(c => { const s = String(MED.v[c.k] == null ? '' : MED.v[c.k]).trim(); if (!s) { if (!c.opcional) falta++; else v[c.k] = ''; return; }
+    if (c.txt) { v[c.k] = s; return; } const x = Math.round(parseFloat(s.replace(',', '.')) * (c.esp ? 10 : 100)) / (c.esp ? 10 : 100); if (!/^\d+([.,]\d+)?$/.test(s) || !(x >= c.min - 0.001 && x <= c.max + 0.001)) erros[c.k] = c.ruim; else v[c.k] = x; });
+  return { v, erros, falta, ok: !falta && !Object.keys(erros).length };
+}
+function medAplicar(it, v) {   // aplica numa cópia e confere tudo, antes de mexer no projeto
+  const x = JSON.parse(JSON.stringify(it.p)); if (x.modulos) { const m = x.modulos[x.mi || 0]; if (m) m.opt = JSON.parse(JSON.stringify(x.opt)); }
+  const meus = {}; MOVEL.medirCampos(it.p, it.R).forEach(c => { if (v[c.k] !== undefined) meus[c.k] = v[c.k]; }); MOVEL.aplicarMedidas(x, meus);
+  const R1 = calcTudo(x), ruim = R1.alertas.map(a => a.txt); if (!ruim.length) { MOVEL.verificar(R1).falhas.concat(SEGURANCA.conferir(R1).falhas).forEach(f => ruim.push(f.txt)); }
+  MOVEL.assinarMedidas(x, R1); return { x, R1, dif: MOVEL.diferencas(it.R, R1), ruim };
+}
+function medPrever() {
+  if (!MED || !$('#medPrev')) return; const q = medLer();
+  MED.campos.forEach(c => { const l = document.querySelector(`[data-medl="${c.k}"]`); if (!l) return; const e = q.erros[c.k], vazio = MED.ver && !c.opcional && !String(MED.v[c.k] || '').trim(); l.classList.toggle('ruim', !!e || vazio); l.classList.toggle('bom', !e && q.v[c.k] !== undefined && q.v[c.k] !== ''); l.querySelector('.mede').textContent = e || (vazio ? 'Falta esta medida.' : ''); });
+  let h = '';
+  if (q.ok) { const rs = MED.itens.map(it => medAplicar(it, q.v)), n = rs.reduce((s, r) => s + r.dif.length, 0), ruim = rs.flatMap(r => r.ruim); MED.pronto = rs;
+    h = ruim.length ? `<div class="al erro"><b>Com essas medidas aparece um ponto para corrigir:</b> ${esc(ruim[0])} Você pode salvar e corrigir na tela do projeto.</div>` : n ? `<div class="al ok"><b>${n} ${n > 1 ? 'itens mudam' : 'item muda'} com a sua medida.</b> O app conferiu tudo de novo e o móvel fecha.<details><summary>Ver o que muda</summary><ul class="segl">${rs.flatMap(r => r.dif).map(d => `<li>${esc(d)}</li>`).join('')}</ul></details></div>` : '<div class="al ok"><b>Nenhuma peça muda.</b> A lista de corte já está certa para o que você mediu.</div>'; }
+  else { MED.pronto = null; if (q.falta) h = `<p class="hint">${q.falta > 1 ? `Faltam ${q.falta} medidas` : 'Falta 1 medida'}.</p>`; }
+  $('#medPrev').innerHTML = h;
+}
+let medEsp = 0;
+$('#dlg').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.med; if (!k || !MED) return; MED.v[k] = e.target.value; try { const t = medRasc(); t[MED.chave] = MED.v; localStorage.setItem(MEDK, JSON.stringify(t)); } catch (er) { } clearTimeout(medEsp); medEsp = setTimeout(medPrever, 350); });
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-medir]'); if (a) { const o = a.dataset.medir !== 'junta' && p.par && p.par.papel === 'espelho' && parDe(p); if (o) { abrirProjeto(o); toast('Estas são as medidas do móvel original. Elas valem para o espelho também.'); } return medirAbrir(a.dataset.medir === 'junta'); }
+  const g = e.target.closest('[data-medig]'); if (g && MED) { const c = MED.campos.find(x => x.k === g.dataset.medig), i = $('#med_' + c.k); i.value = nf2(c.esp ? c.padrao : c.val); i.dispatchEvent(new Event('input', { bubbles: true })); clearTimeout(medEsp); return medPrever(); }
+  if (e.target.closest('[data-medok]') && MED) medSalvar();
+});
+function medSalvar() {
+  clearTimeout(medEsp); MED.ver = true; medPrever(); if (!MED.pronto) { const l = document.querySelector('.medl.ruim input'); if (l) { l.scrollIntoView({ block: 'center' }); l.focus(); } return; }
+  const M = MED, t = todos(); MED = null;
+  M.pronto.forEach(({ x, dif }) => { if (dif.length && TRAVA.includes(x.status)) x.versao += 1;   // aprovado: o cliente vê o mesmo móvel, mas o papel antigo não vale mais
+    if (x.id === p.id) { guardarMod(); mudar(() => { p = x; }); } else { x.atualizado = Date.now(); t[x.id] = x; } });
+  try { const g = todos(); M.pronto.forEach(({ x }) => { if (x.id !== p.id) g[x.id] = t[x.id]; }); localStorage.setItem(KEY, JSON.stringify(g)); const r0 = medRasc(); delete r0[M.chave]; localStorage.setItem(MEDK, JSON.stringify(r0)); } catch (er) { }
+  $('#dlg').close(); preencher(); const mal = M.pronto.some(q => q.ruim.length);
+  if (M.junta) juntarSobras(M.junta); else { if (window.irAba && innerWidth <= 900) irAba('docs'); $('#alertas').scrollIntoView({ block: 'start' }); if (innerWidth <= 900) window.scrollTo({ top: 0 }); }
+  toast(mal ? 'Medidas salvas. Falta corrigir o ponto em vermelho.' : 'Medidas salvas. O pedido para a loja está liberado para cortar.');
+}
 // PDF vencido: guarda a lista de corte do último PDF gerado, neste aparelho, e avisa se o móvel mudou depois (por uma mudança ou por versão nova do app)
 const PAPK = 'csm_papel_v1', papeis = () => { try { return JSON.parse(localStorage.getItem(PAPK)) || {}; } catch (e) { return {}; } };
 function papelGuardar() { try { const t = papeis(); t[p.id] = Object.assign({ em: Date.now(), v: p.versao }, SEGURANCA.foto(R)); Object.keys(t).sort((a, b) => t[b].em - t[a].em).slice(60).forEach(k => delete t[k]); localStorage.setItem(PAPK, JSON.stringify(t)); } catch (e) { } }
@@ -709,7 +774,7 @@ function docsListaUI() {
 }
 function rotUI() { const on = rotOn(), k = docsTodos().length; $('#rotOn').checked = on; $('#bEnvTodos').textContent = 'Enviar os ' + k; $('#bBxTodos').textContent = 'Baixar os ' + k; $('#docRot').classList.toggle('off', !on); docsListaUI(); }
 function marcarOrcamento() { if (p.status === 'rascunho') { p.status = 'orçamento'; preencher(); atualizar(false); } }
-const gerarNome = tipo => `${DOCS[tipo][0]}-${arq(p.nome || 'movel')}-v${p.versao}.pdf`;
+const gerarNome = tipo => `${tipo === 'loja' && !medOk() ? '1-orcamento-loja-NAO-CORTAR' : DOCS[tipo][0]}-${arq(p.nome || 'movel')}-v${p.versao}.pdf`;
 function gerar(tipo) { if (R.alertas.length) throw new Error('A trava de segurança está fechada: corrija os avisos em vermelho.'); const doc = PDFS[tipo](R); if (tipo !== 'contrato') { papelGuardar(); render(); } return { doc, nome: gerarNome(tipo) }; }
 function baixar(tipos) { marcarOrcamento(); tipos.forEach((t, i) => setTimeout(() => seguro(() => { const g = gerar(t); g.doc.save(g.nome); }), i * 700)); toast(tipos.length > 1 ? `Baixando os ${tipos.length} documentos...` : 'Baixando o PDF...'); }
 async function enviar(tipos) {
@@ -719,7 +784,8 @@ async function enviar(tipos) {
   catch (e) { seguro(() => { throw e; }); return; }
   const cod = PDFS.codigo(p);
   const txt = tipos.length === 1 && tipos[0] === 'loja'
-    ? `Olá! Segue o pedido de orçamento do móvel "${p.nome}" (código ${cod}). Peço o orçamento do corte, da fita e das ferragens. Obrigado!`
+    ? medOk() ? `Olá! Segue o pedido do móvel "${p.nome}" (código ${cod}), com as medidas finais para cortar. Se já mandei um orçamento antes, use só este. Obrigado!`
+      : `Olá! Segue o pedido de orçamento do móvel "${p.nome}" (código ${cod}). Peço o orçamento do corte, da fita e das ferragens. Ainda não é para cortar: mando o pedido final depois de medir a chapa. Obrigado!`
     : `Documentos do móvel "${p.nome}" (código ${cod}), feitos no app Construa seu Móvel em MDF.`;
   // no computador não usa o "compartilhar" do sistema: ele abria um WhatsApp novo (Klaus 17/12). Baixa e usa o que já está aberto.
   if (!EH_PC && navigator.canShare && navigator.canShare({ files: arqs })) {
@@ -806,7 +872,7 @@ $('#dlgBody').addEventListener('click', e => {
   if (d.abrir) { p = t[d.abrir]; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
   if (d.arq) { exportar(t[d.arq]); toast('Arquivo salvo em Downloads: ' + t[d.arq].nome); return; }
   if (d.espx) return espelharProjeto(t[d.espx]);
-  if (d.dup) { const x = JSON.parse(JSON.stringify(t[d.dup])); delete x.par; x.id = novoId(); x.nome += ' (cópia)'; x.status = 'rascunho'; x.versao = 1; x.historico = []; p = x; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
+  if (d.dup) { const x = JSON.parse(JSON.stringify(t[d.dup])); delete x.par; x.id = novoId(); x.nome += ' (cópia)'; x.status = 'rascunho'; x.versao = 1; x.historico = []; MOVEL.limparMedidas(x); p = x; pilha = []; anterior = null; mudou = []; $('#dlg').close(); preencher(); atualizar(false); }
   if (d.del) { if (e.target.textContent !== 'Confirmar') { e.target.textContent = 'Confirmar'; return; } delete t[d.del]; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) { } { const sx = sinc(); sx.apagados = sx.apagados || {}; sx.apagados[d.del] = Date.now(); sincSalvar(sx); } $('#bProjetos').click(); }
 });
 function profSalvo() { try { return JSON.parse(localStorage.getItem('csm_prof_v1')) || null; } catch (e) { return null; } }
@@ -911,6 +977,8 @@ function juntarSobras(nome) {
     if (ruins.length) h += `<div class="al erro">🔒 ${ruins.map(x => `${x.letra} (${esc(x.p.nome)})`).join(', ')}: não passou na trava de segurança. Abra o móvel para ver o que não bateu.</div>`;
     if (!pl.ok) h += `<div class="al erro">🔒 O plano de corte junto não passou na conferência: ${esc(pl.falhas.slice(0, 2).join('; '))}. Mande cortar cada móvel com o seu pedido.</div>`;
     if (comAl.length) h += `<div class="al erro">🔒 ${comAl.map(x => `${x.letra} (${esc(x.p.nome)})`).join(', ')}: tem ponto em vermelho para corrigir. Abra o móvel e corrija antes de mandar cortar.</div>`;
+    const semMed = JC.trava ? [] : C.projs.filter(x => !MOVEL.medidasOk(x.p, x.R)); JC.semMed = semMed.length;
+    if (semMed.length) h += `<div class="al aviso medir"><b>📏 Só para orçar: faltam as medidas reais</b><p class="segp">Falta medir em ${semMed.map(x => `${x.letra} (${esc(x.p.nome)})`).join(', ')}. Até lá, o PDF sai com a faixa "não cortar". Medindo aqui, vale para todos os móveis marcados.</p><button class="pri" data-medir="junta">Preencher medidas reais</button></div>`;
     const ks = [...new Set(Object.keys(C.sep).concat(Object.keys(C.jun)))], fch = v => v === 0.5 ? 'meia' : nf(v);
     h += `<div class="al ${C.economia > 0 ? 'ok' : 'aviso'}" style="font-size:16px">${C.economia > 0 ? `<b>Juntando, você compra ${fch(C.economia)} chapa${C.economia > 1 ? 's' : ''} a menos</b>: ${fch(C.nJun)} em vez de ${fch(C.nSep)}.` : C.economia < 0 ? `<b>Aqui juntar não ajuda</b>: separados dá ${fch(C.nSep)} e juntos ${fch(C.nJun)}. Mande cortar cada móvel com o seu pedido.` : `<b>Juntando, a quantidade de chapas é a mesma (${fch(C.nJun)}).</b> Mesmo assim, as sobras ficam maiores e numa chapa só.`}</div>`;
     h += `<table><thead><tr><th>MDF</th><th>Cada móvel sozinho</th><th>Todos juntos</th></tr></thead><tbody>${ks.map(k => `<tr><td>${esc(k)}</td><td>${fch(C.sep[k] || 0)}</td><td><b>${fch(C.jun[k] || 0)}</b></td></tr>`).join('')}</tbody></table>`;
@@ -930,11 +998,11 @@ function juntarSobras(nome) {
   $('#dlg').addEventListener('close', () => $('#dlg').classList.remove('largo'), { once: true });
 }
 const etqLiga = () => { try { return localStorage.getItem('csm_etq_v1') !== '0'; } catch (e) { return true; } };
-function pdfJunto() { const doc = PDFS.cliente(JC.C, { cli: JC.nome, prof: JC.sel[0].prof || {}, etiquetas: etqLiga() }); return { doc, nome: `plano-de-corte-junto-${arq(JC.nome)}.pdf` }; }
+function pdfJunto() { const doc = PDFS.cliente(JC.C, { cli: JC.nome, prof: JC.sel[0].prof || {}, etiquetas: etqLiga() }); return { doc, nome: `${JC.semMed ? 'orcamento-junto-NAO-CORTAR' : 'plano-de-corte-junto'}-${arq(JC.nome)}.pdf` }; }
 async function enviarJunto(env) {
   if (!JC || JC.trava) return; let g; try { g = pdfJunto(); } catch (e) { seguro(() => { throw e; }); return; }
   const f = new File([g.doc.output('blob')], g.nome, { type: 'application/pdf' });
-  const txt = `Olá! Segue o pedido de orçamento de ${JC.C.projs.length} móveis do mesmo cliente, com o plano de corte junto (${JC.C.nJun === 0.5 ? 'meia chapa' : nf(JC.C.nJun) + ' chapas'}). Peço o orçamento do corte, da fita e das ferragens. Obrigado!`;
+  const txt = `Olá! Segue o pedido de orçamento de ${JC.C.projs.length} móveis do mesmo cliente, com o plano de corte junto (${JC.C.nJun === 0.5 ? 'meia chapa' : nf(JC.C.nJun) + ' chapas'}). ${JC.semMed ? 'Peço o orçamento do corte, da fita e das ferragens. Ainda não é para cortar: mando o pedido final depois de medir a chapa.' : 'As medidas são as finais, para cortar.'} Obrigado!`;
   if (env && !EH_PC && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Plano de corte junto', text: txt }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
   if (env) { try { await navigator.clipboard.writeText(txt); } catch (e) { } toast('PDF baixado e mensagem copiada. Anexe o PDF no WhatsApp ou no e-mail da loja.'); }

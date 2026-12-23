@@ -55,6 +55,8 @@ input,select{font:16px Inter;width:100%;padding:9px 10px;border:1px solid #c9ced
 .al{border-radius:10px;padding:10px 12px;margin:8px 0;font-size:15px}
 .al.erro{background:#fdecea;border:1px solid #f1b0aa}.al.aviso{background:#fff6e0;border:1px solid #f0cf7a}.al.ok{background:#e9f6ec;border:1px solid #a6d8b2}
 .segp{margin:4px 0 0}.segn{letter-spacing:1px;white-space:nowrap}.segl{margin:6px 0 0;padding-left:0;list-style:none}.segl li{margin:0 0 8px}.segl .medi{color:#1f2a44}.trava summary,.papel summary{cursor:pointer;margin-top:6px}
+.medh{margin:14px 0 2px}.medl{border:1px solid var(--line);border-left:5px solid #f0cf7a;border-radius:10px;padding:8px 10px;margin:0 0 8px}.medl.bom{border-left-color:#1e7b3c}.medl.ruim{border-color:#f1b0aa;border-left-color:#b42318;background:#fff8f7}.medl label{display:block;font-weight:700;margin:0;color:#1e2a44}.medo{display:block;color:var(--mut);margin:0 0 6px}.medi2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.medi2 input[inputmode]{width:96px;flex:none;font-size:18px}.mede{margin:4px 0 0;color:#b42318;font-size:14px}.mede:empty{display:none}.medc summary{cursor:pointer;font-weight:700}.medc ol{padding-left:20px;margin:6px 0}.medir button{margin-top:8px}.medfx{background:#fff6e0;border:1px solid #f0cf7a;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px}
+.rxleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 4px 0;font-size:13px}.rxleg span{display:inline-flex;align-items:center;gap:5px}.rxleg i{width:13px;height:13px;border-radius:3px;display:inline-block}.rxleg i.vidro{background:#dcebff;border:1.5px solid #6aa6ec}
 .al.mud{background:#eaf1fb;border:1px solid #a9c4ec}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.tabs button.on{background:var(--navy);color:#fff}
@@ -212,7 +214,8 @@ h3.tmed{font-size:15px;margin:14px 8px 6px}
   <div class="card docs" id="docs">
     <h2>Documentos desta versão</h2>
     <p class="hint" id="docCod"></p>
-    <div class="doc"><div><b>1. Pedido para a loja</b><span>Curto, só o que o atendente precisa para cortar e orçar.</span></div><button class="pri" data-env="loja">Enviar</button><button data-bx="loja">Baixar</button></div>
+    <div id="docMed"></div>
+    <div class="doc"><div><b id="docLojaT">1. Pedido para a loja</b><span>Curto, só o que o atendente precisa para cortar e orçar.</span></div><button class="pri" data-env="loja">Enviar</button><button data-bx="loja">Baixar</button></div>
     <div class="doc"><div><b>2. Pedido completo (construtor)</b><span>Sua referência: medidas de corte, avisos e o que fazer se algo for diferente.</span></div><button class="pri" data-env="pedido">Enviar</button><button data-bx="pedido">Baixar</button></div>
     <div class="doc"><div><b>3. Manual de montagem</b><span>Passo a passo para montar, até para quem nunca montou.</span></div><button class="pri" data-env="manual">Enviar</button><button data-bx="manual">Baixar</button></div>
     <div class="doc"><div><b>4. Link para o cliente aprovar</b><span>O cliente abre no celular, vê o desenho e as medidas, pode experimentar a cor do MDF e aprova pelo WhatsApp. As medidas ele não consegue mudar.</span></div><button class="pri" data-cli="env">Enviar</button><button data-cli="copy">Copiar</button></div>
