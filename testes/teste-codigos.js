@@ -1,0 +1,32 @@
+// TESTE DOS CÓDIGOS E DA QUANTIDADE FINAL (Klaus 23/12): o código da peça é o mesmo na tela, nos PDFs e na etiqueta, e o plano junto soma tudo.
+// Motivo: a etiqueta dizia A11 e o app dizia P11; no guarda-roupa, o módulo aberto recomeçava no P01 e o PDF dizia P18; e o plano junto saía sem os furos e rasgos.
+const vm = require('vm'), fs = require('fs'), path = require('path'), { raiz, VARIANTES } = require('./comum.js'), ler = f => fs.readFileSync(path.join(raiz, f), 'utf8');
+const ctx = { console, Math, Date, setTimeout, clearTimeout, Uint8Array, ArrayBuffer, atob, btoa, TextEncoder, TextDecoder, Blob, URL, location: { origin: 'https://exemplo', pathname: '/' }, navigator: { userAgent: 'node' }, document: { addEventListener() { } } };
+ctx.window = ctx.self = ctx.globalThis = ctx; vm.createContext(ctx);
+['lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js', 'lib/qrcode.js', 'calc.js', 'modelos.js', 'textos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js', 'ficha.js', 'pdf.js', 'ajuda.js'].forEach(f => vm.runInContext(ler(f), ctx, { filename: f }));
+const { MOVEL, MODELOS, PDFS, AJUDA } = vm.runInContext('({ MOVEL, MODELOS, PDFS, AJUDA })', ctx), falhas = [], cp = x => JSON.parse(JSON.stringify(x)); let n = 0;
+const ok = (c, t) => { n++; if (!c && !falhas.includes(t)) falhas.push(t); }, soma = l => l.reduce((s, x) => s + x.qtd, 0);
+MODELOS.lista.forEach(m => ['pronto', 'rasgo'].forEach(v => {
+  const p = MODELOS.criar(m.id); p.id = 'pteste1'; p.historico = []; p.cli = { nome: 'Teste' }; [p.opt].concat((p.modulos || []).map(x => x.opt)).filter(Boolean).forEach(VARIANTES[v]);
+  const e = MOVEL.espelhar(p); e.id = 'pteste2'; e.historico = []; const C = MOVEL.calcCliente([p, e]), R = C.projs[0].R, nm = `${m.nome} (${v})`; if (C.projs.some(x => x.R.alertas.length)) return;
+  C.pecas.forEach(x => ok(x.id === x.movel + '-' + x.idOrig && C.projs.find(q => q.letra === x.movel).R.pecas.some(y => y.id === x.idOrig && y.nome === x.nome), `${nm}: a peça ${x.id} do plano junto não é a ${x.idOrig} do móvel ${x.movel}`));
+  const tot = C.projs.reduce((s, x) => s + soma(x.R.pecas), 0); ok(soma(C.pecas) === tot && soma(C.separa) === tot, `${nm}: a quantidade final do plano junto não é a soma dos móveis`);
+  const s = PDFS.cliente(C, { cli: 'Teste', prof: {}, etiquetas: true }).output(), J = { letra: 'A', n: 2, cod: PDFS.codJunto('Teste', [p, e]), cli: 'Teste' };
+  ok(s.includes(`QUANTIDADE FINAL: ${tot} pe`), `${nm}: o plano junto saiu sem a quantidade final`); ok(s.includes(J.cod), `${nm}: o código do plano junto do PDF não é o que o app mostra`);
+  C.pecas.forEach(x => ok(s.split('(' + x.id + ')').length - 1 >= x.qtd + 1, `${nm}: falta etiqueta da peça ${x.id}`));
+  const L = PDFS.loja(R).output(), us = t => t.split('. Usinagem').length - 1; ok(us(s) === us(L) + us(PDFS.loja(C.projs[1].R).output()), `${nm}: o plano junto não leva todas as usinagens (furos, recortes e rasgos)`);
+  if (v === 'pronto') { ok(!/1 M.VEL S/.test(L), `${nm}: aviso de plano junto num móvel sozinho`); ['loja', 'pedido', 'manual', 'roteiro'].forEach(d => { const t = PDFS[d](R, J).output(); ok(t.includes(J.cod) && (d === 'manual' ? /VEL A\./ : /1 M.VEL S/).test(t), `${nm}: ${d} sem o aviso de onde está a quantidade final`); }); }
+  // módulo aberto na tela = mesmo código do PDF
+  if (p.modulos) { const RP = MOVEL.calcProjeto(cp(p)); p.modulos.forEach((mm, k) => { const q = cp(p); ['L', 'A', 'P', 'opt', 'andares', 'colL'].forEach(c => { if (mm[c] === undefined) delete q[c]; else q[c] = cp(mm[c]); }); q.mi = k;
+    const pl = q.pilha; if (pl && pl.alta && (MOVEL.emTorres(q) ? mm.nivel < pl.alta : k < pl.alta && q.modulos.length > pl.alta)) q.opt.semPorta = true; else delete q.opt.semPorta;
+    const r = MOVEL.calcular(q); ok(MOVEL.codigosDoProjeto(r, RP), `${nm}: o módulo ${k + 1} aberto não acha as peças dele no projeto`);
+    r.pecas.forEach(x => ok(RP.pecas.some(y => y.id === x.id && y.nome === x.nome && y.L === x.L && y.C === x.C), `${nm}: módulo ${k + 1}, a ${x.id} da tela não é a ${x.id} do PDF`));
+    const ids = r.pecas.map(x => x.id); r.chapas.forEach(E => E.chapas.forEach(c => c.pecas.forEach(x => ok(ids.includes(x.id), `${nm}: módulo ${k + 1}, o plano de corte mostra ${x.id}, que não está na lista`)))); ok(RP.indiceDe(RP.modDe(k).mod.k) >= 0, `${nm}: módulo ${k + 1} sem volta para a tela`); }); }
+}));
+// ajuda: todo botão "Entenda" abre uma pergunta que existe, e todo botão da resposta funciona
+const ids = AJUDA.ITENS.map(x => x.id), app = ler('app.js'); ok(new Set(ids).size === ids.length, 'Ajuda: pergunta repetida');
+[...app.matchAll(/ajudaBt\('(\w+)'\)/g)].forEach(x => ok(ids.includes(x[1]), 'Ajuda: falta a pergunta ' + x[1])); AJUDA.ITENS.forEach(x => (x.vai || []).forEach(v => ok(AJUDA.IR[v], `Ajuda: botão ${v} não existe`)));
+// versão igual em todo lugar, e todo arquivo da página guardado para funcionar sem internet
+const ver = PDFS.APP.ver, sw = ler('sw.js'), ix = ler('index.html'); ok(sw.includes(`'csm-v1-${ver}'`), 'versão do sw.js diferente da do pdf.js');
+[...ix.matchAll(/<script src="([^"?]+)(?:\?v=(\w+))?"/g)].forEach(x => { ok(sw.includes(`'${x[1]}'`), `${x[1]} não fica guardado para usar sem internet`); if (x[2]) ok(ver.endsWith(x[2]), `${x[1]} com versão antiga no index.html`); });
+falhas.slice(0, 20).forEach(f => console.log('  ✗ ' + f)); console.log(`Códigos: ${n} conferências (tela, PDFs, etiquetas, quantidade final e ajuda), ${falhas.length} com problema`); process.exitCode = falhas.length ? 1 : 0;

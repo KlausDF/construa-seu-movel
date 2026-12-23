@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19l', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19m', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -100,12 +100,12 @@ function medidasPdf(c, r) {
 }
 
 // plano de corte desenhado: uma chapa por bloco, peças coloridas com o Nº
-function corPdf(id) { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 360; h = (h * 47) % 360; const f = k => { const a = 0.6 * Math.min(0.82, 1 - 0.82); const kk = (k + h / 30) % 12; return Math.round(255 * (0.82 - a * Math.max(-1, Math.min(kk - 3, 9 - kk, 1)))); }; return [f(0), f(8), f(4)]; }
+function corPdf(id) { const h = MOVEL.matiz(id); const f = k => { const a = 0.6 * Math.min(0.82, 1 - 0.82); const kk = (k + h / 30) % 12; return Math.round(255 * (0.82 - a * Math.max(-1, Math.min(kk - 3, 9 - kk, 1)))); }; return [f(0), f(8), f(4)]; }
 function planoPdf(c, r, op) {
   op = op || {};
   const doc = c.doc, CH = r.chapas.ch || MOVEL.CHAPA;
   c.h3('Plano de corte (estimativa, chapa de ' + MOVEL.mmChapa(CH) + ')');
-  c.p('Cada cor é uma peça (Nº da tabela). Cinza com tracejado verde = sobra; ' + (op.sobraS ? 'as sobras numeradas (S1, S2...) estão na lista abaixo de cada chapa.' : 'as sobras com letra (A, B, C...) estão na lista abaixo de cada chapa.') + ' Medidas de corte em mm. A loja pode fazer outro plano no programa dela; este serve para saber quantas chapas comprar.', { fs: 8.5 });
+  c.p('Cada cor é uma peça (Nº da tabela). Cinza com tracejado verde = sobra; as sobras (S1, S2...) estão na lista abaixo de cada chapa. Medidas de corte em mm. A loja pode fazer outro plano no programa dela; este serve para saber quantas chapas comprar.', { fs: 8.5 });
   let kS = 0; const uteis = ch => (ch.sobras || []).filter(q => Math.min(q.w, q.h) >= 60);
   r.chapas.forEach(e => e.chapas.forEach((ch, i) => {
     const Wm = ch.meia ? CH.L / 2 : CH.L, s = 182 / CH.L, w = Wm * s, hh = CH.C * s;
@@ -114,17 +114,27 @@ function planoPdf(c, r, op) {
     doc.setFillColor(227, 229, 232); doc.setDrawColor(80, 80, 80); doc.setLineWidth(0.3); doc.rect(14, c.y, w, hh, 'FD');
     ch.pecas.forEach(q => { const x = 14 + q.x * s, y = c.y + q.y * s, qw = q.w * s, qh = q.h * s;
       doc.setFillColor(...corPdf(q.id)); doc.setDrawColor(50, 50, 50); doc.setLineWidth(0.2); doc.rect(x, y, qw, qh, 'FD');
-      const m = Math.min(qw, qh); if (m > 4) { doc.setFont('helvetica', 'bold'); doc.setFontSize(Math.max(5, Math.min(9, m * 0.9))); doc.setTextColor(20, 20, 20); doc.text(q.id, x + qw / 2, y + qh / 2 + (m > 12 ? -0.5 : 1), { align: 'center' });
+      const m = Math.min(qw, qh); if (m > 2.2) { const emPe = qh > qw * 1.2 && qw < 12, comp = emPe ? qh : qw; doc.setFont('helvetica', 'bold'); doc.setTextColor(20, 20, 20); let fs = Math.max(4.5, Math.min(9, m * 1.5)); doc.setFontSize(fs); fs = Math.max(4, Math.min(fs, fs * (comp - 1) / doc.getTextWidth(q.id))); doc.setFontSize(fs);
+        if (emPe) doc.text(q.id, x + qw / 2 + fs * 0.12, y + qh / 2 + doc.getTextWidth(q.id) / 2, { angle: 90 }); else doc.text(q.id, x + qw / 2, y + qh / 2 + (m > 12 ? -0.5 : fs * 0.12), { align: 'center' });
         if (m > 12) { doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.text(`${n(q.w)} x ${n(q.h)}`, x + qw / 2, y + qh / 2 + 3.2, { align: 'center' }); } } });
-    const let1 = uteis(ch).map(q => ({ q, l: op.sobraS ? 'S' + (++kS) : kS < 26 ? String.fromCharCode(65 + kS++) : 'S' + (++kS) }));
+    const let1 = uteis(ch).map(q => ({ q, l: 'S' + (++kS) }));
     doc.setDrawColor(30, 123, 60); doc.setLineWidth(0.35); doc.setLineDash([1.2, 0.8]); (ch.sobras || []).forEach(q => doc.rect(14 + q.x * s + 0.4, c.y + q.y * s + 0.4, q.w * s - 0.8, q.h * s - 0.8)); doc.setLineDash([]);
     let1.forEach(({ q, l }) => { const rr = Math.max(1.8, Math.min(4, Math.min(q.w, q.h) * s / 2 - 0.5)), cx = 14 + (q.x + q.w / 2) * s, cy = c.y + (q.y + q.h / 2) * s; doc.setFillColor(30, 123, 60); doc.circle(cx, cy, rr, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(rr * 3.2); doc.text(l, cx, cy + rr * 0.42, { align: 'center' }); doc.setTextColor(0, 0, 0); });
     ch._let = let1;
     if (e.veio !== undefined ? e.veio : r.chapas.veio) { doc.setDrawColor(138, 90, 43); doc.setLineWidth(0.5); const yy = c.y + hh + 3; doc.line(14 + w - 40, yy, 14 + w - 4, yy); doc.line(14 + w - 7, yy - 1.5, 14 + w - 4, yy); doc.line(14 + w - 7, yy + 1.5, 14 + w - 4, yy); doc.setFontSize(7.5); doc.setTextColor(138, 90, 43); doc.text('sentido do veio', 14 + w - 42, yy + 1, { align: 'right' }); doc.setTextColor(0, 0, 0); c.y += 4; }
     c.y += hh + 4;
-    if (ch._let.length) c.p('Sobras desta chapa (letra no desenho): ' + ch._let.map(({ q, l }) => `${l}) ${n(Math.round(Math.max(q.w, q.h)))} x ${n(Math.round(Math.min(q.w, q.h)))} mm, ${MOVEL.usoSobra(q.w, q.h)}`).join('; ') + '.', { fs: 8 }); delete ch._let;
+    if (ch._let.length) c.p('Sobras desta chapa: ' + ch._let.map(({ q, l }) => `${l}) ${n(Math.round(Math.max(q.w, q.h)))} x ${n(Math.round(Math.min(q.w, q.h)))} mm, ${MOVEL.usoSobra(q.w, q.h)}`).join('; ') + '.', { fs: 8 }); delete ch._let;
   }));
   (C => C.lista.forEach(cc => c.p(cc.tipo === 'Branco' ? `MDF ${cc.txt}: pergunte se a loja vende meia chapa ou só o pedaço usado. Se comprar inteira, peça as sobras cortadas nas medidas acima.` : `MDF ${cc.txt}: a loja costuma vender só a chapa inteira. A sobra é sua: peça para cortar nas medidas acima e levar junto.`, { fs: 8 })))(op.cores ? { lista: op.cores } : CORS(r.p.opt));
+}
+
+// plano junto (Klaus 23/12): todo documento de um móvel só diz que a conta é de um móvel e onde está a quantidade final. J vem do app: { letra, n, cod, cli }
+const codJunto = (nome, ps) => 'CLI-' + String(nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, '').slice(0, 6).toUpperCase() + '-' + ps.map(x => String(x.id || '').slice(-3).toUpperCase()).join('');
+function juntoPdf(c, r, J, tipo) {
+  if (!J) return; const q = r.pecas.reduce((s, x) => s + x.qtd, 0), ex = r.pecas[0].id, doc = `"Plano de corte junto" (código ${J.cod})`;
+  if (tipo === 'loja') c.box('QUANTIDADE DE 1 MÓVEL SÓ.', `Este pedido tem as ${q} peças de um móvel. O cliente tem ${J.n} móveis que podem ser cortados juntos. Se a loja recebeu também o ${doc}, use só ele: estas peças já estão lá, com a letra ${J.letra} na frente (${ex} = ${J.letra}-${ex}). Não corte pelos dois.`, [255, 243, 205], [224, 168, 0]);
+  else if (tipo === 'manual') c.box(`ESTE É O MÓVEL ${J.letra}.`, `As quantidades deste manual são de 1 móvel (${q} peças). Se os ${J.n} móveis foram cortados juntos, separe as peças com a letra ${J.letra} na etiqueta: ${J.letra}-${ex} é a peça ${ex} deste manual. A quantidade final dos ${J.n} móveis está no PDF ${doc}.`, [255, 243, 205], [224, 168, 0]);
+  else c.box('QUANTIDADE DE 1 MÓVEL SÓ.', `Este documento conta as ${q} peças de um móvel. Para cortar os ${J.n} móveis de ${J.cli} numa compra só, a quantidade final está no PDF ${doc}, e é só ele que vai para a loja. Nele, este é o móvel ${J.letra} (${ex} = ${J.letra}-${ex}). Para cortar separado, mande o "Pedido para a loja" de cada móvel. Nunca mande os dois: a loja pode cortar em dobro.`, [255, 243, 205], [224, 168, 0]);
 }
 
 // cursor de texto simples com quebra de página
@@ -173,7 +183,7 @@ function tabelaPecas(c, r) {
     r.pecas.map(x => [x.id, x.nome, mmcm(x.L, x.C), mmcm(x.cL, x.cC), x.esp, x.qtd, x.corTxt || r.p.opt.cor, x.fitaTxt]), [11, 52, 24, 26, 11, 10, 18, 30]);
 }
 
-function pedido(r) {
+function pedido(r, J) {
   const p = r.p, o = p.opt, doc = novo('Pedido de orçamento: ' + p.nome);
   capa(doc, r, 'Pedido completo (construtor)', `Referência de quem vai construir: medidas finais e de corte, avisos e o que fazer em caso de divergência. Para a loja, envie o Pedido para a loja, com o mesmo código. ${descricao(r)}`);
   doc.addPage(); const c = cursor(doc);
@@ -181,7 +191,7 @@ function pedido(r) {
   c.box('Este documento é a sua referência.', `Ele tem as duas medidas (final e de corte), os avisos e o que fazer em caso de divergência. Para a loja, envie o "Pedido para a loja", que é curto e só tem o necessário para cortar e orçar. Os dois têm o mesmo código: ${codigo(p)}. Nunca misture documentos com códigos diferentes. Se a loja pedir as medidas de corte, envie a tabela de peças deste documento.`, [234, 241, 251], [21, 101, 192]);
   c.p(`Móvel pronto: ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura${o.rodizio.usa ? ' (com rodízio de ' + n(o.rodizio.h / 10) + ' cm)' : r.rp ? ' (com rodapé de ' + n(r.hRod / 10) + ' cm)' : r.bs ? ' (sobre uma base solta de ' + n(r.bs.h / 10) + ' cm)' : ''} × ${n(p.P / 10)} cm de profundidade. MDF ${corDesc(o)}.`);
   if (lojasLinha(p)) c.p(lojasLinha(p) + (ferrOutra(p) ? ' Leve o pedido de ferragens para a loja ' + ferrOutra(p) + ' e confira se as marcas são as mesmas da ficha (corrediça, perfil, rodízio).' : ''), { fs: 9 });
-  medidasPdf(c, r);
+  juntoPdf(c, r, J); medidasPdf(c, r);
   // ATENÇÃO
   c.h2('ATENÇÃO NA HORA DA COMPRA', RED);
   c.p('Estas peças compradas definem medidas do móvel. Confira cada uma antes de cortar.', { fs: 8.5 });
@@ -235,10 +245,10 @@ const temCava = r => r.pecas.some(x => /^cav/.test(x.cod || ''));
 function txtCava(r) { const o = r.p.opt, cv = MOVEL.cavaDe(o), ids = r.pecas.filter(x => /^cav/.test(x.cod || '')).map(x => x.id);
   return `Não há puxador comprado nem usinagem: a cava é reta, sem inclinação, feita com as peças ${ids.join(', ')}, cortadas em esquadro. As medidas das portas e das frentes já descontam a abertura de ${n(cv.h)} mm: corte como está na lista. Elas levam a fita indicada na lista, passada na máquina. Se a máquina da loja não pegar tira de ${n(cv.tira)} mm de largura, avise antes de cortar: no app, em Puxador > Editar, dá para usar tira mais larga.`; }
 // rasgo do fundo da gaveta (Klaus 23/12): uma linha por peça que leva o canal
-function rasgoPdf(c, r, sec) {
+function rasgoPdf(c, r, sec, L) {
   const l = r.pecas.filter(x => x.rasgo), rm = (r.mods || [r]).find(m => m.pecas.some(x => x.rasgo)); if (!l.length || !rm) return false;
-  c.need(100); c.h2(`${sec}. Usinagem: rasgo para o fundo das gavetas`);
-  c.tab(['Nº', 'Peça', 'Qtd', 'Largura × fundura do rasgo', 'Da borda de baixo até o rasgo', 'Comprimento do rasgo'], l.map(x => [x.id, x.nome + (x.modulo ? ' [' + x.modulo + ']' : ''), x.qtd, `${n(x.rasgo.larg)} × ${n(x.rasgo.prof)} mm`, n(x.rasgo.y) + ' mm', `${n(x.rasgo.comp)} mm, de ponta a ponta`]), [12, 58, 12, 34, 34, 32]);
+  c.need(100); c.h2(`${sec}. Usinagem: rasgo para o fundo das gavetas${L ? ' - móvel ' + L : ''}`);
+  c.tab(['Nº', 'Peça', 'Qtd', 'Largura × fundura do rasgo', 'Da borda de baixo até o rasgo', 'Comprimento do rasgo'], l.map(x => [(L ? L + '-' : '') + x.id, x.nome + (x.modulo ? ' [' + x.modulo + ']' : ''), x.qtd, `${n(x.rasgo.larg)} × ${n(x.rasgo.prof)} mm`, n(x.rasgo.y) + ' mm', `${n(x.rasgo.comp)} mm, de ponta a ponta`]), [12, 58, 12, 34, 34, 32]);
   c.p(`Rasgo reto numa face só, a de dentro da gaveta. ${l.some(x => x.cod !== 'cavT') ? 'Nas laterais, na frente interna e na traseira, a borda de baixo é a que não tem fita. ' : ''}${l.some(x => x.cod === 'cavT') ? 'Na frente larga, marque a borda de baixo a lápis antes de fazer o rasgo. ' : ''}O rasgo é 0,5 mm mais largo que a chapa do fundo: teste com um pedaço dela na primeira peça. O fundo entra ${n(rm.gavs[0].fg.prof - 1)} mm, e a medida dele já conta isso.`, { fs: 8.5 });
   c.fig(DESENHO.FIGS.fundoGav(rm), 58);
   return true;
@@ -291,14 +301,29 @@ function USIN(r, x) {
 // lojas do projeto: chapas e ferragens podem ser de lojas diferentes (cada uma com as marcas dela)
 function lojasLinha(p) { const L = p.lojas || {}, a = L.chapas && L.chapas.nome, b = L.ferragens && L.ferragens.nome; if (!a && !b) return ''; return a && b && a === b ? `Loja: ${a} (chapas, corte, fita e ferragens).` : `Loja das chapas, do corte e da fita: ${a || 'a definir'}. Loja das ferragens: ${b || 'a definir'}.`; }
 const ferrOutra = p => { const L = p.lojas || {}; return L.chapas && L.ferragens && L.chapas.id !== L.ferragens.id ? L.ferragens.nome : ''; };
-function loja(r) {
+function obsLoja(r) {
+  const o = r.p.opt, obs = [];
+  if (o.puxador.tipo === 'perfil' && o.puxador.pos === 'lado' && (r.portas || []).length) obs.push(`As portas ${r.idDe('porta')} levam o perfil puxador em pé, na borda do lado oposto à dobradiça: a chapa da porta já desconta ${o.puxador.h} mm na largura.`);
+  if (r.nGav && o.puxador.tipo === 'perfil') obs.push(`As frentes ${r.idDe('frente')} são em MDF de 18 mm porque levam perfil puxador de alumínio para chapa de 18 mm.`);
+  if (temCava(r)) obs.push('Puxador cava reto: ' + txtCava(r));
+  return obs;
+}
+// usinagem que a loja faz (recorte da grelha, furos das dobradiças, rasgo do fundo): a mesma no pedido de um móvel e no plano junto (L = letra do móvel)
+function usinLoja(c, r, sec, L) {
+  const p = r.p, o = p.opt, mv = L ? ' - móvel ' + L : '', cod = t => L ? String(t).replace(/\bP(?=\d)/g, L + '-P') : t;
+  (r.mods || [r]).forEach(rm => { if (rm.forno && rm.emb) { c.need(85); c.h2(`${sec++}. Usinagem: só na peça ${cod(rm.idDe('fundo'))} (vista pela face de trás)${rm.mod ? ' - ' + rm.mod.nome : ''}${mv}`); c.fig(DESENHO.FIGS.fundo(rm), 70); c.p(`Recorte da grelha: ${o.grelha.L} × ${o.grelha.A} mm (confirmar pela grelha comprada), ${rm.nCol > 1 ? 'a ' + n(rm.usin.gx) + ' mm da borda esquerda (vista de trás)' : 'centralizado'}, a 40 mm da borda de cima. Furo de 80 mm: centro a ${n(rm.usin.px)} mm da borda esquerda (vista de trás) e a ${n(rm.forno.y0 - rm.t + 80)} mm de baixo.`); } });
+  (r.mods || [r]).forEach(rm => { if (rm.nPor) { c.need(80); c.h2(`${sec++}. Usinagem: furos das dobradiças nas portas ${cod(rm.idDe('porta'))}${rm.mod ? ' - ' + rm.mod.nome : ''}${mv}`); c.lista(txtPortas(rm)); c.fig(DESENHO.FIGS.porta(rm, 0), 60); c.p(({ sim: 'Furação por conta da loja: peço incluir no orçamento.', nao: 'Não precisa furar: o cliente faz em casa com broca de 35 mm (ver manual). Os desenhos são só referência.' })[(p.corte || {}).furos] || 'Se a loja não fizer a furação, o cliente faz em casa com broca de 35 mm (ver manual).', { fs: 8.5 }); } });
+  if (rasgoPdf(c, r, sec, L)) { sec++; if ((p.corte || {}).rasgo !== 'sim') c.p('Se a loja não faz este rasgo, avise antes de cortar: o app troca a forma de prender o fundo e refaz as medidas das gavetas.', { fs: 8.5, b: true }); }
+  return sec;
+}
+function loja(r, J) {
   const p = r.p, o = p.opt, doc = novo('Pedido para a loja: ' + p.nome), cod = codigo(p);
   capa(doc, r, 'Pedido para a loja', `Pedido de orçamento sem preços: a loja faz o plano de corte e o orçamento. ${descricao(r)}`);
   doc.addPage(); const c = cursor(doc);
   c.h2('Pedido para a loja: corte, fita e ferragens');
   c.tab(['Código do pedido', 'Versão', 'Data', 'Cliente', 'Contato para dúvidas'], [[cod, 'v' + p.versao, hoje(), (p.cli.nome || '-') + (p.cli.tel ? ' · ' + p.cli.tel : ''), (p.prof.nome || p.cli.nome || '-') + (p.prof.tel ? ' · ' + p.prof.tel : '')]], [36, 16, 22, 52, 56]);
   c.box('', `Orçar e cortar as peças abaixo em MDF ${corDesc(o)}, com fita ${o.fitaLarg} × ${n(o.fita)} mm da mesma cor de cada peça${CORS(o).duas ? ' (a cor de cada peça está na coluna Cor)' : ''}. Este pedido tem o mesmo código do pedido completo do cliente (${cod}). Se receber outro pedido deste móvel com código diferente, confirme com o cliente qual vale.`, [234, 241, 251], [21, 101, 192]);
-  medidasPdf(c, r);
+  juntoPdf(c, r, J, 'loja'); medidasPdf(c, r);
   if (lojasLinha(p)) c.p(lojasLinha(p) + ' As medidas do projeto seguem as marcas dessas lojas.', { fs: 9 });
   c.h2('1. Peças');
   const corte = (p.corte || {}).desconta === 'nao';   // Ficha da loja: o programa dela não desconta a fita, então o pedido já sai descontado
@@ -314,16 +339,11 @@ function loja(r) {
   const FC2 = FITAC(r); Object.keys(FC2).forEach(cn => Object.keys(FC2[cn]).forEach(l => { let m = 0; Object.keys(FC2[cn][l]).forEach(e => m += FC2[cn][l][e]); tot += m; ft.push([`${cn} ${l} × ${n(o.fita)} mm`, n(m / 1000) + ' m (com 5 cm de sobra por borda)', MOVEL.rolosFita(m).txt]); }));
   c.tab(['Fita', 'Metragem', 'Ou em rolos'], ft, [70, 62, 50]);
   let sec = 3;
-  (r.mods || [r]).forEach(rm => { if (rm.forno && rm.emb) { c.need(85); c.h2(`${sec++}. Usinagem: só na peça ${rm.idDe('fundo')} (vista pela face de trás)${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.fig(DESENHO.FIGS.fundo(rm), 70); c.p(`Recorte da grelha: ${o.grelha.L} × ${o.grelha.A} mm (confirmar pela grelha comprada), ${rm.nCol > 1 ? 'a ' + n(rm.usin.gx) + ' mm da borda esquerda (vista de trás)' : 'centralizado'}, a 40 mm da borda de cima. Furo de 80 mm: centro a ${n(rm.usin.px)} mm da borda esquerda (vista de trás) e a ${n(rm.forno.y0 - rm.t + 80)} mm de baixo.`); } });
-  (r.mods || [r]).forEach(rm => { if (rm.nPor) { c.need(80); c.h2(`${sec++}. Usinagem: furos das dobradiças nas portas ${rm.idDe('porta')}${rm.mod ? ' - ' + rm.mod.nome : ''}`); c.lista(txtPortas(rm)); c.fig(DESENHO.FIGS.porta(rm, 0), 60); c.p(({ sim: 'Furação por conta da loja: peço incluir no orçamento.', nao: 'Não precisa furar: o cliente faz em casa com broca de 35 mm (ver manual). Os desenhos são só referência.' })[(p.corte || {}).furos] || 'Se a loja não fizer a furação, o cliente faz em casa com broca de 35 mm (ver manual).', { fs: 8.5 }); } });
-  if (rasgoPdf(c, r, sec)) { sec++; if ((p.corte || {}).rasgo !== 'sim') c.p('Se a loja não faz este rasgo, avise antes de cortar: o app troca a forma de prender o fundo e refaz as medidas das gavetas.', { fs: 8.5, b: true }); }
+  sec = usinLoja(c, r, sec);
   c.h2(`${sec++}. ${ferrOutra(p) ? 'Ferragens (compradas em ' + ferrOutra(p) + ': só para referência, não orçar)' : 'Ferragens para orçar'}`);
   c.tab(['Item', 'Qtd', 'Especificação'], r.ferragens.map(f => [f.item, f.qtd + (f.un ? ' ' + f.un : ''), f.esp]), [70, 26, 86]);
   c.h2(`${sec++}. Observações`);
-  const obs = [];
-  if (o.puxador.tipo === 'perfil' && o.puxador.pos === 'lado' && (r.portas || []).length) obs.push(`As portas ${r.idDe('porta')} levam o perfil puxador em pé, na borda do lado oposto à dobradiça: a chapa da porta já desconta ${o.puxador.h} mm na largura.`);
-  if (r.nGav && o.puxador.tipo === 'perfil') obs.push(`As frentes ${r.idDe('frente')} são em MDF de 18 mm porque levam perfil puxador de alumínio para chapa de 18 mm.`);
-  if (temCava(r)) obs.push('Puxador cava reto: ' + txtCava(r));
+  const obs = obsLoja(r);
   obs.push('Não troque medida, espessura, cor ou fita sem falar com o cliente: qualquer mudança gera uma nova versão do pedido, com outro código.', 'Ao entregar, o cliente confere cada peça com a trena (até 1 mm de diferença é aceito).');
   c.lista(obs);
   faixas(doc, 'pedido para a loja', p.nome, cod, semMedida(r));
@@ -342,7 +362,7 @@ function gabNota(c, r) {
   if (!g.length) return;
   c.box('Bônus do app: gabaritos de montagem inclusos', `O app Construa seu Móvel já colocou na lista de corte os gabaritos (moldes) em MDF para a montagem: ${g.map(x => x.id + ' ' + x.nome.replace(' (ferramenta)', '')).join(', ')}. Eles saem da sobra da chapa, sem custo a mais, e deixam ${[g.some(x => x.cod === 'gab') ? 'as corrediças na altura certa e iguais dos dois lados' : '', g.some(x => x.cod === 'gabp') ? 'os furos dos pinos das prateleiras na mesma altura' : ''].filter(Boolean).join(' e ')}, sem precisar medir. Não fazem parte do móvel: guarde para o próximo.`, [234, 246, 236], [30, 123, 60]);
 }
-function manual(r) {
+function manual(r, J) {
   const p = r.p, o = p.opt, doc = novo('Manual de montagem: ' + p.nome);
   capa(doc, r, 'Manual de montagem', 'Passo a passo para montar em casa, escrito para quem nunca montou um móvel. ' + descricao(r));
   doc.addPage(); const c = cursor(doc);
@@ -356,7 +376,7 @@ function manual(r) {
   c.h3('Como organizar as peças'); c.lista(TEXTOS.ORGANIZAR);
   c.h3('Como ler os desenhos'); c.p(TEXTOS.LER);
   c.h2('2. Confira as peças, ferragens e ferramentas');
-  figAberta(c, r, 70);
+  juntoPdf(c, r, J, 'manual'); figAberta(c, r, 70);
   c.p('Faça esta conferência assim que receber as peças, de preferência ainda na loja. Peça por peça:', { after: 1 });
   c.lista(['Quantidade: conte as peças de cada número (coluna Qtd).',
     'Medida: meça os dois lados com a trena. Tem que dar a medida final da tabela (já com a fita). Até 1 mm de diferença é normal.',
@@ -364,7 +384,7 @@ function manual(r) {
     'Cor e faces: a cor é a pedida e as duas faces estão sem riscos, manchas ou cantos lascados.',
     'Fita: as bordas com fita são as da coluna "Bordas com fita" e a fita está bem colada, sem pontas soltas.',
     'Usinagem: se a peça tem recorte ou furo, confira o lugar com o desenho do pedido.',
-    'Marque: cole fita crepe na peça, escreva o número (P01, P02...) e marque o quadradinho da linha.'], true);
+    'Marque: cole fita crepe na peça, escreva o código (P01, P02...) e marque o quadradinho da linha. Se a etiqueta vier com letra na frente (A-P01), a letra é o móvel e o resto é o mesmo código.'], true);
   c.p('Na coluna Fita: + = um lado maior fitado, - = um lado menor fitado. Medidas sempre lado maior × lado menor, em mm.', { fs: 8, cor: GRAY });
   c.tab(['OK', 'Nº', 'Peça e onde vai', 'Medida final', 'Esp.', 'Qtd', 'Cor', 'Fita', 'Bordas com fita', 'Usinagem'],
     r.pecas.map(x => ['[  ]', x.id, x.nome + (x.modulo ? ' [' + x.modulo + ']' : '') + '\n' + ONDE(r, x), mmcm(x.L, x.C), x.esp, x.qtd, x.corTxt || o.cor, x.fitaTxt, BORDAS(r, x), USIN(r, x)]), [9, 10, 38, 19, 9, 8, 14, 12, 34, 29], { styles: { fontSize: 7.6, cellPadding: 1.2, valign: 'middle' } });
@@ -516,7 +536,7 @@ function ficha(r) {
   faixas(doc, 'folha para levar à loja', r ? p.nome : 'Para qualquer móvel', r ? cod : ''); return doc;
 }
 
-function roteiro(r) {
+function roteiro(r, J) {
   const p = r.p, o = p.opt, cod = codigo(p), doc = novo('Roteiro de produção: ' + p.nome), c = cursor(doc);
   const cm = v => n(v / 10), pr = p.prof || {}, cl = p.cli || {};
   const nCh = r.chapas.reduce((s, e) => s + e.chapas.filter(x => !x.meia).length, 0), nMeia = r.chapas.reduce((s, e) => s + e.chapas.filter(x => x.meia).length, 0);
@@ -529,6 +549,7 @@ function roteiro(r) {
   c.p(`${p.nome} · ${r.mods ? r.nMods + ' módulos' : cm(p.L) + ' × ' + cm(p.A) + ' × ' + cm(p.P) + ' cm (largura × altura × profundidade)'} · MDF ${corDesc(o)} ${o.t} mm · ${r.pecas.reduce((s, x) => s + x.qtd, 0)} peças · ${nCh} chapa${nCh === 1 ? '' : 's'}${nMeia ? ' + ' + nMeia + (nMeia > 1 ? ' meias' : ' meia') : ''} · montagem: ${esf.nivel}`, { b: true });
   c.box('Como usar:', 'Imprima e faça um item de cada vez, na ordem, marcando o quadradinho. Não pule para a loja antes de terminar as partes 1 a 4. Quando isso virar rotina, desligue o roteiro no app (Documentos > Roteiro de produção).', [234, 241, 251], [21, 101, 192]);
 
+  juntoPdf(c, r, J);
   c.h2('0. Antes de começar');
   [`Separe: este roteiro, trena de 5 m, lápis, celular com o app aberto no projeto ${cod}.`,
     'Todos os documentos deste móvel devem ter o mesmo código e a mesma versão do topo desta folha. Se o código for outro, gere tudo de novo.',
@@ -613,7 +634,7 @@ function etiquetas(doc, C, cli) {
 // plano de corte junto: vários móveis do mesmo cliente numa compra só (Klaus 19/12)
 function cliente(C, info) {
   const nome = info.cli || 'Cliente', pr = info.prof || {}, doc = novo('Plano de corte junto: ' + nome), W = 210;
-  const cod = 'CLI-' + String(nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, '').slice(0, 6).toUpperCase() + '-' + C.projs.map(x => String(x.p.id || '').slice(-3).toUpperCase()).join('');
+  const cod = codJunto(nome, C.projs.map(x => x.p)), q1 = C.pecas[0], qtM = l => C.pecas.reduce((t, x) => t + (x.movel === l ? x.qtd : 0), 0), nPc = C.pecas.reduce((t, x) => t + x.qtd, 0);
   const fch = v => v === 0.5 ? 'meia chapa' : n(v) + (v === 1 ? ' chapa' : ' chapas');
   doc.setFillColor(...NAVY); doc.rect(0, 0, W, 40, 'F');
   doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(APP.nome.toUpperCase(), 14, 13);
@@ -623,37 +644,41 @@ function cliente(C, info) {
   doc.setTextColor(0, 0, 0);
   const c = cursor(doc); c.y = 46;
   c.tab(['Cliente', 'Contato para dúvidas', 'Data'], [[nome + (C.projs[0].p.cli && C.projs[0].p.cli.tel ? ' · ' + C.projs[0].p.cli.tel : ''), (pr.nome || nome) + (pr.tel ? ' · ' + pr.tel : ''), hoje()]], [70, 76, 36]);
-  c.box('', `Orçar e cortar as peças dos ${C.projs.length} móveis abaixo numa compra só. A sobra da chapa de um móvel é usada nas peças do outro. A letra na frente do número diz de qual móvel é a peça (A01 = peça P01 do móvel A). Cada móvel tem o seu manual e o seu pedido; este documento junta só o corte, a fita e as ferragens.`, [234, 241, 251], [21, 101, 192]);
+  c.box('', `Orçar e cortar as peças dos ${C.projs.length} móveis abaixo numa compra só. A sobra da chapa de um móvel é usada nas peças do outro. O código da peça é o mesmo do app e do manual, com a letra do móvel na frente: ${q1.id} = peça ${q1.idOrig} do móvel ${q1.movel}.`, [234, 241, 251], [21, 101, 192]);
+  c.box(`QUANTIDADE FINAL: ${nPc} peças.`, `É a soma dos ${C.projs.length} móveis (${C.projs.map(x => x.letra + ': ' + qtM(x.letra)).join(', ')}). Este é o único documento que vai para a loja: peças, fita e ferragens já estão somadas aqui. O "Pedido para a loja" de cada móvel tem as mesmas peças contadas sozinhas: não some nem corte pelos dois. Para conferir a quantidade de cada peça, use a parte 3.`, [255, 243, 205], [224, 168, 0]);
   { const falta = C.projs.filter(x => semMedida(x.R));
     if (falta.length) medidasPdf(c, falta[0].R); else { const v = {}; C.projs.forEach(x => { if (x.p.medidas) MOVEL.medirCampos(x.p, x.R).filter(m => !m.txt || m.val).forEach(m => { const k = `${m.nome}: ${m.txt ? m.val : n2(m.val) + ' mm'}`; (v[k] = v[k] || []).push(x.letra); }); }); const ks = Object.keys(v);
       if (ks.length) c.box('MEDIDAS REAIS CONFERIDAS:', ks.map(k => k + (v[k].length < C.projs.length ? ` (${v[k].join(', ')})` : '')).join('; ') + '. Se a chapa que vai para a serra tiver mais de 0,3 mm de diferença, pare e avise o cliente.', [230, 245, 234], [30, 123, 60]); } }
   c.h2('1. Móveis');
-  c.tab(['Letra', 'Móvel', 'Medidas por fora (L × A × P)', 'Código do móvel', 'Chapas sozinho'], C.projs.map(({ p, R, letra }) => {
+  c.tab(['Letra', 'Móvel', 'Medidas por fora (L × A × P)', 'Código do móvel', 'Peças', 'Chapas sozinho'], C.projs.map(({ p, R, letra }) => {
     const t = {}; (R.chapas || []).forEach(e => t[e.esp] = (t[e.esp] || 0) + e.chapas.reduce((s, x) => s + (x.meia ? 0.5 : 1), 0));
-    return [letra, p.nome, `${n(p.L / 10)} × ${n(p.A / 10)} × ${n(p.P / 10)} cm`, codigo(p), Object.keys(t).sort((a, b) => b - a).map(e => `${e} mm: ${fch(t[e])}`).join('\n')]; }), [14, 54, 42, 38, 34]);
+    return [letra, p.nome, `${n(p.L / 10)} × ${n(p.A / 10)} × ${n(p.P / 10)} cm`, codigo(p), qtM(letra), Object.keys(t).sort((a, b) => b - a).map(e => `${e} mm: ${fch(t[e])}`).join('\n')]; }), [12, 48, 42, 36, 12, 32]);
   c.h2('2. Quantas chapas');
   const ks = [...new Set(Object.keys(C.sep).concat(Object.keys(C.jun)))];
   c.tab(['MDF', 'Cada móvel sozinho', 'Todos juntos'], ks.map(k => [k, fch(C.sep[k] || 0), fch(C.jun[k] || 0)]), [80, 51, 51]);
   if (C.economia > 0) c.box('ECONOMIA:', `juntando os móveis, a compra cai de ${fch(C.nSep)} para ${fch(C.nJun)} (${fch(C.economia)} a menos).`, [230, 245, 234], [30, 123, 60]);
   else c.box('', `Juntando, a quantidade de chapas é a mesma (${fch(C.nJun)}), mas as sobras ficam maiores e numa chapa só.`, [255, 243, 205], [224, 168, 0]);
   if (C.chapas.veio) c.box('VEIO DA MADEIRA:', 'MDF amadeirado. Não girar as peças no plano de corte: o veio deve ficar no sentido do lado maior de cada peça (a primeira medida da tabela). Gabaritos (ferramenta) podem girar.', [255, 243, 205], [224, 168, 0]);
-  planoPdf(c, { chapas: C.chapas, p: C.projs[0].p }, { sobraS: true, cores: C.cores, titChapa: ch => { const ms = [...new Set(ch.pecas.map(q => q.id[0]))].sort().join(' + '); return ' - móve' + (ms.length > 1 ? 'is ' : 'l ') + ms; } });
-  c.h2('3. Como separar as peças na chegada');
-  c.p('Não precisa medir uma por uma. Peças com a mesma medida de corte, espessura e cor servem em qualquer móvel. 1) Separe pela espessura. 2) Em cada espessura, pela medida maior (comece pelas maiores). 3) Conte e faça uma pilha para cada móvel, como na coluna "Vai para". Marque o quadrado quando terminar a linha.', { fs: 9 });
-  c.tab(['OK', 'Esp.', 'Medida de corte (mm)', 'Cor', 'Qtd', 'Vai para', 'Peças'], C.separa.map(g => ['[  ]', g.esp + ' mm', `${n(g.a)} x ${n(g.b)}`, g.cor, g.qtd, Object.keys(g.por).sort().map(k => `${k}: ${g.por[k]}`).join('  '), g.nomes.join(', ') + ' (' + g.ids.join(', ') + ')']), [10, 14, 30, 22, 10, 28, 68]);
-  c.box('ETIQUETAS:', info.etiquetas ? 'a última parte deste PDF tem uma etiqueta por peça. Imprima em folha A4 de etiquetas 3 x 8 (70 x 37 mm) ou em papel comum, recorte e cole com fita. Se a madeireira imprimir etiquetas no programa de corte, peça para colar com os códigos deste pedido (A01, B01...).' : 'peça para a madeireira imprimir e colar as etiquetas com os códigos deste pedido (A01, B01...). Se ela não fizer, escreva o código a lápis ou em fita crepe na hora de separar.', [234, 241, 251], [21, 101, 192]);
-  c.h2('4. Peças dos ' + C.projs.length + ' móveis');
-  c.p('Medida de corte = medida pronta menos a fita. Lado maior × lado menor, em mm. Fita: + = um lado maior fitado, - = um lado menor fitado.', { fs: 8.5 });
-  c.tab(['Nº', 'Peça', 'Medida pronta (com fita)', 'Medida de corte', 'Esp.', 'Qtd', 'Cor', 'Fita'], C.pecas.map(x => [x.id, x.nome + (x.modulo ? ' [' + x.modulo + ']' : ''), mmcm(x.L, x.C), mmcm(x.cL, x.cC), x.esp, x.qtd, x.corTxt || '', x.fitaTxt]), [12, 50, 28, 28, 11, 10, 20, 23]);
+  planoPdf(c, { chapas: C.chapas, p: C.projs[0].p }, { cores: C.cores, titChapa: ch => { const ms = [...new Set(ch.pecas.map(q => q.id[0]))].sort().join(' + '); return ' - móve' + (ms.length > 1 ? 'is ' : 'l ') + ms; } });
+  c.h2('3. Quantidade final de cada peça e como separar na chegada');
+  c.p('A coluna Qtd é a quantidade final, já somando todos os móveis. Na chegada, não precisa medir uma por uma: peças com a mesma medida de corte, espessura e cor servem em qualquer móvel. 1) Separe pela espessura. 2) Em cada espessura, pela medida maior (comece pelas maiores). 3) Conte e faça uma pilha para cada móvel, como na coluna "Vai para". Marque o quadrado quando terminar a linha.', { fs: 9 });
+  c.tab(['OK', 'Esp.', 'Medida de corte (mm)', 'Cor', 'Qtd', 'Vai para', 'Peças'], C.separa.map(g => ['[  ]', g.esp + ' mm', `${n(g.a)} x ${n(g.b)}`, g.cor, g.qtd, Object.keys(g.por).sort().map(k => `${k}: ${g.por[k]}`).join('  '), g.nomes.join(', ') + ' (' + g.ids.join(', ') + ')']).concat([['', '', '', 'Total', nPc, C.projs.map(x => x.letra + ': ' + qtM(x.letra)).join('  '), 'Todas as peças']]), [10, 14, 30, 22, 10, 28, 68]);
+  c.box('ETIQUETAS:', info.etiquetas ? 'a última parte deste PDF tem uma etiqueta por peça. Imprima em folha A4 de etiquetas 3 x 8 (70 x 37 mm) ou em papel comum, recorte e cole com fita. Se a madeireira imprimir etiquetas no programa de corte, peça para colar com os códigos deste pedido (A-P01, B-P01...).' : 'peça para a madeireira imprimir e colar as etiquetas com os códigos deste pedido (A-P01, B-P01...). Se ela não fizer, escreva o código a lápis ou em fita crepe na hora de separar.', [234, 241, 251], [21, 101, 192]);
+  c.h2('4. Peças, móvel por móvel');
+  c.p('Aqui a coluna Qtd é de cada móvel. A soma está na parte 3. Medida de corte = medida pronta menos a fita. Lado maior × lado menor, em mm. Fita: + = um lado maior fitado, - = um lado menor fitado.', { fs: 8.5 });
+  c.tab(['Nº', 'Peça', 'Medida pronta (com fita)', 'Medida de corte', 'Esp.', 'Qtd', 'Cor', 'Fita'], C.pecas.map(x => [x.id, x.nome + (x.modulo ? ' [' + x.modulo + ']' : ''), mmcm(x.L, x.C), mmcm(x.cL, x.cC), x.esp, x.qtd, x.corTxt || '', x.fitaTxt]), [15, 47, 28, 28, 11, 10, 20, 23]);
   c.h2('5. Fita de borda (com 5 cm de sobra por borda)');
   const fk = Object.keys(C.fita); let tot = 0;
   c.tab(['Fita', 'Peças de', 'Metros', 'Rolos'], fk.map(k => { const [cn, l, e] = k.split('|'); tot += C.fita[k]; return [`${cn} ${l} mm`, e + ' mm', n(C.fita[k] / 1000) + ' m', MOVEL.rolosFita(C.fita[k]).txt]; }).concat([['Total', '', n(tot / 1000) + ' m', '']]), [70, 30, 36, 46]);
   c.h2('6. Ferragens (já com cerca de 10% de reserva)');
   c.tab(['Item', 'Qtd', 'Detalhe'], C.ferragens.map(f => [f.item, f.qtd + (f.un ? ' ' + f.un : ''), f.esp || '']), [70, 20, 92]);
+  let sec = 7; C.projs.forEach(x => { sec = usinLoja(c, x.R, sec, x.letra); });   // sem isto a loja que recebe só este PDF não faria os furos e rasgos (23/12)
+  { const ob = C.projs.flatMap(x => obsLoja(x.R).map(t => `Móvel ${x.letra}: ` + t.replace(/\bP(?=\d)/g, x.letra + '-P'))); c.h2(`${sec}. Observações`);
+    c.lista(ob.concat('Não troque medida, espessura, cor ou fita sem falar com o cliente.', 'Ao entregar, o cliente confere cada peça com a trena (até 1 mm de diferença é aceito).')); }
   faixas(doc, 'plano de corte junto', nome, cod, C.projs.some(x => semMedida(x.R)) ? NAO_CORTAR : '');
   if (info.etiquetas) etiquetas(doc, C, nome);
   return doc;
 }
 
-root.PDFS = { cliente, pedido, loja, manual, contrato, roteiro, ficha, APP, codigo, descricao };
+root.PDFS = { cliente, pedido, loja, manual, contrato, roteiro, ficha, APP, codigo, codJunto, descricao };
 })(this);
