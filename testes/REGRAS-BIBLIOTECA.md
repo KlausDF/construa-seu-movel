@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 31 · 23/12/2026 (Brasília) · app 2026-12-19j**
+**Código REG-BIB · versão 32 · 23/12/2026 (Brasília) · app 2026-12-19k**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -43,6 +43,12 @@ Pedido do Klaus: uma folha para ticar na loja, e o app se ajustar ao que ela ent
 - **L4. O que vira aviso com solução.** Espessura que a loja não tem, tira que ela não corta e tira em que ela não passa fita.
 - **L5. Teste.** `testes/teste-ficha-loja.js` ajusta todos os modelos a 4 lojas diferentes, gera os PDFs e estraga 4 contas de propósito. Faz parte da rotina.
 - **L6. "Vou à loja".** O botão em Documentos baixa a folha, o pedido para a loja e o pedido completo. Se houver aviso vermelho, só a folha sai.
+
+## F. Fotos da biblioteca (Klaus, 23/12, app 19k)
+
+- **F1.** Todo modelo pronto tem foto realista na tela de escolher. A foto sai das peças exatas do 3D (`ferramentas/fotos`), nunca de IA que inventa a imagem.
+- **F2.** Móvel branco precisa de contraste: parede de cor média, sombra marcada e frestas visíveis.
+- **F3.** `testes/teste-fotos.js` reprova se faltar foto ou se o modelo mudar e a foto ficar antiga. Faz parte da rotina.
 
 ## A. Regras fixas do Klaus
 

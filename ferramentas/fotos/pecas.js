@@ -1,0 +1,7 @@
+const vm=require('vm'),fs=require('fs');const ctx={console,Math};vm.createContext(ctx);['calc.js','modelos.js','desenho.js','desenho3d.js'].forEach(f=>vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../..',f),'utf8'),ctx));
+const [M,D,T]=vm.runInContext('[MOVEL,MODELOS,DESENHO3D]',ctx);const o={};
+for(const m of D.lista){const p=D.criar(m.id);const R=M.ehMulti(p)?M.calcProjeto(p):M.calcular(p);const l=(R.mods||[R]).map(r=>({mod:r.mod||null,p:{L:r.p.L,A:r.p.A,P:r.p.P,parede:r.p.opt.parede},bx:T.caixas(r,false).filter(b=>!b.casa),pux:(r.p.opt.puxador||{}).tipo}));
+const al=[].concat(...l.map(q=>q.bx));const cs=[...new Set(al.map(b=>b.c&&b.c.toString(16)))].join(),ks=[...new Set(al.flatMap(b=>Object.keys(b)).filter(k=>!'x,y,z,w,h,d,c,cod,frente,gav,interno,porta,furos,fx,fy,bloco'.split(',').includes(k)))].join();
+const todasB=T.caixas(R,false).filter(b=>!b.casa); o[m.id]={bx:todasB,pux:(p.opt.puxador||{}).tipo,puxM:l.map(q=>q.pux),p:{L:p.L,A:p.A,P:p.P,parede:p.opt.parede,pilha:p.pilha,kit:p.kit,lado:p.lado,altChao:p.opt.altChao},mods:l,nome:m.nome,cat:m.cat};
+console.log(m.id,m.cat,p.L,p.A,p.P,p.opt.parede?'PAREDE':'',R.mods?R.mods.map(r=>[r.mod.x,r.mod.y,r.mod.ox,r.mod.oy,r.p.L,r.p.A].join(':')).join(' ')+JSON.stringify(Object.keys(R.mods[0].mod))+JSON.stringify([p.pilha,p.kit,p.lado]).slice(0,120):'',cs,'|',ks,'|',(p.opt.puxador||{}).tipo);}
+fs.writeFileSync(__dirname+'/g.json',JSON.stringify(o));

@@ -957,6 +957,8 @@ $('#dlgBody').addEventListener('click', e => {
 function profSalvo() { try { return JSON.parse(localStorage.getItem('csm_prof_v1')) || null; } catch (e) { return null; } }
 // novo = móvel começado agora: já nasce ajustado à loja de sempre. Projeto recebido ou aberto nunca muda sozinho
 function iniciar(x, novo) { x.id = novoId(); x.historico = []; const pr = profSalvo(); if (pr) x.prof = pr; p = x; const lp = novo && lojas().find(l => l.padrao); if (lp) { lojaAplicar('chapas', lp); if (lp.ferr) lojaAplicar('ferragens', lp); } pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); window.scrollTo(0, 0); }
+// foto realista de cada modelo pronto (Klaus 22/12), feita com as peças do 3D (ferramentas/fotos). Sem foto ou sem internet, aparece o desenho que está por baixo
+const fotoModelo = m => m.id === 'livre' ? '' : `<img src="fotos/${m.id}.jpg?f=1" alt="Foto de exemplo: ${esc(m.nome)}" loading="lazy" decoding="async" onerror="this.remove()">`;
 function miniatura(x) { const rr = x.modulos ? MOVEL.calcProjeto(x) : MOVEL.calcular(x), v = DESENHO.vistas(rr); if (rr.mods) return DESENHO.svg(Object.assign({}, v, { items: v.items.filter(i => i.k !== 'd' && i.k !== 't') })); return DESENHO.svg({ w: x.L + 60, h: v.h, x0: -60, y0: -20, items: v.items.filter(i => i.k !== 'd' && i.k !== 't' && (i.x === undefined || i.x < x.L + 30) && (i.x1 === undefined || i.x1 < x.L + 30)) }); }
 // ---------- Duplicar espelhado e Juntar sobras do cliente (Klaus 19/12) ----------
 // Espelhado: o mesmo móvel do outro lado do quarto (colunas e porta trocam de lado). Juntar sobras: os móveis do mesmo
@@ -1159,9 +1161,10 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { const i = e.target; if (!i.dataset.zi || !WZ) return; const k = i.dataset.zi; if (k === 'nome') WZ.nome = i.value; else { const v = parseFloat(String(i.value).replace(',', '.')); if (v > 0) WZ[k] = v; } zRender(); });
 function escolherModelo(primeira) {
   const card = m => { const x = MODELOS.criar(m.id), rr = x.modulos ? MOVEL.calcProjeto(x) : MOVEL.calcular(x), e = TEXTOS.esforco(rr);
-    return `<button class="mod" data-mod="${m.id}" data-nivel="${e.nivel}">${miniatura(x)}<b>${esc(m.nome)}</b><span class="nvl ${e.nivel}">${e.txt.replace('cerca de ', '')}</span><br><span>${esc(m.desc)}</span></button>`; };
+    return `<button class="mod" data-mod="${m.id}" data-nivel="${e.nivel}"><span class="ft">${miniatura(x)}${fotoModelo(m)}</span><b>${esc(m.nome)}</b><span class="nvl ${e.nivel}">${e.txt.replace('cerca de ', '')}</span><br><span>${esc(m.desc)}</span></button>`; };
   dialogo(`<h3 style="margin-top:0">${primeira ? 'Bem-vindo! Escolha um modelo para começar' : 'Novo móvel: escolha um modelo'}</h3>
   <p class="hint">Depois é só mudar as medidas e as opções. O app faz todas as contas, os desenhos e os documentos. O tempo de montagem vai de quem já monta móveis até quem monta pela primeira vez.</p>
+  <p class="hint">📷 As fotos mostram o modelo com as medidas de fábrica. Os objetos de decoração não fazem parte do móvel.</p>
   <div class="filtro"><button class="on" data-nv="">Todos</button><button data-nv="Fácil">Fácil</button><button data-nv="Médio">Médio</button><button data-nv="Difícil">Difícil</button></div>
   ${MODELOS.CATS.map(c => `<div class="catb"><h4 class="cat">${c}</h4><div class="mods">${MODELOS.lista.filter(m => m.cat === c).map(card).join('')}</div></div>`).join('')}`);
 }
