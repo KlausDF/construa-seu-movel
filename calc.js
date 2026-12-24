@@ -1594,6 +1594,21 @@ function espelhar(p0) {
 // ---------- juntar os móveis do mesmo cliente num plano de corte só (Klaus 19/12) ----------
 // A sobra da chapa de um móvel é usada nas peças do outro. Cada móvel ganha uma letra (A, B, C...) e a peça guarda o mesmo código do app, com a letra na frente: P11 do móvel A = A-P11 (Klaus 23/12).
 const contaChapas = chs => { const t = {}; chs.forEach(e => { const k = e.esp + ' mm' + (e.cor ? ' ' + e.cor : ''); t[k] = (t[k] || 0) + e.chapas.reduce((s, c) => s + (c.meia ? 0.5 : 1), 0); }); return t; };
+// Total de chapas do móvel, por cor e no geral (Klaus 24/12). Meia chapa conta como meia: a última chapa de cada cor e espessura pode ser meia
+const chapasTxt = (i, m) => i && m === 1 ? `${i} chapa${i > 1 ? 's' : ''} e meia` : i && m ? `${i} chapa${i > 1 ? 's inteiras' : ' inteira'} e ${m} meias` : i ? `${i} chapa${i > 1 ? 's' : ''}` : m > 1 ? `${m} meias chapas` : m ? 'meia chapa' : 'nenhuma chapa';
+function somaChapas(chs, corPadrao) {
+  const cores = [], T = { i: 0, m: 0 };
+  chs.forEach(e => {
+    const cor = e.cor || corPadrao, m = e.chapas.filter(c => c.meia).length, i = e.chapas.length - m;
+    let c = cores.find(x => x.cor === cor); if (!c) cores.push(c = { cor, i: 0, m: 0, esps: [] });
+    let q = c.esps.find(x => x.esp === e.esp); if (!q) c.esps.push(q = { esp: e.esp, i: 0, m: 0 });
+    [T, c, q].forEach(x => { x.i += i; x.m += m; });
+  });
+  [T].concat(cores, ...cores.map(c => c.esps)).forEach(x => { x.txt = chapasTxt(x.i, x.m); });
+  cores.forEach(c => c.esps.sort((a, b) => b.esp - a.esp));
+  return Object.assign(T, { cores });
+}
+const totalChapas = r => somaChapas(r.chapas, coresDe(r.p.opt).caixa.txt);
 function calcCliente(lista) {
   const projs = lista.map((p, k) => { const R = ehMulti(p) ? calcProjeto(JSON.parse(JSON.stringify(p))) : calcular(JSON.parse(JSON.stringify(p))); return { p, R, letra: String.fromCharCode(65 + k) }; });
   const CH = chapaDe(lista[0]), pecas = [], F = [], fita = {};
@@ -1611,6 +1626,7 @@ function calcCliente(lista) {
   chapas.veio = algum; chapas.ch = CH; chapas.duas = true;
   // comparação: cada móvel sozinho × todos juntos
   const sep = {}; projs.forEach(({ R, p }) => { const cs = R.chapas.duas ? R.chapas : R.chapas.map(e => Object.assign({}, e, { cor: coresDe(p.opt).caixa.txt })); const t = contaChapas(cs); Object.keys(t).forEach(k => sep[k] = (sep[k] || 0) + t[k]); });
+  const tJun = somaChapas(chapas), tSep = somaChapas([].concat(...projs.map(({ R, p }) => R.chapas.map(e => Object.assign({}, e, { cor: e.cor || coresDe(p.opt).caixa.txt })))));
   const jun = contaChapas(chapas), soma = o => Object.values(o).reduce((s, v) => s + v, 0);
   const difCh = lista.some(p => { const c = chapaDe(p); return c.L !== CH.L || c.C !== CH.C || c.k !== CH.k || meiaDe(c, '') !== meiaDe(CH, '') || meiaDe(c, 'Branco') !== meiaDe(CH, 'Branco'); });
   // separar na chegada (Klaus 19/12): peças com a mesma medida de corte, espessura e cor servem em qualquer móvel; a lista diz quantas vão para cada um
@@ -1618,7 +1634,7 @@ function calcCliente(lista) {
   separa.sort((p, q) => q.esp - p.esp || String(p.cor).localeCompare(String(q.cor)) || q.a - p.a || q.b - p.b);
   // a mesma cor com nome ou marca diferente não junta: avisa, porque pode ser só digitação diferente
   const quase = []; cores.forEach((c, i) => cores.slice(i + 1).forEach(d => { if (c.tipo === 'Branco' && d.tipo === 'Branco' && c.txt !== d.txt) quase.push([c.txt, d.txt]); }));
-  return { separa, quase, projs, pecas, ferragens: F, fita, chapas, sep, jun, nSep: soma(sep), nJun: soma(jun), economia: soma(sep) - soma(jun), chapaDiferente: difCh, cores: cores.map(c => ({ txt: c.txt, tipo: c.tipo })) };
+  return { separa, quase, projs, pecas, ferragens: F, fita, chapas, sep, jun, tSep, tJun, nSep: soma(sep), nJun: soma(jun), economia: soma(sep) - soma(jun), chapaDiferente: difCh, cores: cores.map(c => ({ txt: c.txt, tipo: c.tipo })) };
 }
 // Medidas de dentro (Klaus 22/12): cada espaço aberto ou atrás de porta, separado por prateleira e por divisória, com a altura livre
 function vaosDe(r) {
@@ -1664,6 +1680,6 @@ function posicoes(R) {
   out.solto = !!p.kit; out.semTot = out.solto && !mz; out.tot = { L: Math.max(...out.map(q => q.x + q.r.p.L)) - Math.min(...out.map(q => q.x)), A: Math.max(...out.map(q => q.y + q.r.p.A)), P: p.estante ? p.estante.prof : Math.max(...out.map(q => q.r.p.P)) };
   return out;
 }
-const API = { posicoes,  LED, LED_Y, ferrLed, EST, EST_LIM, EST_NOMES, EST_FIOS, EST_GAVS, estanteBaixo, estanteGavetas, estanteConta, estanteAlertas, matiz, codigosDoProjeto, fundoGavDe, fundoDesce, FG_ESPS, FG_NOMES, FG_DESCE, realEsp, medirCampos, medidasOk, aplicarMedidas, assinarMedidas, limparMedidas, medidasFora, vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, corrVelha, corrNova, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS, ajustaTira, cavaDe, CAVA_CANAL };
+const API = { totalChapas, somaChapas, posicoes,  LED, LED_Y, ferrLed, EST, EST_LIM, EST_NOMES, EST_FIOS, EST_GAVS, estanteBaixo, estanteGavetas, estanteConta, estanteAlertas, matiz, codigosDoProjeto, fundoGavDe, fundoDesce, FG_ESPS, FG_NOMES, FG_DESCE, realEsp, medirCampos, medidasOk, aplicarMedidas, assinarMedidas, limparMedidas, medidasFora, vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, corrVelha, corrNova, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS, ajustaTira, cavaDe, CAVA_CANAL };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);

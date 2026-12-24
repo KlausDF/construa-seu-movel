@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19n', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19o', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -202,8 +202,7 @@ function pedido(r, J) {
   c.h2('Desenho do móvel (medidas em mm)'); figAberta(c, r, 80);
   c.box('Como ler as medidas.', 'Todas em milímetros, sempre lado maior × lado menor. Medida final = peça pronta, já com a fita. Medida de corte = medida de serrar, com a fita de ' + n(o.fita) + ' mm já descontada (' + n(o.fita) + ' mm por borda fitada). Use UMA das duas colunas, para não descontar a fita duas vezes. Na coluna Fita: + = um lado maior fitado, - = um lado menor fitado (ex.: ++ -- = 4 bordas).', [255, 243, 205], [224, 168, 0]);
   c.h2('1. Peças'); tabelaPecas(c, r); gabNota(c, r);
-  const chs = r.chapas.map(e => { const k = e.chapas.length; const meia = k === 1 && e.chapas[0].meia; return `MDF ${e.esp} mm${e.cor ? ' ' + e.cor : ''}: ${meia ? 'meia chapa' : k + ' chapa' + (k > 1 ? 's' : '')} (estimativa, chapa de ${MOVEL.mmChapa(r.chapas.ch || MOVEL.CHAPA)})`; });
-  c.p('Resumo de material: ' + chs.join('; ') + '. A loja faz o plano de corte no programa dela. O desenho de cada chapa está no fim deste item 2.' + (r.chapas.veio ? ' Veio da madeira respeitado: as peças não giram e o veio fica no sentido do lado maior de cada peça.' : ''));
+  tabChapas(c, r); c.p('A loja faz o plano de corte no programa dela. O desenho de cada chapa está no fim deste item 2.' + (r.chapas.veio ? ' Veio da madeira respeitado: as peças não giram e o veio fica no sentido do lado maior de cada peça.' : ''));
   c.h2('2. Fita de borda');
   const ft = []; let tot = 0;
   const FC = FITAC(r); Object.keys(FC).forEach(cn => { const fit = FC[cn]; Object.keys(fit).forEach(l => Object.keys(fit[l]).forEach(e => { ft.push([`${cn} ${l} × ${n(o.fita)} mm`, `Peças de ${e} mm (${r.pecas.filter(x => x.esp == e && x.fitaMm && (!r.fitaC || x.corTxt === cn)).map(x => x.id).join(', ')})`, n(fit[l][e] / 1000) + ' m']); tot += fit[l][e]; })); });
@@ -343,8 +342,7 @@ function loja(r, J) {
   else c.p(`Medidas da peça pronta, já com a fita (lado maior × lado menor, em mm). Desconte a fita no corte (${n(o.fita)} mm por borda fitada). Fita: + = um lado maior fitado, - = um lado menor fitado (ex.: ++ -- = 4 bordas).`, { fs: 8.5 });
   const usin = r.mods ? r.mods.some(m => m.forno && m.emb) : r.forno && r.emb;
   c.tab(['Nº', 'Peça', corte ? 'Medida de corte (sem a fita)' : 'Medida pronta (com fita)', 'Esp. (mm)', 'Qtd', 'Cor', 'Fita'], r.pecas.map(x => [x.id, x.nome + (x.modulo ? ' [' + x.modulo + ']' : '') + (x.cod === 'fundo' && (x._r || r).forno && (x._r || r).emb ? ' (usinagem, ver item 3)' : ''), corte ? mmcm(x.cL, x.cC) : mmcm(x.L, x.C), x.esp, x.qtd, x.corTxt || o.cor, x.fitaTxt]), [12, 58, 34, 16, 12, 28, 22]);
-  const chs = r.chapas.map(e => { const k = e.chapas.length; const meia = k === 1 && e.chapas[0].meia; return `MDF ${e.esp} mm${e.cor ? ' ' + e.cor : ''}: ${meia ? 'meia chapa' : k + ' chapa' + (k > 1 ? 's' : '')}`; });
-  c.p('Material (estimativa): ' + chs.join('; ') + '. Plano de corte por conta da loja.');
+  tabChapas(c, r);
   if (r.chapas.veio) c.box('VEIO DA MADEIRA:', 'MDF amadeirado. Não girar as peças no plano de corte: o veio deve ficar no sentido do lado maior de cada peça (a primeira medida da tabela). Gabaritos (ferramenta) podem girar.', [255, 243, 205], [224, 168, 0]);
   c.h2('2. Fita de borda');
   let tot = 0; const ft = [];
@@ -567,17 +565,28 @@ function ficha(r) {
   faixas(doc, 'folha para levar à loja', r ? p.nome : 'Para qualquer móvel', r ? cod : ''); return doc;
 }
 
+// total de chapas por cor e no geral (Klaus 24/12)
+const NEGTOT = { didParseCell: d => { if (d.section === 'body' && /^total/i.test(String(d.row.raw[0]))) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fillColor = [227, 237, 251]; } } };
+function tabChapas(c, r) {
+  const T = MOVEL.totalChapas(r);
+  c.need(24 + T.cores.reduce((s, x) => s + 4 + 4 * x.esps.length, 0));   // a tabela não fica cortada entre duas páginas
+  c.h3('Total de chapas deste móvel: ' + T.txt);
+  c.tab(['Cor do MDF', 'Por espessura', 'Chapas'], T.cores.map(x => [x.cor, x.esps.map(e => `${n(e.esp)} mm: ${e.txt}`).join('\n'), x.txt]).concat([['TOTAL', '', T.txt]]), [66, 66, 50], NEGTOT);
+  c.p(`Estimativa com a chapa de ${MOVEL.mmChapa(r.chapas.ch || MOVEL.CHAPA)}. O plano de corte final é da loja.`, { fs: 8.5 });
+}
+// linhas de total do plano junto: por cor (quando há mais de uma) e o total geral
+const linhasTotal = C => (C.tJun.cores.length > 1 ? C.tJun.cores.map(x => ['Total ' + x.cor, (C.tSep.cores.find(y => y.cor === x.cor) || { txt: '' }).txt, x.txt]) : []).concat([['TOTAL', C.tSep.txt, C.tJun.txt]]);
 function roteiro(r, J) {
   const p = r.p, o = p.opt, cod = codigo(p), doc = novo('Roteiro de produção: ' + p.nome), c = cursor(doc);
   const cm = v => n(v / 10), pr = p.prof || {}, cl = p.cli || {};
-  const nCh = r.chapas.reduce((s, e) => s + e.chapas.filter(x => !x.meia).length, 0), nMeia = r.chapas.reduce((s, e) => s + e.chapas.filter(x => x.meia).length, 0);
+  const TC = MOVEL.totalChapas(r);
   const gab = r.pecas.filter(x => /^gab/.test(x.cod || '')), CH = MOVEL.chapaDe(p), at = TEXTOS.atencao(r), esf = TEXTOS.esforco(r);
   const outra = ferrOutra(p), L = p.lojas || {}, min1 = s => String(s).charAt(0).toLowerCase() + String(s).slice(1);
   doc.setFillColor(...NAVY); doc.rect(0, 0, 210, 22, 'F'); doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(san('Roteiro de produção: do app ao móvel montado'), 14, 11);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(san(`Projeto ${cod} · versão v${p.versao} · gerado em ${GERADO} · app ${APP.ver}`), 14, 17.5); doc.setTextColor(0, 0, 0);
   c.y = 27;
-  c.p(`${p.nome} · ${r.mods ? r.nMods + ' módulos' : cm(p.L) + ' × ' + cm(p.A) + ' × ' + cm(p.P) + ' cm (largura × altura × profundidade)'} · MDF ${corDesc(o, r)} ${o.t} mm · ${r.pecas.reduce((s, x) => s + x.qtd, 0)} peças · ${nCh} chapa${nCh === 1 ? '' : 's'}${nMeia ? ' + ' + nMeia + (nMeia > 1 ? ' meias' : ' meia') : ''} · montagem: ${esf.nivel}`, { b: true });
+  c.p(`${p.nome} · ${r.mods ? r.nMods + ' módulos' : cm(p.L) + ' × ' + cm(p.A) + ' × ' + cm(p.P) + ' cm (largura × altura × profundidade)'} · MDF ${corDesc(o, r)} ${o.t} mm · ${r.pecas.reduce((s, x) => s + x.qtd, 0)} peças · ${TC.txt} · montagem: ${esf.nivel}`, { b: true });
   c.box('Como usar:', 'Imprima e faça um item de cada vez, na ordem, marcando o quadradinho. Não pule para a loja antes de terminar as partes 1 a 4. Quando isso virar rotina, desligue o roteiro no app (Documentos > Roteiro de produção).', [234, 241, 251], [21, 101, 192]);
 
   juntoPdf(c, r, J);
@@ -609,7 +618,7 @@ function roteiro(r, J) {
   if (r.avisos.length) c.check(`Leia os ${r.avisos.length} avisos amarelos (lembretes de montagem e de compra).`);
   ['Olhe o desenho em 2D e em 3D, com portas e gavetas fechadas e abertas. Mostre ao cliente se tiver dúvida.',
     `Aba Peças: ${r.pecas.length} linhas de peças. Confira se nada parece estranho (peça muito fina ou muito grande).`,
-    `Aba Fita e chapas: ${nCh} chapa${nCh === 1 ? '' : 's'}${nMeia ? ' e ' + nMeia + (nMeia > 1 ? ' meias chapas' : ' meia chapa') : ''}. Anote as sobras que quer levar.`].forEach(c.check);
+    `Aba Fita e chapas: total de ${TC.txt}${TC.cores.length > 1 ? ' (' + TC.cores.map(x => x.cor + ': ' + x.txt).join('; ') + ')' : ''}. Anote as sobras que quer levar.`].forEach(c.check);
   if (gab.length) c.check(`Gabaritos (bônus do app, vêm na lista de corte): ${gab.map(x => x.id + ' ' + x.nome.replace(' (ferramenta)', '')).join('; ')}. Não jogue fora: servem para a montagem e para o próximo móvel.`);
 
   c.h2('5. Documentos, cliente e orçamento');
@@ -693,12 +702,13 @@ function cliente(C, info) {
   c.h2('1. Móveis');
   c.tab(['Letra', 'Móvel', 'Medidas por fora (L × A × P)', 'Código do móvel', 'Peças', 'Chapas sozinho'], C.projs.map(({ p, R, letra }) => {
     const t = {}; (R.chapas || []).forEach(e => t[e.esp] = (t[e.esp] || 0) + e.chapas.reduce((s, x) => s + (x.meia ? 0.5 : 1), 0));
-    return [letra, p.nome, `${n(p.L / 10)} × ${n(p.A / 10)} × ${n(p.P / 10)} cm`, codigo(p), qtM(letra), Object.keys(t).sort((a, b) => b - a).map(e => `${e} mm: ${fch(t[e])}`).join('\n')]; }), [12, 48, 42, 36, 12, 32]);
+    const q = R.mods ? MOVEL.posicoes(R) : null, m = q ? q.tot : p;   // conjunto de módulos: a medida do conjunto, não a do primeiro módulo
+    return [letra, p.nome, q && q.semTot ? `${R.nMods} peças separadas` : `${n(m.L / 10)} × ${n(m.A / 10)} × ${n(m.P / 10)} cm`, codigo(p), qtM(letra), Object.keys(t).sort((a, b) => b - a).map(e => `${e} mm: ${fch(t[e])}`).concat('Total: ' + MOVEL.totalChapas(R).txt).join('\n')]; }), [12, 48, 42, 36, 12, 32]);
   c.h2('2. Quantas chapas');
   const ks = [...new Set(Object.keys(C.sep).concat(Object.keys(C.jun)))];
-  c.tab(['MDF', 'Cada móvel sozinho', 'Todos juntos'], ks.map(k => [k, fch(C.sep[k] || 0), fch(C.jun[k] || 0)]), [80, 51, 51]);
-  if (C.economia > 0) c.box('ECONOMIA:', `juntando os móveis, a compra cai de ${fch(C.nSep)} para ${fch(C.nJun)} (${fch(C.economia)} a menos).`, [230, 245, 234], [30, 123, 60]);
-  else c.box('', `Juntando, a quantidade de chapas é a mesma (${fch(C.nJun)}), mas as sobras ficam maiores e numa chapa só.`, [255, 243, 205], [224, 168, 0]);
+  c.tab(['MDF', 'Cada móvel sozinho', 'Todos juntos'], ks.map(k => [k, fch(C.sep[k] || 0), fch(C.jun[k] || 0)]).concat(linhasTotal(C)), [80, 51, 51], NEGTOT);
+  if (C.economia > 0) c.box('ECONOMIA:', `juntando os móveis, a compra cai de ${C.tSep.txt} para ${C.tJun.txt} (${fch(C.economia)} a menos).`, [230, 245, 234], [30, 123, 60]);
+  else c.box('', `Juntando, a quantidade de chapas é a mesma (${C.tJun.txt}), mas as sobras ficam maiores e numa chapa só.`, [255, 243, 205], [224, 168, 0]);
   if (C.chapas.veio) c.box('VEIO DA MADEIRA:', 'MDF amadeirado. Não girar as peças no plano de corte: o veio deve ficar no sentido do lado maior de cada peça (a primeira medida da tabela). Gabaritos (ferramenta) podem girar.', [255, 243, 205], [224, 168, 0]);
   planoPdf(c, { chapas: C.chapas, p: C.projs[0].p }, { cores: C.cores, titChapa: ch => { const ms = [...new Set(ch.pecas.map(q => q.id[0]))].sort().join(' + '); return ' - móve' + (ms.length > 1 ? 'is ' : 'l ') + ms; } });
   c.h2('3. Quantidade final de cada peça e como separar na chegada');
@@ -721,5 +731,5 @@ function cliente(C, info) {
   return doc;
 }
 
-root.PDFS = { vidro, cliente, etiquetas: etiquetasMovel, pedido, loja, manual, contrato, roteiro, ficha, APP, codigo, codJunto, descricao };
+root.PDFS = { vidro, cliente, linhasTotal, etiquetas: etiquetasMovel, pedido, loja, manual, contrato, roteiro, ficha, APP, codigo, codJunto, descricao };
 })(this);
