@@ -10,7 +10,8 @@
     oculta: { dentro: 42, sobra: 1.5, menos: 10, fonte: 'manual Blum Tandem 560H' },          // gaveta por dentro = vão - 42 (até 1,5 mm mais estreita); comprimento = corrediça - 10
     rasgo: { aba: 8, resto: 7, entra: 5, folga: 0.2, parafuso: 3, oculta: 13, fonte: 'prática de marcenaria: canal de até metade da chapa; Blum Tandem 560H para a altura' },   // fundo no canal: beirada embaixo, chapa que sobra atrás, quanto entra, folga na largura, distância do parafuso da corrediça
     compr: [250, 300, 350, 400, 450, 500, 550, 600], serra: 4, livreDob: 35, fresta: 1.5,
-    led: { furo: 60, fim: 112, meia: 2, fonte: 'parafusos a 5 cm da borda de trás e o seguinte a partir de 11,6 cm; canal de no máximo metade da chapa' },   // rasgo do LED: onde começa e acaba, a partir da borda de trás
+    dobradica: { entra: 25, fonte: 'a dobradiça e o braço aberto entram cerca de 25 mm no vão (IKEA, Salice)' },
+    led: { fio: 12, furoFio: 35, furo: 60, fim: 112, meia: 2, fonte: 'parafusos a 5 cm da borda de trás e o seguinte a partir de 11,6 cm; canal de no máximo metade da chapa' },   // rasgo do LED: onde começa e acaba, a partir da borda de trás
     dobradicas: h => h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : 5
   };
   const EIXOS = [['x', 'w'], ['y', 'h'], ['z', 'd']], r1 = v => Math.round(v * 10) / 10, nf = v => String(r1(v)).replace('.', ',');
@@ -84,14 +85,18 @@
       rm.pecas.filter(x => x.led).forEach(x => { const g = x.led, q = `rasgo do LED na peça ${x.id} ${x.nome}: `; lista(g.prof <= real(x.esp) / REF.led.meia + 0.05, `${q}${nf(g.prof)} mm de fundura numa chapa de ${nf(real(x.esp))} mm`); lista(g.y >= REF.led.furo && g.y + g.larg <= REF.led.fim, `${q}passa em cima dos parafusos`); lista(perto(g.comp, x.L, 40) || perto(g.comp, x.C, 40), `${q}não tem o comprimento da peça`); });
       if (rm.led && rm.led.luz && o.led.modo !== 'sobrepor') { const nR = rm.pecas.filter(x => x.led && !x.led.fio).reduce((s, x) => s + (x.qtdMod || x.qtd), 0), nF = rm.led.runs.reduce((s, x) => s + x.qtd, 0); lista(nR === nF, `o LED tem ${nF} pedaços de fita e ${nR} peças com rasgo`); }
       { const n3 = {}, nl = {}; bx.filter(b => b.cod !== 'vidro').forEach(b => n3[b.cod] = (n3[b.cod] || 0) + 1);
-        rm.pecas.filter(x => !/^(gab.*|tira|gi[lt]|ge[ft]|gt[ft]|gpr|cav[CF])$/.test(x.cod || '')).forEach(x => nl[x.cod] = (nl[x.cod] || 0) + (x.qtdMod || x.qtd));
+        rm.pecas.filter(x => !/^(gab.*|tira|cav[CF])$/.test(x.cod || '')).forEach(x => nl[x.cod] = (nl[x.cod] || 0) + (x.qtdMod || x.qtd));
         Object.keys(Object.assign({}, n3, nl)).forEach(c => { if (c !== 'porta' || !rm.portasExt) lista((n3[c] || 0) === (nl[c] || 0), `${nomeDe(c)}: o desenho tem ${n3[c] || 0} e a lista de corte tem ${nl[c] || 0}`); });
         bx.filter(b => b.cod !== 'tampo' && b.cod !== 'vidro').forEach(b => { if (b.cod === 'porta' && b.porta && b.porta.wc && b.porta.wc !== b.w) return;
           const q = [b.w, b.h, b.d].sort((x, y) => x - y), bate = lst(b.cod).some(x => [x.L, x.C, x.solto ? x.esp : real(x.esp)].sort((u, v) => u - v).every((v, i) => Math.abs(v - q[i]) < (i === 0 && !/^fo/.test(b.cod) ? 0.3 : b.cod === 'porta' ? 3.6 : 1.1)));
           lista(bate, `${nomeDe(b.cod)}: no móvel montado mede ${q.reverse().map(nf).join(' × ')} mm, e não há peça assim na lista de corte`); });
         rm.pecas.forEach(x => lista(x.L > 0 && x.C > 0 && x.qtd > 0, `${x.id} ${x.nome} com medida inválida (${x.L} × ${x.C})`));
         G.lista.medi.push(`${m}${rm.pecas.length} tipos de peça conferidos`);
-        (rm.gis || []).forEach(x => { const w = x.andar.w - 2 * x.rl - 2 * t, tem = (c, a, b) => lst(c).some(q => perto(q.L, a) && perto(q.C, b) || perto(q.L, b) && perto(q.C, a));   // gaveteiro de dentro (não aparece no 3D)
+        // caixote das gavetas, no desenho: dentro do vão, longe da dobradiça e, na estante com LED, com espaço atrás para os fios
+        { const c4 = bx.filter(b => b.cod === 'gil'), bz = bx.filter(b => /^(gi[lt]|ge[ft]|gt[ft]|gpr)$/.test(b.cod)), la = bx.filter(b => /^(lat|dcol)$/.test(b.cod));
+          c4.forEach(b => { const viz = la.map(q => Math.max(b.x - q.x - q.w, q.x - b.x - b.w)).filter(v => v >= -0.05); enc(Math.min(...viz) >= REF.dobradica.entra, `o caixote das gavetas fica a ${nf(r1(Math.min(...viz)))} mm da lateral: a gaveta bateria na dobradiça, que entra ${REF.dobradica.entra} mm`); });
+          if (c4.length && R.p.estante && R.led) enc(Math.min(...bz.map(b => b.z)) - Math.min(...bx.filter(b => b.cod === 'lat').map(b => b.z)) >= REF.led.fio, `o caixote das gavetas não deixa ${REF.led.fio} mm atrás para os fios do LED`), enc(Math.min(...bx.filter(b => b.cod === 'get').map(b => b.z)) - Math.min(...bx.filter(b => b.cod === 'lat').map(b => b.z)) >= REF.led.furoFio, 'o espelho de trás do caixote tapa o furo dos fios do LED'); }
+        (rm.gis || []).forEach(x => { const w = x.andar.w - 2 * x.rl - 2 * t, tem = (c, a, b) => lst(c).some(q => perto(q.L, a) && perto(q.C, b) || perto(q.L, b) && perto(q.C, a));   // gaveteiro de dentro 
           enc((x.andar.gtira ? tem('gtf', w, 100) && tem('gtt', w, 100) : tem('git', w, x.dg)) && tem('gil', x.hg, x.dg) && tem('gef', x.hg, x.rl) && tem('get', x.hg, x.rl), `as peças do gaveteiro interno não fecham com o vão de ${nf(x.andar.w)} mm`); }); }
 
       // 3. encaixe: duas peças nunca no mesmo lugar
@@ -107,7 +112,7 @@
         if (medido) ; else if (gs.length && Math.abs(pede - manual) > 0.01) avisos.push(`${m}a folga da corrediça foi digitada à mão (${nf(pede)} mm; o normal é ${nf(manual)}). Confira no manual da corrediça que você comprou.`);
         else if (gs.length && oc && c.ficha !== 'blumT') avisos.push(`${m}corrediça oculta sem marca escolhida: usei a medida da Blum. Confira no manual da que você comprar se ela também pede ${REF.oculta.dentro} mm.`);
         gs.forEach((q, i) => { const nm = `gaveta ${i + 1}`, ls = q.filter(b => b.cod === 'glat').sort((a, b) => a.x - b.x), e = ls[0], d = ls[1]; if (!d) { gav(false, `${nm} sem as duas laterais`); return; }
-          const fixas = bx.filter(b => !b.bloco && b.cod !== 'fundo' && !b.porta && entra(b, e, 'y', 'h') > 5 && entra(b, e, 'z', 'd') > 5);
+          const fixas = bx.filter(b => !b.bloco && !/^(fundo|gi[lt]|ge[ft]|gt[ft]|gpr)$/.test(b.cod) && !b.porta && entra(b, e, 'y', 'h') > 5 && entra(b, e, 'z', 'd') > 5);
           let esq = Math.min(...fixas.filter(b => b.x + b.w <= e.x + 0.6).map(b => e.x - b.x - b.w)), dir = Math.min(...fixas.filter(b => b.x >= d.x + d.w - 0.6).map(b => b.x - d.x - d.w)); const larg = d.x + d.w - e.x;
           if (q.some(b => b.interno)) { const tot = esq + larg + dir, calco = rm.pecas.filter(x => x.cod === 'gef').flatMap(x => [x.L, x.C]), trav = rm.pecas.filter(x => /^(git|gtf)$/.test(x.cod)).flatMap(x => [x.L, x.C]);   // gaveteiro de dentro: vão = vão do móvel - 2 calços - 2 laterais dele, e tem que haver travessa dessa medida
             const w = calco.map(c => tot - 2 * c - 2 * t).filter(v => v > larg && trav.some(x => perto(x, v))).sort((x, y) => x - y)[0]; if (calco.length) { gav(!!w, `${nm}: nenhuma travessa do gaveteiro interno fecha com o vão`); if (w) esq = dir = (w - larg) / 2; } }

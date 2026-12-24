@@ -66,15 +66,23 @@
     });
     // gavetas: a caixa é uma peça pronta (2 laterais, frente, traseira e fundo) e a frente que aparece vai por fora dela, aplicada por último (Klaus 22/12)
     const zf = o.frentes === 'embutidas' ? Dcx - eP : Dcx;
+    // caixote das gavetas de dentro (gaveteiro interno): caixa própria, afastada das laterais por espelhos para a gaveta não bater na dobradiça
+    (r.gis || []).forEach(x => { if (!abertas && !x.andar.vidro) return;
+      // fio: sobra atrás para os fios do LED; o espelho de trás fica 25 mm mais à frente, para o furo dos fios na lateral cair atrás dele
+      const zF = Dcx - x.recP, zT = zF - x.dg, y = by + x.y0, w = x.wg - 2 * t, P = (cod, a, b, c, l, h, d) => B(X(a), b, c, l, h, d, corIn, { cod });
+      [x.x0, x.x0 + x.wg - t].forEach(v => P('gil', v, y, zT, t, x.hg, x.dg));
+      [y, y + x.hg - t].forEach(v => { if (x.andar.gtira) { P('gtf', x.x0 + t, v, zF - 100, w, t, 100); P('gtt', x.x0 + t, v, zT, w, t, 100); } else P('git', x.x0 + t, v, zT, w, t, x.dg); });
+      [x.andar.x0, x.x0 + x.wg].forEach(v => { P('gef', v, y, Dcx - x.zEsp - t, x.rl, x.hg, t); P('get', v, y, zT + (x.fio ? 25 : 0), x.rl, x.hg, t); });
+      if (x.prat) P('gpr', x.andar.x0 + 1, by + x.prat.y, zT, x.prat.larg, t, x.prat.prof); });
     (r.gav || []).forEach(g => {
       (g.divX || []).forEach(cx => B(X(g.x0 + cx - t / 2), by + g.andar.y0, z0, t, g.andar.hh, Din, corIn, { cod: 'div' }));
       const interno = g.andar && g.andar.interno, zc = !interno && r.cava && !(g.gavs[0] || {}).semRec ? 2 * t : 0;   // cava reta: o calço e a frente larga da caixa ficam entre a frente e a caixa
       g.gavs.forEach(d => {
         const sai = abertas ? Math.min(d.cor || 400, 450) * 0.6 : 0;
-        if (interno && !abertas) return;
+        if (interno && !abertas && !g.andar.pai.vidro) return;
         const fz = interno ? Dcx - d.recuo : zf;   // fz: onde a caixa (ou o calço) encontra a frente aplicada
         if (d.cavL) [d.cavL.h, d.cavL.v].forEach(q => B(X(q.x), by + q.y, zf - (q.cod === 'cavV' ? t : 0) - q.d, q.w, q.h, q.d, corG, { cod: q.cod }));   // cava em L: fixa no móvel, não corre com a gaveta
-        const ini = out.length, mv = { gav: sai, interno: !!interno };   // tudo o que corre com a gaveta (para o movimento de abrir)
+        const ini = out.length, vis = !!interno && !!g.andar.pai.vidro, mv = { gav: sai, interno: !!interno, vis };   // tudo o que corre com a gaveta (para o movimento de abrir)
         if (!d.sem) B(X(d.fx), by + d.fy, fz + sai, d.fw, d.fh, interno ? t : eP, interno ? corIn : corG, { frente: true, cod: interno ? 'gfi' : 'frente' });
         if (d.perf && !d.sem) B(X(d.fx), by + d.fy + d.fh, fz + sai, d.fw, d.perf, eP, 0x9aa3ad);
         if (abertas && d.bw) { const bh = d.bh || d.fh - 60, dc = d.cl || d.cor || 400, bx = X(d.fx + (d.fw - d.bw) / 2), bz = fz - zc - dc + sai, yb = by + (d.yb !== undefined ? d.yb : d.y0 + 15);
@@ -89,7 +97,7 @@
           if (oc) [bx + t, bx + d.bw - t - 12].filter((v, k) => lados.includes(k)).forEach(cx => { B(cx, yb + reb - 14, z0c, 12, 14, dc, 0x6f7780); B(cx + 2, yb + reb - 10, bz, 8, 10, dc, 0xb8c0c8); });
           else [[X(d.x0), 1], [bx + d.bw, 1]].filter((v, k) => lados.includes(k)).forEach(([cx]) => { const w = Math.max(fo, 6); B(cx, yc - 22.5, z0c, w * 0.5, 45, dc, 0x6f7780); B(cx + w * 0.5, yc - 17.5, bz, w * 0.5, 35, dc, 0xb8c0c8); });
         }
-        for (let k = ini; k < out.length; k++) if (out[k].c !== 0x6f7780) Object.assign(out[k], mv); else if (interno) out[k].interno = true;
+        for (let k = ini; k < out.length; k++) if (out[k].c !== 0x6f7780) Object.assign(out[k], mv); else if (interno) Object.assign(out[k], { interno: true, vis });
         // vista explodida: a caixa anda inteira (mesmo centro para todas as peças dela) e a frente se solta para a frente; o calço da cava fica no meio do caminho
         if (abertas && d.bw) { const dc = d.cl || d.cor || 400, cc = [ox + X(d.fx + d.fw / 2), oy + by + d.y0 + d.hr / 2, fz - zc - dc / 2 + sai], sol = 0.4 * dc + 60;
           for (let k = ini; k < out.length; k++) { const q = out[k]; if (q.c === 0x6f7780) continue; const fr = q.frente || q.c === 0x9aa3ad;
@@ -181,7 +189,7 @@
     if (grupo) { cena.remove(grupo); grupo.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); }
     grupo = new THREE.Group(); mov = [];
     const todasL = todas(R, true), lista = todasL.filter(b => !b.casa), casa = todasL.filter(b => b.casa), mats = {};
-    const reg = (o, b, extra) => mov.push(Object.assign({ o, base: o.position.clone(), c: new THREE.Vector3(b.x + (b.w || 0) / 2, b.y + (b.h || 0) / 2, b.z + (b.d || 0) / 2), hy: (b.h || 0) / 2, gav: b.gav || 0, bloco: b.bloco, interno: !!b.interno }, extra || {}));
+    const reg = (o, b, extra) => mov.push(Object.assign({ o, base: o.position.clone(), c: new THREE.Vector3(b.x + (b.w || 0) / 2, b.y + (b.h || 0) / 2, b.z + (b.d || 0) / 2), hy: (b.h || 0) / 2, gav: b.gav || 0, bloco: b.bloco, interno: !!b.interno && !b.vis }, extra || {}));
     const mat = (c, b) => { if (b && b.luz) return mats.luz || (mats.luz = new THREE.MeshBasicMaterial({ color: 0xffe0a0 }));
       const x = raioX && b ? tomRaioX(b) : null;
       if (x === 'fora') return mats.fora || (mats.fora = new THREE.MeshStandardMaterial({ color: 0x8fc1ff, roughness: 0.4, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));

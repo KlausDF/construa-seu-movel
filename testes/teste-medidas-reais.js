@@ -1,10 +1,10 @@
 // TESTE DAS MEDIDAS REAIS (Klaus 22/12): em cada móvel da biblioteca, mede a chapa mais fina e mais grossa, aplica e confere:
 // o móvel continua fechando, por fora não muda, a corrediça comprada não troca, o corte destranca, e tranca de novo se a corrediça ou a chapa mudar.
 // Roda: node testes/teste-medidas-reais.js
-const { carregar, VARIANTES } = require('./comum.js'), { MOVEL, MODELOS, SEGURANCA } = carregar(), falhas = []; let n = 0;
+const { carregar, gavEstante, VARIANTES } = require('./comum.js'), { MOVEL, MODELOS, SEGURANCA } = carregar(), falhas = []; let n = 0;
 const calc = p => MOVEL.ehMulti(p) ? MOVEL.calcProjeto(p) : MOVEL.calcular(p), ferr = R => JSON.stringify(R.ferragens.filter(f => /^Corrediça/.test(f.item)).map(f => [f.qtd, parseInt(f.esp)]));
 MODELOS.lista.forEach(m => ['pronto', 'oculta', 'cavaReta', 'cavaL', 'embutida', 'tampo', 'rasgo', 'rasgoOculta', 'fundoGrosso'].forEach(v => [-0.8, -0.3, 0.3, 0.8].forEach(d => {
-  const p = MODELOS.criar(m.id); [p.opt].concat((p.modulos || []).map(x => x.opt)).filter(Boolean).forEach(VARIANTES[v]); const R0 = calc(p); if (R0.alertas.length) return; n++;
+  const p = MODELOS.criar(m.id); [p.opt].concat((p.modulos || []).map(x => x.opt)).filter(Boolean).forEach(VARIANTES[v]); gavEstante(MOVEL, p, v); const R0 = calc(p); if (R0.alertas.length) return; n++;
   const ck = (c, t) => { if (!c) falhas.push(`${m.nome} (${v}, ${d > 0 ? '+' : ''}${d} mm): ${t}`); }, fora = [p.L, p.A, p.P].join(), vs = {};
   ck(!MOVEL.medidasOk(p, R0), 'libera o corte sem medir'); MOVEL.medirCampos(p, R0).forEach(c => vs[c.k] = c.txt ? 'Marca X' : c.esp ? Math.max(c.min, Math.min(c.max, Math.round((c.esp + d) * 10) / 10)) : c.val);
   MOVEL.aplicarMedidas(p, vs); const R = calc(p); ck(!R.alertas.length, 'alerta novo: ' + (R.alertas[0] || {}).txt); if (R.alertas.length) return; MOVEL.assinarMedidas(p, R);

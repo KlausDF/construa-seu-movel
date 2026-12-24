@@ -56,6 +56,9 @@ const ERROS = [
   c('estante: módulo do lado mais largo que o espaço', 'lado = Math.floor((Lt - tv) / 2)', 'lado = Math.floor((Lt - tv) / 2) + 20', 'estanteSala'),
   c('estante: vão da TV menor que o pedido', 'Math.ceil(e.tvL + 2 * t - 0.01)', 'Math.ceil(e.tvL + t - 0.01)', 'estanteSala'),
   c('estante: buffet fora da altura pedida', 'y = r1(e.buffet - t),', 'y = r1(e.buffet),', 'estanteSala'),
+  c('estante: caixote das gavetas encostado no fundo, sem lugar para os fios do LED', 'dg = r1(Din - recP - fio)', 'dg = r1(Din - recP)', 'estanteSala'),
+  c('caixote das gavetas perto demais da dobradiça', 'a.grec === 40 || a.gcal === 3 ? 40 : 30;', 'a.grec === 40 || a.gcal === 3 ? 40 : 18;'),
+  c('caixote das gavetas mais largo que o vão entre os espelhos', 'const wg = r1(a.w - 2 * rl)', 'const wg = r1(a.w - 2 * rl + 6)', 'estanteSala'),
   c('estante: mais funda que o pedido, sem descontar a porta', 'P: r1(e.prof - fr)', 'P: r1(e.prof)', 'estanteSala'),
 ];
 const MOV = ['gaveteiro', 'buffet', 'temperos', 'bau', 'ilha2'];

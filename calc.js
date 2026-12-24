@@ -583,7 +583,7 @@ function calcular(p) {
       const cheio = r1(a.hh - 3), ideal = a.gi * GAV_INT_H + 2 * t;
       let hg = a.gh > 0 ? Math.min(cheio, r1(a.gh)) : (ideal + t + 150 > a.hh ? cheio : ideal);
       if (hg > a.hh - t - 100 && hg < cheio) hg = cheio;   // sobra pequena demais em cima: o gaveteiro ocupa o vão todo
-      const wg = r1(a.w - 2 * rl), dg = r1(Din - recP), zEsp = (embP ? eP : 0) + ZONA_BASE + 25;   // espelho da frente a 10 cm (Klaus: pode recuar mais, com folga)
+      const wg = r1(a.w - 2 * rl), fio = a.fios || 0, dg = r1(Din - recP - fio), zEsp = (embP ? eP : 0) + ZONA_BASE + 25;   // espelho da frente a 10 cm (Klaus: pode recuar mais, com folga)
       pcs.push(peca('Lateral do gaveteiro interno', hg, dg, t, 2, 1, 0, { cod: 'gil' }));
       if (a.gtira) {   // opção econômica: tiras em cima e embaixo
         pcs.push(peca('Tira da frente do gaveteiro interno (em cima e embaixo)', wg - 2 * t, TIRA_G, t, 2, 1, 0, { cod: 'gtf' }));
@@ -594,7 +594,7 @@ function calcular(p) {
       if (hg < cheio) { gPrat = { y: r1(a.y0 + hg), larg: r1(a.w - 2), prof: dg }; pcs.push(peca('Prateleira sobre o gaveteiro', gPrat.larg, gPrat.prof, t, 1, 1, 0, { cod: 'gpr' })); gTop = hg + t; }
       else gTop = a.hh;
       const sg = { tipo: 'gavetas', interno: true, recP, n: 1, lin: a.gi, alt: a.galt, altOn: !!a.galt, w: r1(wg - 2 * t), x0: r1(a.x0 + rl + t), hh: r1(hg - 2 * t), y0: r1(a.y0 + t), y1: r1(a.y0 + hg - t), col: a.col, pai: a };
-      gis.push({ andar: a, ai, sg, rl, hg, wg, dg, recP, zEsp, prat: gPrat, x0: r1(a.x0 + rl), y0: a.y0 });
+      gis.push({ andar: a, ai, sg, rl, hg, wg, dg, recP, fio, zEsp, prat: gPrat, x0: r1(a.x0 + rl), y0: a.y0 });
       procGav(sg, ai);
     }
     const ni = Math.max(0, a.pint || 0), pa = portas.filter(d => d.andar === a), faixas = gPrat ? [[gPrat.y, gPrat.y + t]] : [], recCav = cv && a.tipo === 'portas' ? 2 * t + 3 : 0;   // a cava entra 2 chapas no vão: as prateleiras recuam
@@ -1149,6 +1149,10 @@ function estanteConta(p) {   // as medidas de cada caixa, sem mexer no projeto. 
   const x = {}; let ac = r1((e.larg - tv - 2 * lado) / 2); ordem.forEach(g => { x[g] = ac; ac += g === 'tv' ? tv : lado; });
   return { e, t, P: r1(e.prof - fr), tv, lado, y, topo, meio, nichoA: r1(topo - meio), ordem, x, L: g => g === 'tv' ? tv : lado };
 }
+const EST_FIOS = 15, EST_GAVS = [0, 3, 4];
+// parte de baixo do café e da cristaleira (Klaus 24/12): prateleira ou gavetas atrás das portas, na caixa própria (gaveteiro interno), afastada das dobradiças
+const estanteBaixo = (p, g) => { const j = p.modulos.findIndex(m => m.grupo === g && m.parte === 'baixo'); return (j === (p.mi || 0) ? p : p.modulos[j]).andares.find(a => a.tipo === 'portas'); };
+function estanteGavetas(p, g, n) { const a = estanteBaixo(p, g); if (!a) return; if (n) { a.gi = n; a.pint = 0; delete a.gh; } else { delete a.gi; delete a.gh; a.pint = 1; } ajustarPilha(p); }
 function ajustarEstante(p) {
   const c = estanteConta(p), e = p.estante = c.e, mi = p.mi || 0, cx = j => j === mi ? p : p.modulos[j], cp = v => JSON.parse(JSON.stringify(v)), t = c.t, ab = p.modulos[mi];
   const bx = ab.parte === 'baixo' ? mi : p.modulos.findIndex(m => m.parte === 'baixo'), oB = cx(bx).opt, led = Object.assign({ usa: true }, LED, e.led); e.led = led;
@@ -1170,7 +1174,8 @@ function ajustarEstante(p) {
     if (g === 'tv' && baixo) { vao.forEach(a => a.h = e.equip); if (q.colL && q.colL.length === 3) { const w = r1(Math.floor((c.tv - 2 * t - 2 * t - t / 2) / 3 * 10) / 10); q.colL = [w, 0, w]; } }
     if (!baixo && g !== 'tv') { const hp = c.topo - 3 * t - (g === 'cafe' ? e.nicho : -t); pt.forEach(a => { if (a.pint) a.pint = Math.min(a.pint, Math.max(0, Math.floor(hp / 200) - 1)); }); }   // porta baixa: menos prateleiras, para não ficar um vão que não serve para nada
     const vid = g === 'cris' && (!baixo || e.vidro === 'tudo'); pt.forEach(a => { if (vid) { a.vidro = true; a.pfix = true; } else { if (a.vidro) a.pfix = false; delete a.vidro; } });
-    const onde = g === 'cafe' ? (baixo ? null : { nicho: true }) : g === 'tv' ? { tampo: true } : vid ? { tampo: true, pint: true, lat: e.inv ? 'esq' : 'dir' } : null;
+    const onde = g === 'cafe' ? (baixo ? null : { nicho: true }) : g === 'tv' ? { tampo: true } : vid && !pt.some(a => a.gi) ? { tampo: true, pint: true, lat: e.inv ? 'esq' : 'dir' } : null;
+    if (baixo && g !== 'tv') pt.forEach(a => { if (a.gi && led.usa) a.fios = EST_FIOS; else delete a.fios; });   // caixote das gavetas: não encosta no fundo, para os fios do LED passarem
     if (led.usa && onde) o.led = Object.assign({}, led, { onde }); else delete o.led;
   });
   { const m = p.modulos[mi]; ['L', 'A', 'P', 'opt', 'andares', 'colL'].forEach(a => { if (p[a] === undefined) delete m[a]; else m[a] = cp(p[a]); }); }   // a parte aberta guardada igual à da tela
@@ -1659,6 +1664,6 @@ function posicoes(R) {
   out.solto = !!p.kit; out.semTot = out.solto && !mz; out.tot = { L: Math.max(...out.map(q => q.x + q.r.p.L)) - Math.min(...out.map(q => q.x)), A: Math.max(...out.map(q => q.y + q.r.p.A)), P: p.estante ? p.estante.prof : Math.max(...out.map(q => q.r.p.P)) };
   return out;
 }
-const API = { posicoes,  LED, LED_Y, ferrLed, EST, EST_LIM, EST_NOMES, estanteConta, estanteAlertas, matiz, codigosDoProjeto, fundoGavDe, fundoDesce, FG_ESPS, FG_NOMES, FG_DESCE, realEsp, medirCampos, medidasOk, aplicarMedidas, assinarMedidas, limparMedidas, medidasFora, vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, corrVelha, corrNova, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS, ajustaTira, cavaDe, CAVA_CANAL };
+const API = { posicoes,  LED, LED_Y, ferrLed, EST, EST_LIM, EST_NOMES, EST_FIOS, EST_GAVS, estanteBaixo, estanteGavetas, estanteConta, estanteAlertas, matiz, codigosDoProjeto, fundoGavDe, fundoDesce, FG_ESPS, FG_NOMES, FG_DESCE, realEsp, medirCampos, medidasOk, aplicarMedidas, assinarMedidas, limparMedidas, medidasFora, vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, corrVelha, corrNova, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS, ajustaTira, cavaDe, CAVA_CANAL };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);

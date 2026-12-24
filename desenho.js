@@ -154,6 +154,7 @@ function vistas(r) {
     if (d.vidro) {   // porta de vidro com moldura: por ela se veem as prateleiras; não é MDF e não tem código P
       R(x, y, d.w, d.h, '#8a7a66'); R(x + 20, y + 20, d.w - 40, d.h - 40, '#e8f1f2');
       (r.pints || []).filter(q => q.andar === d.andar).forEach(q => q.ys.forEach(v => R(x + 20, by + v, d.w - 40, t, C.mdf2)));
+      (r.gav || []).filter(g => g.andar.pai === d.andar).forEach(g => g.gavs.filter(q => !q.sem).forEach(q => { const a = Math.max(x + 20, fx + sob + t + q.fx), b = Math.min(x + d.w - 20, fx + sob + t + q.fx + q.fw); if (b > a) R(a, Math.max(y + 20, by + q.fy), b - a, Math.min(y + d.h - 20, by + q.fy + q.fh) - Math.max(y + 20, by + q.fy), C.mdf2); }));   // gavetas atrás do vidro
       T(x + d.w / 2, y + d.h * 0.52, `vidro ${n(d.w)} × ${n(d.h)}`, 8, 'middle', { col: C.cota, ss: [`${n(d.w)} × ${n(d.h)}`, 'vidro'], med: 'vidro', md: { fw: d.w, fh: 200 } });
       return; }
     PL(x + d.w / 2, y + d.h / 2 - 4, idP('porta', d.wc || d.w, d.h));

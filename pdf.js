@@ -8,7 +8,7 @@ const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g,
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
 // cores do móvel (caixa e frentes) para os textos
-const CORS = o => MOVEL.coresDe(o), corDesc = o => MOVEL.corResumo(o, true);
+const CORS = o => MOVEL.coresDe(o), corDesc = (o, r) => { const s = MOVEL.corResumo(o, true); return r && r.pecas && !r.pecas.some(x => /^(frente|cav[GTHV])$/.test(x.cod)) ? s.replace(/, [^,]* nas frentes de gaveta/, '') : s; };   // sem gaveta à vista: não fala da cor da frente dela
 const FITAC = r => r.fitaC || { [CORS(r.p.opt).caixa.txt]: r.fita };
 const codigo = p => 'CSM-' + String(p.id || 'x').slice(-6).toUpperCase() + '-v' + p.versao;
 const hoje = () => { const d = new Date(), z = v => String(v).padStart(2, '0'); return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z(d.getHours()) + 'h' + z(d.getMinutes()); };
@@ -189,7 +189,7 @@ function pedido(r, J) {
   doc.addPage(); const c = cursor(doc);
   c.h2('Pedido de orçamento completo: versão do construtor');
   c.box('Este documento é a sua referência.', `Ele tem as duas medidas (final e de corte), os avisos e o que fazer em caso de divergência. Para a loja, envie o "Pedido para a loja", que é curto e só tem o necessário para cortar e orçar. Os dois têm o mesmo código: ${codigo(p)}. Nunca misture documentos com códigos diferentes. Se a loja pedir as medidas de corte, envie a tabela de peças deste documento.`, [234, 241, 251], [21, 101, 192]);
-  c.p(`Móvel pronto: ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura${o.rodizio.usa ? ' (com rodízio de ' + n(o.rodizio.h / 10) + ' cm)' : r.rp ? ' (com rodapé de ' + n(r.hRod / 10) + ' cm)' : r.bs ? ' (sobre uma base solta de ' + n(r.bs.h / 10) + ' cm)' : ''} × ${n(p.P / 10)} cm de profundidade. MDF ${corDesc(o)}.`);
+  c.p(`Móvel pronto: ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura${o.rodizio.usa ? ' (com rodízio de ' + n(o.rodizio.h / 10) + ' cm)' : r.rp ? ' (com rodapé de ' + n(r.hRod / 10) + ' cm)' : r.bs ? ' (sobre uma base solta de ' + n(r.bs.h / 10) + ' cm)' : ''} × ${n(p.P / 10)} cm de profundidade. MDF ${corDesc(o, r)}.`);
   if (lojasLinha(p)) c.p(lojasLinha(p) + (ferrOutra(p) ? ' Leve o pedido de ferragens para a loja ' + ferrOutra(p) + ' e confira se as marcas são as mesmas da ficha (corrediça, perfil, rodízio).' : ''), { fs: 9 });
   juntoPdf(c, r, J); medidasPdf(c, r);
   // ATENÇÃO
@@ -334,7 +334,7 @@ function loja(r, J) {
   doc.addPage(); const c = cursor(doc);
   c.h2('Pedido para a loja: corte, fita e ferragens');
   c.tab(['Código do pedido', 'Versão', 'Data', 'Cliente', 'Contato para dúvidas'], [[cod, 'v' + p.versao, hoje(), (p.cli.nome || '-') + (p.cli.tel ? ' · ' + p.cli.tel : ''), (p.prof.nome || p.cli.nome || '-') + (p.prof.tel ? ' · ' + p.prof.tel : '')]], [36, 16, 22, 52, 56]);
-  c.box('', `Orçar e cortar as peças abaixo em MDF ${corDesc(o)}, com fita ${o.fitaLarg} × ${n(o.fita)} mm da mesma cor de cada peça${CORS(o).duas ? ' (a cor de cada peça está na coluna Cor)' : ''}. Este pedido tem o mesmo código do pedido completo do cliente (${cod}). Se receber outro pedido deste móvel com código diferente, confirme com o cliente qual vale.`, [234, 241, 251], [21, 101, 192]);
+  c.box('', `Orçar e cortar as peças abaixo em MDF ${corDesc(o, r)}, com fita ${o.fitaLarg} × ${n(o.fita)} mm da mesma cor de cada peça${CORS(o).duas ? ' (a cor de cada peça está na coluna Cor)' : ''}. Este pedido tem o mesmo código do pedido completo do cliente (${cod}). Se receber outro pedido deste móvel com código diferente, confirme com o cliente qual vale.`, [234, 241, 251], [21, 101, 192]);
   juntoPdf(c, r, J, 'loja'); medidasPdf(c, r);
   if (lojasLinha(p)) c.p(lojasLinha(p) + ' As medidas do projeto seguem as marcas dessas lojas.', { fs: 9 });
   c.h2('1. Peças');
@@ -363,9 +363,9 @@ function loja(r, J) {
 }
 
 function descricao(r) {
-  if (r.mods) return `${r.p.nome}: conjunto de ${r.nMods} módulos em MDF ${corDesc(r.p.opt)} de ${r.p.opt.t} mm. ` + r.mods.map(m => `${m.mod.nome}${m.mod.qtd > 1 ? ' (' + m.mod.qtd + ' iguais)' : ''}: ${n(m.p.L / 10)} × ${n(m.p.A / 10)} × ${n(m.p.P / 10)} cm`).join('; ') + (r.p.kit ? '. São caixas soltas: cada uma é presa sozinha na parede, na posição que você escolher.' : '. Cada módulo é uma caixa própria; no fim, os módulos são unidos com parafusos por dentro.');
+  if (r.mods) return `${r.p.nome}: conjunto de ${r.nMods} módulos em MDF ${corDesc(r.p.opt, r)} de ${r.p.opt.t} mm. ` + r.mods.map(m => `${m.mod.nome}${m.mod.qtd > 1 ? ' (' + m.mod.qtd + ' iguais)' : ''}: ${n(m.p.L / 10)} × ${n(m.p.A / 10)} × ${n(m.p.P / 10)} cm`).join('; ') + (r.p.kit ? '. São caixas soltas: cada uma é presa sozinha na parede, na posição que você escolher.' : '. Cada módulo é uma caixa própria; no fim, os módulos são unidos com parafusos por dentro.');
   const p = r.p, o = p.opt, cols = r.colunas || [{ andares: r.andares }], partes = cols.map((k, c) => (cols.length > 1 ? `coluna ${c + 1}: ` : '') + k.andares.map(a => MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))).join(' + '));
-  return `${p.nome}: ${CORS(o).duas ? `MDF de ${o.t} mm (${corDesc(o)})` : `caixa em MDF ${CORS(o).caixa.txt} de ${o.t} mm`}, ${cols.length > 1 ? cols.length + ' colunas (' + partes.join('; ') + ')' : partes[0]} (de baixo para cima)${o.tamp.usa ? ', com tamponamento de ' + o.tamp.esp + ' mm por cima' : ''}${o.rodizio.usa ? ', sobre rodízios' : ''}. Montagem com parafusos${r.emb && !r.forro ? ' e cadeirinhas' : ''}.`;
+  return `${p.nome}: ${CORS(o).duas ? `MDF de ${o.t} mm (${corDesc(o, r)})` : `caixa em MDF ${CORS(o).caixa.txt} de ${o.t} mm`}, ${cols.length > 1 ? cols.length + ' colunas (' + partes.join('; ') + ')' : partes[0]} (de baixo para cima)${o.tamp.usa ? ', com tamponamento de ' + o.tamp.esp + ' mm por cima' : ''}${o.rodizio.usa ? ', sobre rodízios' : ''}. Montagem com parafusos${r.emb && !r.forro ? ' e cadeirinhas' : ''}.`;
 }
 
 // aviso do bônus: os gabaritos (moldes) de montagem que o app coloca na lista de corte
@@ -490,7 +490,7 @@ function contrato(r) {
   c.tab(['', 'Nome', 'CPF ou CNPJ', 'WhatsApp', 'Cidade'], [['Profissional (contratado)', pr.nome || L, k.docProf || '______________', pr.tel || '-', pr.cidade || '-'], ['Cliente (contratante)', cl.nome || L, k.docCli || '______________', cl.tel || '-', cl.cidade || '-']], [38, 50, 34, 30, 30]);
   c.h3('2. O que será feito');
   c.p(`Fabricação${k.instala ? ' e instalação' : ''} do móvel "${p.nome}", exatamente como o projeto de código ${cod}, versão v${p.versao}, feito no app ${APP.nome}. ${descricao(r)}`);
-  if (!r.mods) c.p(`Medidas do móvel pronto: ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura × ${n(p.P / 10)} cm de profundidade. MDF ${corDesc(o)} de ${o.t} mm, com fita de borda.`);
+  if (!r.mods) c.p(`Medidas do móvel pronto: ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura × ${n(p.P / 10)} cm de profundidade. MDF ${corDesc(o, r)} de ${o.t} mm, com fita de borda.`);
   if (k.endereco) c.p(`Local de entrega${k.instala ? ' e instalação' : ''}: ${k.endereco}.`);
   c.p('Desenho do projeto aprovado:', { b: true, after: 0 }); { const ab = DESENHO.DES.abertas; DESENHO.DES.abertas = false; c.fig(DESENHO.vistas(r), 55); DESENHO.DES.abertas = ab; }
   c.h3('3. Valor e pagamento');
@@ -577,7 +577,7 @@ function roteiro(r, J) {
   doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(san('Roteiro de produção: do app ao móvel montado'), 14, 11);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(san(`Projeto ${cod} · versão v${p.versao} · gerado em ${GERADO} · app ${APP.ver}`), 14, 17.5); doc.setTextColor(0, 0, 0);
   c.y = 27;
-  c.p(`${p.nome} · ${r.mods ? r.nMods + ' módulos' : cm(p.L) + ' × ' + cm(p.A) + ' × ' + cm(p.P) + ' cm (largura × altura × profundidade)'} · MDF ${corDesc(o)} ${o.t} mm · ${r.pecas.reduce((s, x) => s + x.qtd, 0)} peças · ${nCh} chapa${nCh === 1 ? '' : 's'}${nMeia ? ' + ' + nMeia + (nMeia > 1 ? ' meias' : ' meia') : ''} · montagem: ${esf.nivel}`, { b: true });
+  c.p(`${p.nome} · ${r.mods ? r.nMods + ' módulos' : cm(p.L) + ' × ' + cm(p.A) + ' × ' + cm(p.P) + ' cm (largura × altura × profundidade)'} · MDF ${corDesc(o, r)} ${o.t} mm · ${r.pecas.reduce((s, x) => s + x.qtd, 0)} peças · ${nCh} chapa${nCh === 1 ? '' : 's'}${nMeia ? ' + ' + nMeia + (nMeia > 1 ? ' meias' : ' meia') : ''} · montagem: ${esf.nivel}`, { b: true });
   c.box('Como usar:', 'Imprima e faça um item de cada vez, na ordem, marcando o quadradinho. Não pule para a loja antes de terminar as partes 1 a 4. Quando isso virar rotina, desligue o roteiro no app (Documentos > Roteiro de produção).', [234, 241, 251], [21, 101, 192]);
 
   juntoPdf(c, r, J);
@@ -601,7 +601,7 @@ function roteiro(r, J) {
   c.check(lojasLinha(p) ? lojasLinha(p) + ' Confira se ainda é isso.' : 'No painel de opções, abra "Lojas e marcas" e escolha a loja das chapas e a das ferragens (podem ser lojas diferentes).');
   if (outra) c.check(`As ferragens vêm da loja ${outra}: confira se as marcas de lá são as da ficha do projeto (corrediça, dobradiça, perfil, rodízio). Marca diferente = mude a ficha no app antes de cortar.`);
   c.check((p.lojas || {}).chapas && p.lojas.chapas.ficha ? 'A ficha desta loja já está no app. Se faz tempo que você foi lá, leve a "Folha para levar à loja" e confira de novo.' : 'Leve a "Folha para levar à loja" (documento 7): ela tem todas as perguntas para marcar. Depois, digite as respostas no app, em "Ficha da loja", com os mesmos números.');
-  c.check('Pergunte também o prazo de corte, se entregam e se têm a cor exata (' + corDesc(o) + ').');
+  c.check('Pergunte também o prazo de corte, se entregam e se têm a cor exata (' + corDesc(o, r) + ').');
   c.y += 1;
 
   c.h2('4. Revisar o projeto no app');
@@ -624,7 +624,7 @@ function roteiro(r, J) {
     'Compre as ferragens ANTES de mandar cortar. Leve um paquímetro e meça a chapa que vai ser cortada, em 3 pontos da borda, longe da fita. Anote na tabela abaixo.'].forEach(c.check);
   c.tab(['O que medir', 'Onde', 'O projeto usa', 'Medi na loja'], MOVEL.medirCampos(p, r).map(m => [m.nome, m.onde, m.txt ? m.val || '-' : n2(m.val) + ' mm', p.medidas && MOVEL.medidasOk(p, r) ? 'conferido' : '____________']), [48, 72, 30, 32]);
   ['No app, toque em "Medidas reais", digite o que anotou e gere o pedido final. O pedido com faixa vermelha é só para orçar.',
-    `Mande cortar: confirme com a loja o código ${cod}, a cor (${corDesc(o)}) e a espessura ${o.t} mm.`,
+    `Mande cortar: confirme com a loja o código ${cod}, a cor (${corDesc(o, r)}) e a espessura ${o.t} mm.`,
     'Ao receber as peças, confira na loja mesmo com a lista do manual (parte 2): quantidade, medida, fita e cor. Até 1 mm de diferença é normal.',
     'Mude a situação para "Cortado".',
     'Cole em cada peça a etiqueta dela (documento 7, "Etiquetas das peças", impresso depois das medidas reais). Se a loja já colou, confira os códigos com a lista.',

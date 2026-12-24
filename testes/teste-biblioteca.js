@@ -119,6 +119,8 @@ for (const m of MODELOS.lista.filter(x => !process.env.SO || process.env.SO.spli
         ok(z && z.n === n && (!n ? z.nn === q.nn : z.pos === q.pos && z.tam === q.tam && (q.pos < 0 || z.nicho === q.nicho)) || !n && !z, m.nome + ': arranjo pedido ' + JSON.stringify(q) + ', saiu ' + JSON.stringify(z)); }
       if (rnd() < 0.2 && !(p.colL && p.colL.length > 1)) MOVEL.dividir(p, pick([2, 3]));
     } else { if (p.parede && rnd() < 0.5) { p.parede.L = pick([1800, 2200, 2500, 2720, 3000]); p.parede.n = 0; } if (p.pilha && rnd() < 0.5) p.pilha.pe = pick([2400, 2500, 2540, 2600]); if (rnd() < 0.3) { const px = pick([{ tipo: 'passante', h: 25, pas: 20 }, { tipo: 'cava', livre: true, h: 25, pos: 'auto' }, { tipo: 'cava', livre: true, modelo: 'L', h: 25, pos: 'auto' }]); p.opt.puxador = Object.assign({}, px); p.modulos.forEach(m => { if (m.opt) m.opt.puxador = Object.assign({}, px); }); } }
+    if (p.estante) { Object.assign(p.estante, { buffet: pick([700, 750, 840, 900, 1000]), larg: pick([3000, 3300, 3300, 3600]), alt: pick([2400, 2520, 2600]), prof: pick([350, 400, 450, 500]), vidro: pick(['cima', 'tudo']), inv: rnd() < 0.3 }); if (rnd() < 0.2) p.estante.led = { usa: false };
+      ['cafe', 'cris'].forEach(g => MOVEL.estanteGavetas(p, g, pick([0, 2, 3, 4]))); if (rnd() < 0.5) p.opt.corredica = Object.assign({}, MOVEL.CORR_FICHAS[pick(['oculta', 'blumT'])], { ficha: 'blumT', amort: true }); }
     if (rnd() < 0.3) p.chapa = { L: 2750, C: 1830 };
     const R = calc(p); if (R.alertas.length) varBloq++; else varTestadas++;
     const fa = falhas.length; regras(m.nome + ' (variação ' + (i + 1) + ')', R, false); if (process.env.DUMP && falhas.length > fa) require_dump(p);

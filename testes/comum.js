@@ -29,8 +29,10 @@ const VARIANTES = {
   chapaGrossa: o => { o.reais = { 15: 15.7, 18: 18.7, 6: 6.4, 9: 9.5, 3: 3.3, 25: 25.7 }; },
   tampo: o => { if (!o.parede && !(o.bau && o.bau.usa)) o.tamp = { usa: true, esp: 18, sobra: 10, fr: true }; }
 };
+// estante da sala: nas variações de corrediça e fundo de gaveta, troca a prateleira de baixo por gavetas (3 no café, 4 na cristaleira). Sem isso elas não testariam nada nela
+const gavEstante = (M, p, v) => { if (p.estante && /^(oculta|fundo|rasgo|embutida|mdf18|chapa)/.test(v)) { M.estanteGavetas(p, 'cafe', 3); M.estanteGavetas(p, 'cris', 4); if (/^fundo/.test(v)) p.estante.vidro = 'tudo'; } };
 function montar(A, id, variante) {
-  const p = A.MODELOS.criar(id); if (variante === 'alto' && !p.modulos) p.A = Math.min(1900, p.A + 500); [p.opt].concat((p.modulos || []).map(m => m.opt)).filter(Boolean).forEach(VARIANTES[variante]);
+  const p = A.MODELOS.criar(id); if (variante === 'alto' && !p.modulos) p.A = Math.min(1900, p.A + 500); [p.opt].concat((p.modulos || []).map(m => m.opt)).filter(Boolean).forEach(VARIANTES[variante]); gavEstante(A.MOVEL, p, variante);
   return A.MOVEL.ehMulti(p) ? A.MOVEL.calcProjeto(p) : A.MOVEL.calcular(p);
 }
-module.exports = { carregar, montar, VARIANTES, raiz };
+module.exports = { carregar, montar, gavEstante, VARIANTES, raiz };
