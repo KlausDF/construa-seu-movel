@@ -2,7 +2,7 @@
 // Uma trava que não apita com o erro dentro não serve: foi assim que a gaveta 2 mm larga passou.
 // Roda: node testes/teste-sabotagem.js     Regra: todo erro de verdade que aparecer vira uma linha nova aqui.
 const { carregar, montar, VARIANTES } = require('./comum.js');
-const c = (nome, de, para) => ({ nome, arq: 'calc.js', de, para });
+const c = (nome, de, para, so) => ({ nome, arq: 'calc.js', de, para, so });   // so: o único móvel que usa aquela conta
 const ERROS = [
   c('ERRO REAL de 22/12: gaveta da corrediça oculta 2 mm larga', 'else f.folgaOc = r1(f.intOc - 2 * t);', 'else f.folgaOc = 10;'),
   c('ERRO REAL de 22/12: gaveta com cava reta presa atrás da vizinha', 'CAVT_F = 2;', 'CAVT_F = -5;'),
@@ -30,14 +30,14 @@ const ERROS = [
   c('caixa mais alta que o pedido', 'H = p.A - hRod - tE - hPasC;', 'H = p.A - hRod - hPasC + 5;'),
   c('tamponamento sem a sobra dos lados', "'Tamponamento superior', p.L, tampP", "'Tamponamento superior', p.L - 2 * sob, tampP"),
   c('tamponamento sem contar a frente das gavetas', 'r1(p.P + (o.tamp.fr ? eFr : 0))', 'r1(p.P)'),
-  c('prateleira 3 mm larga', "r1(k.w - fg), Din, t, 1, 1, 0, { cod: 'prat' }", "r1(k.w - fg + 3), Din, t, 1, 1, 0, { cod: 'prat' }"),
-  c('prateleira a menos na lista', "larg, prof, t, ni, 1, 0, { cod: 'pint' }", "larg, prof, t, Math.max(1, ni - 1), 1, 0, { cod: 'pint' }"),
+  c('prateleira 3 mm larga', "r1(k.w - fg), Din, t, 1, 1, 0,", "r1(k.w - fg + 3), Din, t, 1, 1, 0,"),
+  c('prateleira a menos na lista', "larg, prof, t, ni, 1, 0,", "larg, prof, t, Math.max(1, ni - 1), 1, 0,"),
   c('divisória entre colunas a mais', "Hi, Din, t, nCol - 1, 1, 0, { cod: 'dcol' }", "Hi, Din, t, nCol, 1, 0, { cod: 'dcol' }"),
   c('porta 4 mm mais larga só na lista', "peca('Porta', wc, ph", "peca('Porta', wc + 4, ph"),
   c('portas sem a fresta entre elas', 'a.w + cL + cR - (np - 1) * 3;', 'a.w + cL + cR + (np - 1) * 3;'),
   c('dobradiça a menos na porta alta', 'const nDob = h => h <= 900 ? 2 : h <= 1600 ? 3', 'const nDob = h => h <= 900 ? 2 : h <= 1600 ? 2'),
   c('porta sem fita em um lado', "peca('Porta', wc, ph, eP, 1, 2, 2,", "peca('Porta', wc, ph, eP, 1, 2, 1,"),
-  c('fundo embutido maior que o vão', "peca('Fundo (embutido)', Wi, Hi,", "peca('Fundo (embutido)', Wi + 2, Hi,"),
+  c('fundo embutido maior que o vão', "do LED nas costas)' : ''), Wi, Hi,", "do LED nas costas)' : ''), Wi + 2, Hi,"),
   c('tampa do baú curta', "'Tampa do baú (abre para cima)', W,", "'Tampa do baú (abre para cima)', W - 10,"),
   c('base solta com lateral comprida', "peca('Base solta: lateral esquerda', Ls,", "peca('Base solta: lateral esquerda', Ls + 15,"),
   c('corte sem descontar a fita do lado menor', 'x.cL = r1(x.L - o.fita * x.menos);', 'x.cL = r1(x.L);'),
@@ -49,12 +49,20 @@ const ERROS = [
   c('chapa medida ignorada na frente de 18 mm', "eP = perfP ? t18 : t;", "eP = perfP ? 18 : t;"),
   c('chapa medida ignorada no tamponamento', 'tE = o.tamp.usa ? realEsp(o, o.tamp.esp) : 0,', 'tE = o.tamp.usa ? o.tamp.esp : 0,'),
   c('porta alta (2 módulos) com dobradiça a menos', 'const nd = nDobA(hTot),', 'const nd = nDobA(hTot) - 1,'),
+  c('rasgo do LED em cima dos parafusos', 'LED_Y = 80,', 'LED_Y = 30,', 'estanteSala'),
+  c('rasgo do LED fundo demais para a chapa', 'y: LED_Y, larg: +ld.larg, prof: +ld.prof, comp: r1(comp)', 'y: LED_Y, larg: +ld.larg, prof: +ld.prof + 4, comp: r1(comp)', 'estanteSala'),
+  c('porta de vidro 5 mm mais estreita na folha da vidraçaria', 'led: ledR, vidros, cava', 'led: ledR, vidros: vidros.map(d => Object.assign({}, d, { w: d.w - 5 })), cava', 'estanteSala'),
+  c('porta de vidro entrando no corte do MDF', "if (!vid) pcs.push(peca('Porta'", "pcs.push(peca('Porta'", 'estanteSala'),
+  c('estante: módulo do lado mais largo que o espaço', 'lado = Math.floor((Lt - tv) / 2)', 'lado = Math.floor((Lt - tv) / 2) + 20', 'estanteSala'),
+  c('estante: vão da TV menor que o pedido', 'Math.ceil(e.tvL + 2 * t - 0.01)', 'Math.ceil(e.tvL + t - 0.01)', 'estanteSala'),
+  c('estante: buffet fora da altura pedida', 'y = r1(e.buffet - t),', 'y = r1(e.buffet),', 'estanteSala'),
+  c('estante: mais funda que o pedido, sem descontar a porta', 'P: r1(e.prof - fr)', 'P: r1(e.prof)', 'estanteSala'),
 ];
 const MOV = ['gaveteiro', 'buffet', 'temperos', 'bau', 'ilha2'];
 if (require.main === module) {
   const base = carregar(), ids = base.MODELOS.lista.map(m => m.id), ordem = MOV.filter(i => ids.includes(i)).concat(ids.filter(i => !MOV.includes(i))), vs = Object.keys(VARIANTES); let escapou = 0;
   ERROS.forEach(e => { const A = carregar(e); let achou = null;
-    fora: for (const id of ordem) for (const v of vs) { let R; try { R = montar(A, id, v); } catch (er) { continue; } if (R.alertas.length) continue; const S = A.SEGURANCA.conferir(R); if (!S.ok) { achou = S.falhas[0]; break fora; } }
+    fora: for (const id of e.so ? [e.so] : ordem) for (const v of vs) { let R; try { R = montar(A, id, v); } catch (er) { continue; } if (R.alertas.length) continue; const S = A.SEGURANCA.conferir(R); if (!S.ok) { achou = S.falhas[0]; break fora; } }
     if (!achou) escapou++; console.log((achou ? 'PEGOU   ' : 'ESCAPOU ') + e.nome + (achou ? ` → ${achou.nome}: ${achou.txt}` : '')); });
   console.log(`\nSabotagem: ${ERROS.length} erros de propósito · a trava pegou ${ERROS.length - escapou} · escaparam ${escapou}`); process.exitCode = escapou ? 1 : 0;
 }

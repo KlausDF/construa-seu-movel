@@ -91,6 +91,18 @@ def sala(cor, larg=7000, piso='madeira', rod=True, zpar=-20):
 BR = mat('mdfBranco', 0xf1f0ec, .36, bump=.025, bscale=900); PR = mat('mdfPreto', 0x1d1d1f, .42, bump=.03, bscale=900); AL = mat('alum', 0xc4c8cc, .28, 1); INOX = mat('inox', 0xb9bbbd, .24, 1); PRETO = mat('plastico', 0x101113, .35); VID = mat('vidroForno', 0x07080a, .05, coat=1)
 MAD = madeira('mdfMadeira', 0xb59a7c, 0x7f6249)
 CORES = {15921644: BR, 2763308: PR, 12158290: MAD, 10134445: AL, 12173512: AL, 5592405: INOX}
+FEN = mat('mdfFendi', 0xb5a294, .4, bump=.025, bscale=900); CORES[11903636] = FEN
+def led(b):   # LED do rasgo: perfil aceso e a luz que ele joga (para baixo, ou para dentro quando está em pé)
+    x, y, z, w, h, d = [b[k] for k in 'xyzwhd']; m = mat('ledAceso', 0xffe2b0, .5); s = m.node_tree.nodes['Principled BSDF']; s.inputs['Emission Color'].default_value = (1, .78, .48, 1); s.inputs['Emission Strength'].default_value = 9
+    caixa(x, y, z, w, h, d, m, 0); pe = h > w; c = ((x+w/2)*MM, -(z+d/2)*MM, (y+h/2)*MM); a = (c[0]+(-1 if x > 1650 else 1), c[1], c[2]) if pe else (c[0], c[1], c[2]-1); p = ((c[0]+(-.006 if x > 1650 else .006)), c[1], c[2]) if pe else (c[0], c[1], c[2]-.006)
+    o = luz(p, a, .02, 5.5*max(w, h)/1000, (1, .78, .5), max(w, h)*MM*.96); o.data.size = .02
+    o.rotation_euler = (0, math.pi/2*(1 if x > 1650 else -1), 0) if pe else (0, 0, 0)
+    if pe: o.data.size, o.data.size_y = max(w, h)*MM*.96, .02
+    else: o.data.size, o.data.size_y = max(w, h)*MM*.96, .02
+def vidro(b):   # porta de vidro com moldura fina de alumínio
+    x, y, z, w, h, d = [b[k] for k in 'xyzwhd']; al = mat('moldVidro', 0x6d665e, .3, .9); f = 20
+    for q in ((x, y, f, h), (x+w-f, y, f, h), (x+f, y, w-2*f, f), (x+f, y+h-f, w-2*f, f)): caixa(q[0], q[1], z, q[2], q[3], d, al, .8)
+    m = mat('vidroPorta', 0xffffff, .03); s = m.node_tree.nodes['Principled BSDF']; s.inputs['Alpha'].default_value = .035; caixa(x+f, y+f, z+7, w-2*f, h-2*f, 4, m, 0)
 def rodizio(b):
     x, y, z, r = b['x'], b['y'], b['z'], b['r']; bor = mat('borracha', 0x2a2b2d, .55); o = torno([(0, -11), (r-3, -11), (r, -8), (r, 8), (r-3, 11), (0, 11)], x, y, z, bor); o.rotation_euler = (0, math.pi/2, 0)
     e = torno([(0, -13), (9, -13), (9, 13), (0, 13)], x, y, z, INOX); e.rotation_euler = (0, math.pi/2, 0)
@@ -120,6 +132,8 @@ for b in BX:
     if b.get('roda'): rodizio(b); continue
     if b.get('tubo') or b.get('pistao') or 'h' not in b: continue
     c = b.get('c')
+    if b.get('luz'): led(b); continue
+    if b.get('cod') == 'vidro': vidro(b); continue
     if c == 3093568: forno(b); continue
     if c == 1119256: continue
     if c == 10134445: perfil(b); continue
@@ -131,7 +145,7 @@ for b in BX:
     if po and po.get('perf'): perfil(dict(x=b['x'], y=b['y']+b['h'], z=b['z'], w=b['w'], h=po['perf'], d=b['d']))
     elif G['pux'] == 'botao' and po: puxador(b['x']+(b['w']-40 if po['lado'] == 'esq' else 40), b['y']+b['h']/2, b['z']+b['d'])
     elif G['pux'] == 'botao' and b.get('cod') == 'frente': puxador(b['x']+b['w']/2, b['y']+b['h']-30, b['z']+b['d'])
-SOL = [b for b in BX if 'h' in b and b.get('w', 0) > 0]
+SOL = [b for b in BX if 'h' in b and b.get('w', 0) > 0 and not b.get('luz') and b.get('cod') != 'vidro']
 L = max(b['x']+b['w'] for b in SOL); X0 = min(b['x'] for b in SOL); T = max(b['y']+b['h'] for b in SOL); P = max(b['z']+b['d'] for b in SOL); A = T
 def nichos():
     """vãos abertos: fechados dos 4 lados na vista de frente"""
@@ -351,6 +365,30 @@ elif ID in ('buffet', 'balcao'):
     sala(0xa8846b if ID == 'buffet' else 0x6f8790); recheia('sala'); luminaria(L*.13, T, 200, 1.25); vaso(L*.80, T, 200, 230, 80, CERV, 0); ramos(L*.80, T+200, 200, 360); yy = deitados(L*.40, T, 220, 260, 3); vaso(L*.40+125, yy, 220, 70, 55, CER, 2); quadro(L*.36, T+190, 0, 430, 330, 0x3f6470, 0); extraT = 500; tapete(-300, 560, L+500, 1300)
 elif ID == 'rack':
     sala(0x6b7f86); recheia('sala'); caixa(300, T+60, 170, 1200, 690, 34, PRETO, 4); caixa(306, T+66, 203.5, 1188, 678, 1.5, mat('tela', 0x050608, .08, coat=1), 0); [caixa(a, T, 100, 26, 64, 190, PRETO, 4) for a in (520, 1254)]; planta(-330, 0, 250, 3, CER, 30, 260); extraT = 760; vaso(1640, T, 200, 200, 60, CER, 1); tapete(-200, 560, 2200, 1300)
+elif ID == 'estanteSala':
+    sala(0x9b9185); caixa(-4000, 2520, -200, 11000, 60, 6000, mat('teto', 0xf5f4f0, .95), 0); V = nichos(); LOU = mat('louca', 0xf4f1ea, .18, coat=.6); TACA = mat('taca', 0xffffff, .02); TACA.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .32
+    taca = lambda x, y, z: torno([(0, 0), (34, 0), (34, 3), (5, 8), (4, 85), (20, 98), (38, 125), (40, 155), (34, 190), (32, 190), (37, 155), (35, 127), (0, 100)], x, y, z, TACA)
+    for i, (x0, x1, y0, y1) in enumerate(V):
+        w, h = x1-x0, y1-y0; z = 230
+        if w > 1500:   # vão da TV, com a TV presa na parede do fundo
+            caixa(x0+w/2-615, y0+85, 45, 1230, 710, 40, PRETO, 4); caixa(x0+w/2-609, y0+91, 84.5, 1218, 698, 1.5, mat('tela', 0x050608, .1, coat=1), 0); caixa(x0+w/2-420, y0, 250, 840, 58, 85, PRETO, 10, 5)
+        elif x1 < 900 and h > 300:   # café
+            ap = mat('maquina', 0x1c1d1f, .3, coat=.6); q = x0+70; caixa(q, y0, 90, 230, 36, 270, ap, 10, 5); caixa(q, y0+34, 90, 230, 260, 110, ap, 12, 5); caixa(q, y0+215, 90, 230, 95, 240, INOX, 14, 5); torno([(0, 0), (28, 0), (30, 40), (0, 40)], q+115, y0+176, 265, INOX); xicara(q+115, y0+40, 270, CER, .8)
+            pote(x0+390, y0, 230, 46, 130, GR, INOX); pote(x0+500, y0, 210, 40, 100, mat('acucar', 0xf4efe6, .9, bump=.4, bscale=300), INOX); xicara(x0+455, y0, 340, CERV, .95); planta(x0+690, y0, 220, .85, CER, 22, 210)
+        elif h < 260 and x0 < 2400:   # aparelhos
+            k = sum(1 for v in V if abs(v[2]-y0) < 5 and v[0] < x0)
+            if x0 < 1000: caixa(x0+70, y0+8, 120, 330, 52, 230, PRETO, 5); caixa(x0+90, y0+30, 350.5, 40, 5, 1, mat('lcd', 0x7fc4ff, .3), 0)
+            elif x0 < 1500: caixa(x0+40, y0+6, 100, 420, 95, 260, mat('receiver', 0x2a2b2e, .35, .5), 5); [setattr(torno([(0, 0), (24, 0), (22, 16), (0, 16)], x0+a, y0+55, 360, INOX), 'rotation_euler', (math.pi/2, 0, 0)) for a in (90, 410)]
+            else: deitados(x0+60, y0, 250, 240, 3); vaso(x0+390, y0, 240, 120, 45, CERV, 2)
+        elif x0 > 2400:   # cristaleira
+            j = i % 5
+            if j in (0, 3): [taca(x0+75+a*95, y0, 170+(a % 2)*110) for a in range(8)]
+            elif j == 1: [torno([(0, 0), (40, 0), (88, 13), (90, 16), (86, 16), (40, 4), (0, 4)], x0+150, y0+a*9, z, LOU) for a in range(9)]; [xicara(x0+330+a*120, y0, z, LOU) for a in range(4)]
+            elif j == 2: vaso(x0+150, y0, z, h-75, 75, CERV, 0); [torno([(0, 0), (40, 0), (95, 60), (92, 60), (38, 5), (0, 5)], x0+400, y0+a*16, z, LOU) for a in range(4)]; [taca(x0+580+a*90, y0, 200+(a % 2)*90) for a in range(3)]
+            else: vaso(x0+170, y0, z, h-90, 85, LOU, 1); [torno([(0, 0), (40, 0), (88, 13), (90, 16), (86, 16), (40, 4), (0, 4)], x0+430, y0+a*9, z, CERV) for a in range(7)]; vaso(x0+660, y0, z, h-80, 60, CER, 2)
+        elif x0 < 1500: livros(x0+60, y0, z, 300, 330); vaso(x0+520, y0, z, 300, 95, CER, 0); ramos(x0+520, y0+270, z, 280)
+        else: quadro(x0+70, y0, 60, 330, 430, 0x3f6470); yy = deitados(x0+450, y0, z, 240, 3); vaso(x0+570, yy, z, 190, 65, CERV, 1)
+    tapete(300, 900, 2700, 1500); DIR = (.20, -1, .03); folga = 1.12
 elif ID.startswith('roupeiro'):
     sala({'2': 0x8b9c94, '4': 0x7f95a3, '6': 0xa8917c}[ID[-1]]); caixa(-4000, 2520, -200, 11000, 60, 6000, mat('teto', 0xf5f4f0, .95), 0); tapete(L*.1, 760, L+300, 1200); banqueta(L+430, 560); planta(-560, 0, 230, 2.9, CER, 30, 260); DIR = (.36, -1, .06); LUZTETO = 1
 elif ID in ('sapateira', 'armarioP'):
@@ -398,10 +436,10 @@ def fit(dirv, lente, mx=.80, my=.84):
 if cam:
     c = bpy.data.cameras.new('c'); c.lens = lente; c.sensor_width = 36; co = bpy.data.objects.new('c', c); C.objects.link(co); co.location = cam; co.rotation_euler = (Vector(alvo)-Vector(cam)).to_track_quat('-Z', 'Y').to_euler(); S.camera = co
 else: co, c = fit(DIR, 50)
-at = Vector((cx, -.2, cy)); tt = ID.startswith('roupeiro')
+at = Vector((cx, -.2, cy)); tt = ID.startswith('roupeiro') or ID == 'estanteSala'
 luz(at+Vector((-2.4*g, -1.75*g, min(1.45*g, 2.2-cy) if tt else 1.35*g)), at, .7*g, 165*g*g, (1, .94, .85), 1.1*g); luz(at+Vector((2.8*g, -3.4*g, .9 if tt else 1.7*g)), at, 2.6*g, 15*g*g, (.88, .94, 1)); luz((cx, -1.7*g, 2.4 if tt else at.z+2.1*g), (cx, -.2, 0), 2*g, 17*g*g, (1, .98, .95))
 c.dof.use_dof = True; c.dof.focus_distance = max(.5, (Vector((cx, -P*MM, cy))-co.location).length); c.dof.aperture_fstop = 8
 S.render.engine = 'CYCLES'; S.cycles.samples = SPP; S.cycles.use_denoising = True; S.cycles.denoiser = 'OPENIMAGEDENOISE'; S.cycles.max_bounces = 8; S.cycles.device = 'CPU'; S.cycles.use_adaptive_sampling = True; S.cycles.adaptive_threshold = .02
-S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = .45
+S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = .45 if ID != 'estanteSala' else .05
 S.render.resolution_x = RW; S.render.resolution_y = RW*3//4; S.render.image_settings.file_format = 'JPEG'; S.render.image_settings.quality = 90; S.render.filepath = OUT
 bpy.ops.render.render(write_still=True)

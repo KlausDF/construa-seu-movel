@@ -757,7 +757,7 @@ function calcular(p) {
   pcs.filter(x => (x.cod === 'prat' || x.cod === 'pint' || x.cod === 'gpr') && x.L > PRAT_LONGA).forEach(x => suportes.push({ cod: x.cod, nome: x.nome, larg: x.L, qtd: x.qtd, n: supN(x.L) }));
   const nSup = suportes.reduce((s, x) => s + x.n * x.qtd, 0);
   suportes.forEach(x => av.push(`${x.nome} de ${r1(x.larg / 10)} cm: acima de 80 cm ela pode envergar com peso (livros, louça). O app já colocou ${x.n} suportes redondos no fundo, embaixo do meio dela${x.larg > 1200 ? '. Acima de 120 cm, pense também em dividir em colunas' : ''}.`));
-  if (nSup) F.push({ item: 'Suporte de prateleira redondo, com parafuso (branco, tipo botão)', qtd: compra(nSup), un: '', esp: `${suportes.map(x => `${x.n} por ${x.nome.toLowerCase()} de ${String(r1(x.larg / 10)).replace('.', ',')} cm`).join('; ')}; parafusado no fundo, embaixo da prateleira. Parafuso ${tf < 12 ? '3,5 × 14 mm (fundo fino: não pode atravessar)' : '3,5 × 25 mm'}` });
+  if (nSup) F.push({ item: 'Suporte de prateleira redondo, com parafuso (branco, tipo botão)', qtd: compra(nSup), un: '', esp: `${suportes.map(x => `${x.n} por ${x.nome.replace(/ \(com rasgo[^)]*\)/, '').toLowerCase()} de ${String(r1(x.larg / 10)).replace('.', ',')} cm`).join('; ')}; parafusado no fundo, embaixo da prateleira. Parafuso ${tf < 12 ? '3,5 × 14 mm (fundo fino: não pode atravessar)' : '3,5 × 25 mm'}` });
   if (nPino) F.push({ item: 'Pino de prateleira 5 mm', qtd: compra(nPino), un: '', esp: '4 por prateleira regulável; furo de 5 mm' });
   if (cabs.length) {
     const totC = cabs.reduce((s, c) => s + c.comp, 0);
@@ -1143,8 +1143,8 @@ const EST = { larg: 3300, alt: 2520, prof: 450, folgaL: 20, folgaT: 20, buffet: 
 const EST_LIM = { tvL: [1550, 1773], tvA: [900, 1200], buffet: [700, 1000], lado: 400, ladoMax: 1200, topo: 250, porta: 300, vidro: 2200 };   // 1773: com mais que isso, cada uma das 3 portas passa de 60 cm
 const EST_LOCAL = ['rodape', 'rodizio', 'rodCasa', 'baseSolta', 'semPorta', 'tamp', 'fundo', 'parede', 'encParede', 'led', '_viz', '_acima', '_abaixo', 'mesa', 'baixoEm', 'reais'];
 const EST_NOMES = { cafe: 'Módulo 1, café', tv: 'Módulo 2, TV', cris: 'Módulo 3, cristaleira' };
-function estanteConta(p) {   // as medidas de cada caixa, sem mexer no projeto
-  const e = Object.assign({}, EST, p.estante), o = p.opt, t = realEsp(o, o.t), fr = o.frentes === 'embutidas' ? 0 : o.puxador.tipo === 'perfil' ? 18 : o.t;
+function estanteConta(p) {   // as medidas de cada caixa, sem mexer no projeto. Conta com a chapa de 18 certa: se a chapa medida tiver 17,6, o tamanho de fora fica igual e o vão muda menos de 2 mm
+  const e = Object.assign({}, EST, p.estante), o = p.opt, t = o.t, fr = o.frentes === 'embutidas' ? 0 : o.puxador.tipo === 'perfil' ? 18 : o.t;
   const Lt = e.larg - e.folgaL, tv = Math.ceil(e.tvL + 2 * t - 0.01), lado = Math.floor((Lt - tv) / 2), y = r1(e.buffet - t), topo = r1(e.alt - e.folgaT - y), meio = r1(e.tvA + 2 * t), ordem = e.inv ? ['cris', 'tv', 'cafe'] : ['cafe', 'tv', 'cris'];
   const x = {}; let ac = r1((e.larg - tv - 2 * lado) / 2); ordem.forEach(g => { x[g] = ac; ac += g === 'tv' ? tv : lado; });
   return { e, t, P: r1(e.prof - fr), tv, lado, y, topo, meio, nichoA: r1(topo - meio), ordem, x, L: g => g === 'tv' ? tv : lado };
@@ -1173,6 +1173,7 @@ function ajustarEstante(p) {
     const onde = g === 'cafe' ? (baixo ? null : { nicho: true }) : g === 'tv' ? { tampo: true } : vid ? { tampo: true, pint: true, lat: e.inv ? 'esq' : 'dir' } : null;
     if (led.usa && onde) o.led = Object.assign({}, led, { onde }); else delete o.led;
   });
+  { const m = p.modulos[mi]; ['L', 'A', 'P', 'opt', 'andares', 'colL'].forEach(a => { if (p[a] === undefined) delete m[a]; else m[a] = cp(p[a]); }); }   // a parte aberta guardada igual à da tela
   return c;
 }
 // o que não cabe no espaço vira alerta com conserto (patch = o que muda em p.estante)
@@ -1188,7 +1189,7 @@ function estanteAlertas(p) {
     else add(`Este espaço de ${cm(e.larg)} cm é largo demais para os 3 módulos: as portas dos lados passariam de 60 cm.`, `Fazer a estante com ${cm(w)} cm e deixar o resto livre`, { larg: w, tvL: L.tvL[1] }); }
   const ld = Object.assign({}, LED, e.led);
   if (!e.led || e.led.usa) { if (ld.modo === 'rasgo' && (p.corte || {}).rasgo === 'nao') add('A loja escolhida não faz o rasgo (canal) para embutir o LED.', 'Usar perfil de LED de sobrepor, sem rasgo', { led: Object.assign({ usa: true }, ld, { modo: 'sobrepor' }) });
-    else if (ld.modo === 'rasgo' && ld.prof > t / 2) add(`O rasgo do LED tem ${r1(ld.prof)} mm de fundura, mais que a metade da chapa de ${r1(t)} mm: a peça ficaria fraca ali.`, `Usar perfil de LED de até ${Math.floor(t / 2)} mm de fundura`, { led: Object.assign({ usa: true }, ld, { prof: Math.floor(t / 2) }) }); }
+    else if (ld.modo === 'rasgo' && ld.prof > realEsp(p.opt, t) / 2) add(`O rasgo do LED tem ${r1(ld.prof)} mm de fundura, mais que a metade da chapa de ${r1(realEsp(p.opt, t))} mm: a peça ficaria fraca ali.`, `Usar perfil de LED de até ${Math.floor(realEsp(p.opt, t) / 2)} mm de fundura`, { led: Object.assign({ usa: true }, ld, { prof: Math.floor(realEsp(p.opt, t) / 2) }) }); }
   if (e.tvA < L.tvA[0]) add(`O vão da TV precisa ter pelo menos ${cm(L.tvA[0])} cm de altura.`, `Usar ${cm(L.tvA[0])} cm`, { tvA: L.tvA[0] });
   else if (c.nichoA < L.topo) { const v = Math.floor(e.tvA - (L.topo - c.nichoA)), b = Math.floor(e.buffet - (L.topo - (c.nichoA + e.tvA - L.tvA[0]))), h = Math.ceil((e.alt + L.topo - (c.nichoA + e.tvA - L.tvA[0])) / 10) * 10;
     if (v >= L.tvA[0]) add(`O nicho de cima da TV ficou com ${cm(c.nichoA)} cm por fora. O mínimo é ${cm(L.topo)} cm.`, `Diminuir a altura do vão da TV para ${cm(v)} cm`, { tvA: v });

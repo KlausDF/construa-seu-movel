@@ -112,6 +112,8 @@ function atencao(r) {
     rows.push(['Grelha de ventilação', `Recorte de cerca de ${o.grelha.L} × ${o.grelha.A} mm`, 'O tamanho do recorte que a grelha pede.', '1. Leia na embalagem a medida do recorte. 2. No app, Grelha > Editar. 3. Só a usinagem do fundo muda. 4. Gere o pedido novo.']);
     rows.push(['Forno', `${n(r.forno.fL / 10)} × ${n(r.forno.fA / 10)} × ${n(r.forno.fP / 10)} cm, cerca de ${r.forno.peso} kg`, 'As medidas do forno real.', '1. Meça largura, altura e fundo do forno (com puxador e pés). 2. No app, Forno > Editar. 3. O nicho e o móvel podem mudar. 4. Gere o pedido novo.']);
   }
+  if (r.led) { const l = r.led; rows.push(['Perfil de LED', l.modo === 'sobrepor' ? 'De sobrepor, com difusor, sem rasgo' : `Rasgo de ${n(l.larg)} × ${n(l.prof)} mm, a ${n(l.y)} mm da borda de trás`, 'A largura e a fundura da parte do perfil que entra no rasgo. Compre o perfil antes de cortar.', '1. Meça o perfil com o paquímetro. 2. No app, em LED, digite a largura e a fundura do rasgo. 3. As usinagens mudam. 4. Gere o pedido novo.']); }
+  if ((r.vidros || []).length) rows.push(['Porta de vidro', [...new Set(r.vidros.map(d => `${n(d.w)} × ${n(d.h)} mm`))].join(' e ') + ', com moldura de alumínio', 'Com a caixa montada, a medida do vão. Encomende só depois.', '1. Meça a caixa pronta. 2. Anote na Folha da vidraçaria. 3. A vidraçaria faz pela medida anotada. O corte do MDF não muda.']);
   if (r.nPor) rows.push(['Dobradiça', `Caneco de 35 mm, ${[...new Set(r.portas.map(d => d.dob))].join(' e ')}, com amortecedor`, 'O tipo (reta, curva ou supercurva) e o caneco de 35 mm.', '1. Compare com a tabela de ferragens: reta = porta por fora na lateral; curva = porta sobre divisória; supercurva = porta embutida. 2. Se o caneco não for 35 mm, peça a furação do tamanho certo. 3. Não troque o tipo sem refazer no app (Frentes > Editar).']);
   if ((r.pints || []).some(x => !x.fixa)) rows.push(['Pino de prateleira', 'Pino de 5 mm', 'A grossura do pino.', '1. Meça o pino. 2. Use broca da mesma medida do pino. 3. Nada muda no corte.']);
   { const fin = r.pecas.filter(x => /^(foLat|foHor|fundo)$/.test(x.cod) && x.mais + x.menos > 0 && x.esp < 15); if (fin.length) rows.push(['Fita em chapa fina', `${fin.map(x => x.id).join(', ')}: ${[...new Set(fin.map(x => x.esp))].join(' e ')} mm com fita`, 'Se a máquina da loja passa fita nessa espessura. A fita é sempre na máquina.', '1. Pergunte a partir de quantos mm a loja passa fita. 2. No app, marque em "Fita: a partir de que chapa a loja passa". 3. O app troca essas chapas e refaz as medidas. 4. Gere o pedido novo.']); }
@@ -119,6 +121,71 @@ function atencao(r) {
   return rows;
 }
 
+// LED (Klaus 24/12): preparar o perfil com as peças ainda soltas
+function passoLed(r) {
+  const o = r.p.opt, L = r.led, rg = L.modo !== 'sobrepor', ps = r.pecas.filter(x => x.led && !x.led.fio), fu = r.pecas.find(x => x.led && x.led.fio), pd = L.runs.map(x => `${x.qtd} de ${n(x.comp)} mm (${x.onde})`).join('; ');
+  return { t: rg ? `LED: conferir os rasgos e cortar o perfil (${ps.map(x => x.id).join(', ')})` : 'LED: cortar o perfil de sobrepor', tp: '40 min · 1 pessoa', usa: `Perfil de LED com difusor, fita de LED 12 V, ${rg ? ps.map(x => x.id).join(', ') + ', ' : ''}arco de serra pequeno, trena, tesoura, furadeira com broca de 8 mm, fita crepe.`,
+    sub: ['Faça isto antes de montar a caixa, com as peças ainda soltas na mesa.',
+      `Pedaços de perfil deste módulo: ${pd}. Meça de novo o vão antes de cortar e deixe o perfil 1 mm menor.`,
+      rg ? `Encaixe o perfil a seco no rasgo de cada peça. O rasgo fica a ${n(L.y)} mm da borda de trás e tem ${n(L.larg)} × ${n(L.prof)} mm. O perfil entra com a mão e fica rente. Tire de novo e guarde.` : `O perfil vai por baixo da peça, a ${n(L.y)} mm da borda de trás. Risque a linha e fure só até 10 mm de fundo, com broca de 2,5 mm, para os parafusos curtos do kit.`,
+      'Corte a fita de LED só nas marcas de tesoura, um pouco menor que o perfil. Cole a fita dentro do perfil e deixe o fio sair sempre pelo mesmo lado: o esquerdo, com o móvel de frente.',
+      fu ? `Fio: no fundo ${fu.id} há um canal nas costas, a ${n(fu.led.y)} mm da borda (${fu.led.borda}). Com a broca de 8 mm, fure o fundo dentro do canal, logo abaixo de cada peça que leva fita. O fio de cada fita passa pelo furo e desce pelo canal, escondido atrás do móvel.` : r.emb ? 'Fio: na loja de LED, compre canaleta adesiva fina. O fio desce por ela no canto de trás do lado esquerdo.' : 'Fio: na prateleira do nicho, no canto de trás, faça um furo de 8 mm por coluna. Os fios descem por ali para trás das portas, onde fica a fonte.',
+      'Ligue cada pedaço na fonte antes de colar e veja se acende inteiro. Só cole ou aperte o perfil depois da caixa montada e limpa.'],
+    at: 'Ligue sempre com a fonte de 12 V. A fita ligada direto na tomada queima e dá choque. A ligação na tomada (110 ou 220 V) é serviço de eletricista.',
+    se: rg ? 'Se o perfil não entrar, não force: meça a largura e a fundura dele com o paquímetro e compare com o rasgo. Rasgo apertado se acerta com lixa. Rasgo largo se resolve com um fio de silicone.' : 'Se o perfil soltar, limpe com álcool e use os parafusos curtos do kit.',
+    conf: 'Cada perfil encaixa no lugar dele, e todos os pedaços acenderam no teste.', fig: rg ? 'led' : null };
+}
+// porta de vidro: quem faz é a vidraçaria. Só se encomenda com a caixa pronta e medida
+function passoVidro(r) {
+  const vs = r.vidros, d = vs[0], nd = vs.reduce((s, x) => s + x.nd, 0);
+  return { t: 'Portas de vidro', tp: '60 min · 2 adultos', usa: `${vs.length} portas de vidro prontas (${n(d.w)} × ${n(d.h)} mm cada), ${nd} dobradiças para moldura de alumínio, parafusos 3,5 × 14, luvas, trena, lápis.`,
+    sub: ['Encomende as portas só depois da caixa montada. Meça o vão em 3 alturas e em 3 larguras, anote na Folha da vidraçaria e mande a menor medida.',
+      'Quando chegarem, confira largura, altura e o lado das dobradiças antes de tirar o plástico.',
+      `Marque nas laterais, por dentro, a altura de cada dobradiça a partir da borda de baixo da porta: ${lst(d.dy)} mm. A porta começa ${n(Math.abs(d.y))} mm ${d.y >= 0 ? 'acima' : 'abaixo'} da parte de baixo da caixa.`,
+      'Parafuse os calços das dobradiças nas laterais, com furo-piloto de 2,5 mm. Siga a distância da frente que está no papel da dobradiça.',
+      'Com luvas e em 2 pessoas, uma segura a porta e a outra encaixa as dobradiças, de cima para baixo. Regule até a fresta do meio ficar igual, de 3 mm.'],
+    at: 'Vidro sempre temperado. Nunca apoie a porta de canto no chão duro: vidro temperado estoura pela quina. Coloque as portas por último, com o móvel já preso na parede.',
+    se: 'Se a porta ficar torta, regule primeiro a dobradiça de cima. Se não couber, não lixe a moldura: volte à vidraçaria com as medidas anotadas.',
+    conf: 'As portas abrem sem raspar e param fechadas, com a fresta do meio reta.' };
+}
+// juntar a estante da sala no lugar (Klaus 24/12)
+function juntarEstante(R) {
+  const e = R.p.estante, c = MOVEL.estanteConta(R.p), cm = v => n(v / 10), pos = (g, k) => R.pos.find(q => q.r.mod.grupo === g && q.r.mod.parte === k), t = R.p.opt.t, comp = t >= 18 ? 30 : 25;
+  const baixo = R.pos.filter(q => q.r.mod.parte === 'baixo').sort((a, b) => a.x - b.x), cima = [pos('tv', 'meio'), pos('tv', 'cima'), pos('cafe', 'cima'), pos('cris', 'cima')].filter(Boolean), nm = q => q.r.mod.nome, led = R.led, canal = led && led.modo !== 'sobrepor', fonteEm = 'atrás da porta do meio do módulo da TV';
+  const kg = q => Math.round(q.r.kg), dob = v => Math.max(...v);
+  const P = [
+    { t: 'Conferir a sala e marcar a parede', tp: '30 min · 2 pessoas', usa: 'Trena, nível, lápis, fita crepe.', sub: [
+      `Meça a largura da parede em 3 alturas e a altura do teto em 3 pontos. O projeto usa ${cm(e.larg)} cm de largura e ${cm(e.alt)} cm de altura. Vale sempre a menor medida.`,
+      `Risque na parede, com o nível, a linha de cima das caixas de baixo: ${cm(c.y)} cm do chão. Se o chão for torto, comece pelo ponto mais alto dele.`,
+      `Risque as linhas em pé de cada módulo, a partir do canto esquerdo: ${baixo.map(q => `${nm(q).split(',')[0]} de ${cm(q.x)} a ${cm(q.x + q.r.p.L)} cm`).join('; ')}. Sobra ${cm(e.folgaL / 2)} cm em cada ponta, de propósito.`,
+      `Marque com fita crepe onde passam canos e fios e onde estão as tomadas. A tomada da TV fica melhor atrás do vão da TV, e a dos aparelhos ${led ? 'e da fonte do LED ' : ''}no nicho deles.`],
+      at: 'Nunca fure em linha reta acima ou abaixo de tomada, interruptor ou registro.', se: `Se a sala tiver menos que ${cm(e.larg - e.folgaL + 10)} cm de largura ou ${cm(e.alt - e.folgaT + 10)} cm de altura em algum ponto, pare. Corrija o espaço no app antes de cortar.`, conf: 'As linhas estão no nível e no prumo, e as tomadas estão marcadas.' },
+    { t: 'Caixas de baixo', tp: '60 min · 2 pessoas', usa: `As 3 caixas de baixo, parafusos 4,0 × ${comp}, calços, grampos, nível, broca de 3 mm e de 10 mm.`, sub: [
+      baixo[0].r.bs ? `Ponha as 3 bases soltas no chão, com ${cm(baixo[0].r.bs.recT)} cm livres até a parede, por causa do rodapé da casa. Acerte o nível das 3 juntas com calços.` : 'Ponha as 3 caixas no lugar e acerte o nível delas com calços.',
+      `Coloque as caixas nesta ordem, da esquerda para a direita: ${baixo.map(nm).join(', ')}. Encoste na parede, com as frentes rentes e a parte de cima na linha riscada.`,
+      `Prenda as vizinhas com grampos. Por dentro, faça 3 furos-piloto atravessando as 2 laterais encostadas (perto de cima, no meio e perto de baixo, a 5 cm da frente) e parafuse com 4,0 × ${comp}.`,
+      ...(led ? [`Fios: faça um furo de 10 mm atravessando as 2 laterais, atrás e em cima, entre a caixa da TV e cada vizinha que tem LED em cima. A fonte fica ${fonteEm}. Faça também 4 furos de 10 mm na prateleira em cima dela, perto do fundo, para o calor sair pelo nicho.`] : [])],
+      at: `O parafuso de ${comp} mm é o máximo para unir duas chapas de ${t} mm. Um maior aparece do outro lado.`, se: 'Se as frentes não ficarem rentes, solte os grampos, calce a caixa mais baixa e aperte de novo.', conf: `As 3 caixas formam uma linha só em cima, a ${cm(c.y)} cm do chão. Com a base das caixas de cima, o buffet fica a ${cm(e.buffet)} cm.` },
+    { t: 'Caixas de cima, uma de cada vez', tp: '2 h 30 min · 3 adultos', usa: 'Caixas de cima sem as portas, parafusos 5 × 60 com bucha 8 mm e arruela, furadeira com broca de 8 mm para parede e de 5 mm para madeira, nível, escada firme.', sub: [
+      `Ordem: ${cima.map(q => `${nm(q)} (cerca de ${kg(q)} kg)`).join(', depois ')}. Tire as portas e as prateleiras soltas antes de levantar.`,
+      `Levante cada caixa <b>já em pé</b>, reta. Não dá para tombar a caixa em cima do buffet: na diagonal ela bate no teto. Sobram só ${cm(e.folgaT)} cm em cima.`,
+      ...(canal ? ['Antes de levantar, faça os entalhes para os fios: na borda de trás do tampo e da base, na linha do canal do fundo, corte 25 × 12 mm com a tico-tico. Faça igual no tampo da caixa de baixo. Assim o canal continua de uma caixa para a outra. Deixe os fios já passados e com 1 m de sobra.'] : []),
+      ...cima.map(q => { const f = q.r.paredeFix || { xs: [], ys: [0, 0] }, r = q.r; return `${nm(q)}: a parte de baixo fica a ${cm(q.y)} cm do chão e o lado esquerdo a ${cm(q.x)} cm do canto. Fure o fundo com 5 mm em 2 fileiras, a ${n(r.H - r.t - f.ys[0])} mm abaixo do tampo e a ${n(f.ys[1] - r.t)} mm acima da base, a ${lst(f.xs.map(x => x + r.t))} mm da lateral esquerda (por fora). Marque a parede pelos furos, afaste a caixa, fure com 8 mm, ponha as buchas e parafuse com arruela, primeiro em cima.`; }),
+      `Por dentro, parafuse a base da caixa de cima no tampo da de baixo (2 parafusos 4,0 × ${comp} de cada lado, a 5 cm da frente e de trás). Una também as vizinhas, com 3 parafusos pelas laterais.`],
+      at: `${canal ? 'Não fure em cima do canal dos fios. ' : ''}As caixas de cima só ficam seguras parafusadas na parede. Não solte a caixa antes de apertar os parafusos de cima.`, se: 'Se a parede for de gesso (drywall), pare: use bucha própria e prenda nos montantes de metal. Se um furo cair num tijolo que esfarela, mude o furo 3 cm para o lado.', conf: 'As caixas não mexem quando você puxa, e as frentes estão na mesma linha das de baixo.' },
+    ...(led ? [{ t: 'Ligar o LED', tp: '60 min · 1 pessoa e um eletricista', usa: `Fonte${led.nFonte > 1 ? 's' : ''} 12 V, conectores, interruptor ou sensor, fita isolante.`, sub: [
+      `Leve todos os fios até a fonte, ${fonteEm}. Cada fita tem o seu par de fios: nunca ligue uma fita no fim da outra.`,
+      `Ligue todos os fios vermelhos (+) juntos na saída + da fonte e os pretos (-) na saída -, passando pelo interruptor. As fitas gastam ${led.watts} W.`,
+      'Acenda e deixe ligado 1 hora. A fonte pode ficar morna, mas dá para segurar com a mão.', 'Encaixe os difusores e feche as pontas com as tampinhas.'],
+      at: 'Desligue o disjuntor antes de mexer na tomada. A parte de 110 ou 220 V é do eletricista. Não cubra a fonte.', se: 'Se uma fita não acender, troque o vermelho com o preto dela. Se a ponta ficar mais fraca, leve um fio direto da fonte até essa ponta.', conf: 'Todas as fitas acendem com a mesma cor e a mesma força.' }] : []),
+    { t: 'TV e portas', tp: '60 min · 2 adultos', usa: 'Suporte da TV, parafusos e buchas do suporte, broca para parede, portas, chave Phillips.', sub: [
+      `Suporte da TV: fure o painel e a parede no mesmo lugar. Os parafusos atravessam o fundo do móvel (${n(t)} mm) e prendem na <b>parede</b>. Compre parafusos 2 cm mais compridos que os do kit.`,
+      `Antes de comprar a TV ou o suporte, confira: o vão tem ${cm(e.tvL)} cm de largura e ${cm(e.tvA)} cm de altura. Deixe 5 cm livres em volta para o calor sair.`,
+      'Passe o cabo da TV por um furo de 5 cm no fundo, escondido atrás dela.',
+      `Coloque as portas de MDF, regule as dobradiças até a fresta ficar igual, de 3 mm${R.p.opt.puxador.tipo === 'nenhum' ? ', e prenda um fecho toque por porta, no canto que abre' : ''}. ${(R.vidros || []).length ? 'As portas de vidro entram por último.' : ''}`],
+      at: 'O MDF sozinho não segura a TV. O parafuso tem que entrar na parede.', se: 'Se o fio do LED passar onde vai o suporte, mude o suporte de lugar. O canal fica do lado esquerdo do painel.', conf: 'A TV está firme e no nível, e todas as portas abrem sem bater uma na outra.' }];
+  return P;
+}
 function passos(r) {
   const o = r.p.opt, t = r.t, P = [], id = r.idDe, esp = r.fix.esp;
   const nb = MOVEL.nPar(r.Dcx, esp), np = MOVEL.nPar(r.Din, esp);
@@ -128,6 +195,7 @@ function passos(r) {
   const parafLat = 2 * nb + (prats.length + pratsD.length) * np;
   const temDiv = r.andares.some(a => a.tipo === 'gavetas' && a.n > 1);
 
+  if (r.led) P.push(passoLed(r));
   if (r.emb) {
     const sub = ['Deite o fundo ' + id('fundo') + ' sobre o papelão. Escolha uma face e escreva "TRÁS" nela a lápis. É a face que vai ficar virada para fora, atrás do móvel.',
       `Gire a peça para a borda de ${n(r.Wi)} mm ficar deitada (largura) e a de ${n(r.Hi)} mm ficar em pé (altura). Escreva "CIMA" perto da borda de cima.`];
@@ -617,7 +685,7 @@ function passos(r) {
   });
   (r.suportes || []).forEach(x => {
     const pos = Array.from({ length: x.n }, (_, i) => x.larg * (i + 1) / (x.n + 1)), pid = (r.pecas.find(q => q.cod === x.cod && Math.abs(q.L - x.larg) < 0.6) || {}).id || id(x.cod);
-    P.push({ t: `Suportes no meio: ${x.nome.toLowerCase()} de ${n(x.larg / 10)} cm`, tp: `${5 + 3 * x.n * x.qtd} min · 1 pessoa`, usa: `${x.n * x.qtd} suportes de prateleira redondos com parafuso, furadeira, broca de 2,5 mm, lápis, trena.`,
+    P.push({ t: `Suportes no meio: ${x.nome.replace(/ \(com rasgo[^)]*\)/, '').toLowerCase()} de ${n(x.larg / 10)} cm`, tp: `${5 + 3 * x.n * x.qtd} min · 1 pessoa`, usa: `${x.n * x.qtd} suportes de prateleira redondos com parafuso, furadeira, broca de 2,5 mm, lápis, trena.`,
       sub: [`A prateleira ${pid} tem mais de 80 cm. Com peso (livros, louça), ela enverga no meio. Os suportes no fundo seguram o meio dela.`,
         'Com a prateleira já no lugar, risque no fundo a linha da face de baixo dela. Depois tire a prateleira.',
         `Na linha, marque ${x.n} pontos a ${lst(pos)} mm do lado esquerdo do vão.`,
@@ -675,7 +743,8 @@ function passos(r) {
   P.push({ t: 'Acabamento', tp: '20 min · 1 pessoa', usa: 'Tapa-furos, pano úmido.',
     sub: ['Cole os tapa-furos em todas as cabeças de parafuso que aparecem por fora.', 'Limpe restos de cola e marcas de lápis com pano úmido.', 'Confira toda a fita de borda: se alguma ponta soltar, passe ferro morno sobre um pano.'],
     se: 'Se faltar tapa-furo, cubra com massa de madeira da mesma cor.', conf: 'Nenhuma cabeça de parafuso aparece por fora e não há cola escorrida.' });
-  if (o.parede) { const pf = r.paredeFix || { xs: [], ys: [], n: 0 }; P.push({ t: 'Prender na parede (pelo fundo)', tp: '40 min · 2 adultos', usa: `${pf.n} parafusos 5 × 60 com bucha 8 mm e arruela, furadeira com broca de 8 mm para parede, broca de 5 mm para madeira, nível, trena, lápis, 2 apoios (caixotes ou escora).`,
+  if ((r.vidros || []).length) P.push(passoVidro(r));
+  if (o.parede && !(r.mod && r.mod.grupo)) { const pf = r.paredeFix || { xs: [], ys: [], n: 0 }; P.push({ t: 'Prender na parede (pelo fundo)', tp: '40 min · 2 adultos', usa: `${pf.n} parafusos 5 × 60 com bucha 8 mm e arruela, furadeira com broca de 8 mm para parede, broca de 5 mm para madeira, nível, trena, lápis, 2 apoios (caixotes ou escora).`,
     sub: ['Esta etapa é feita por 2 adultos. Antes de furar, confira se não passa cano ou fio no lugar (nunca fure em linha reta acima ou abaixo de tomadas e interruptores).',
       `No fundo do armário, por dentro, marque os furos: uma fileira a ${n(r.H - r.t - pf.ys[0])} mm abaixo do tampo e outra a ${n(pf.ys[1] - r.t)} mm acima da base. Em cada fileira, ${pf.xs.length} furos a ${lst(pf.xs.map(x => x + r.t))} mm da lateral esquerda (por fora).`,
       'Fure as marcas no fundo com a broca de 5 mm.',
@@ -705,6 +774,9 @@ function conferenciaFinal(r) {
   if (r.nGav) c.push('As gavetas abrem e fecham sem raspar' + (r.p.opt.corredica.amort ? ' e fecham sozinhas no fim.' : '.'));
   if (r.nGav && r.p.opt.frentes === 'embutidas') c.push('As frentes estão rente às laterais, com 2 mm de folga igual em volta.');
   if (r.nPor) c.push('As portas abrem e fecham sem raspar, com a folga igual em volta.');
+  if ((r.mods || [r]).some(m => m.led)) c.push('O LED acende inteiro, sem ponta apagada, e a fonte fica num lugar com ar em volta.');
+  if ((r.vidros || []).length) c.push('As portas de vidro abrem sem raspar, e a fresta do meio está reta.');
+  if (r.p.estante) c.push('As caixas de cima estão parafusadas na parede e não mexem.', 'O suporte da TV está preso na parede, não só no MDF.');
   if (r.forno) c.push(`O forno tem ${r.forno.folga / 10} cm livres nos lados e em cima, ${MOVEL.folgaTras(r.forno) / 10} cm atrás, e a grelha não está tampada.`);
   if (r.p.opt.tamp.usa) c.push(`O tamponamento está firme, sem parafuso aparente, sobrando ${r.p.opt.tamp.sobra} mm dos lados${r.eFr && !r.p.opt.tamp.fr || MOVEL.medidasFora(r).tm.rec ? '' : r.eFr ? ' e da frente das portas e gavetas' : ' e da frente'}.`);
   if (r.p.opt.rodizio.usa) c.push('Os rodízios com freio travam o móvel.');
@@ -722,14 +794,15 @@ function andarIA(r, a) {
   if (a.tipo === 'forno') return `nicho aberto com um forno elétrico de bancada (${n(a.hh / 10)} cm, ${pct}%), com um palmo livre em volta do forno`;
   const pts = (r.portas || []).filter(d => d.andar === a), pi = (r.pints || []).find(x => x.andar === a);
   if (a.tipo === 'portas' && pts.some(d => d.vidro)) return `${pts.length === 1 ? '1 porta de vidro' : pts.length + ' portas de vidro lado a lado'} (${n(a.hh / 10)} cm, ${pct}%), de vidro transparente com moldura fina de alumínio, sem puxador aparente; por trás do vidro aparecem ${pi ? pi.ys.length + ' prateleiras de MDF na cor da caixa' : 'só o fundo'}`;
-  if (a.tipo === 'portas') return `${a._np === 1 ? '1 porta fechada' : (a._np || 2) + ' portas fechadas lado a lado'} (${n(a.hh / 10)} cm, ${pct}%)${o.puxador.tipo === 'perfil' ? (o.puxador.pos === 'lado' ? ', com perfil puxador de alumínio fino em pé, na borda do lado oposto às dobradiças' : ', com perfil puxador de alumínio fino no topo') : o.puxador.tipo === 'botao' ? ', com puxador pequeno' : o.puxador.tipo === 'passante' ? `, sem puxador aparente: a porta passa 2 cm da caixa ${o.parede ? 'para baixo' : 'para cima'} (puxador passante)` : o.puxador.tipo === 'cava' ? (q => `, sem puxador aparente: puxador cava reto, um vão de ${n(MOVEL.cavaDe(o).h / 10)} cm sem inclinação ${q === 'lado' ? 'em pé, na lateral oposta às dobradiças' : q === 'baixo' ? 'na borda de baixo' : 'na borda de cima'}`)(((r.portas || []).find(d => d.andar === a) || (r.portasExt || []).find(d => d.andar === a) || {}).cavPos) : o.puxador.tipo === 'nenhum' ? ', lisas, sem puxador aparente' : ''}`;
+  if (a.tipo === 'portas') return `${a._np === 1 ? '1 porta fechada' : (a._np || 2) + ' portas fechadas lado a lado'} (${n(a.hh / 10)} cm, ${pct}%)${o.puxador.tipo === 'perfil' ? (o.puxador.pos === 'lado' ? ', com perfil puxador de alumínio fino em pé, na borda do lado oposto às dobradiças' : ', com perfil puxador de alumínio fino no topo') : o.puxador.tipo === 'botao' ? ', com puxador pequeno' : o.puxador.tipo === 'passante' ? `, sem puxador aparente: a porta passa 2 cm da caixa ${o.parede ? 'para baixo' : 'para cima'} (puxador passante)` : o.puxador.tipo === 'cava' ? (q => `, sem puxador aparente: puxador cava reto, um vão de ${n(MOVEL.cavaDe(o).h / 10)} cm sem inclinação ${q === 'lado' ? 'em pé, na lateral oposta às dobradiças' : q === 'baixo' ? 'na borda de baixo' : 'na borda de cima'}`)(((r.portas || []).find(d => d.andar === a) || (r.portasExt || []).find(d => d.andar === a) || {}).cavPos) : o.puxador.tipo === 'nenhum' ? (a._np === 1 ? ', lisa, sem puxador aparente' : ', lisas, sem puxador aparente') : ''}`;
   const q = (r.nichos || []).find(x => x.andar === a);
   return `vão aberto sem porta (${n(a.hh / 10)} cm, ${pct}%)${q ? `, dividido em ${q.nv} nichos por ${q.nv - 1} divisória${q.nv > 2 ? 's' : ''} em pé (vãos de ${q.cols.map(c => n(c / 10)).join(' e ')} cm)${q.fora ? ', com a borda da frente da divisória na cor de fora' : ''}` : ''}${a.pint ? `, com ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : ''}${a.cab ? ', com cabideiro' : ''}`;
 }
 // o que tem dentro de um móvel ou módulo (colunas e andares), a luz e a base, em frases
 function moduloIA(r) {
+  if ((r.portasExt || []).length) return ['Fica escondida atrás das portas altas.'];   // porta alta: cobre os 2 módulos de baixo
   const cols = r.colunas || [{ andares: r.andares, w: r.Wi }], o = r.p.opt, l = [], and = k => k.andares.slice().reverse();
-  if (cols.length > 1) l.push(`É dividido em ${cols.length} colunas em pé por divisórias inteiras.`, ...cols.map((k, c) => `Coluna ${c + 1} (${c === 0 ? 'esquerda' : c === cols.length - 1 ? 'direita' : 'do meio'}, ${Math.round(k.w / r.Wi * 100)}% da largura), de cima para baixo: ${and(k).map((a, i) => (i + 1) + ') ' + andarIA(r, a)).join('; ')}.`));
+  if (cols.length > 1) l.push(`Tem ${cols.length} colunas em pé, separadas por divisórias inteiras.`, ...cols.map((k, c) => `Coluna ${c + 1} (${c === 0 ? 'esquerda' : c === cols.length - 1 ? 'direita' : 'do meio'}, ${Math.round(k.w / r.Wi * 100)}% da largura), de cima para baixo: ${and(k).map((a, i) => (i + 1) + ') ' + andarIA(r, a)).join('; ')}.`));
   else { const f = and(cols[0]).map(a => andarIA(r, a)); l.push(f.length === 1 ? `Tem uma faixa só: ${f[0]}.` : `De cima para baixo, tem exatamente ${f.length} faixas: ${f.map((x, i) => (i + 1) + ') ' + x).join('; ')}.`); }
   const w = r.led && o.led && o.led.onde; if (w) l.push(`LED embutido, aceso, luz branca quente e suave (3000 K), sem a fita aparecer: ${[w.nicho && 'no teto do nicho, atrás, lavando o fundo de luz', w.tampo && `no teto${cols.length > 1 ? ' dos nichos de cima' : ''}, atrás, lavando o fundo de luz`, w.pint && 'embaixo de cada prateleira', w.lat && `uma linha em pé na lateral ${w.lat === 'dir' ? 'direita' : 'esquerda'}, no fundo`].filter(Boolean).join('; ')}.`);
   return l;
@@ -740,7 +813,7 @@ function baseIA(r) {
 }
 function textoIA(r) {
   const p = r.p, o = p.opt, ini = 'Use a imagem em anexo como referência exata da estrutura (baixe em "Baixar imagem de referência" no app).', cores = q => MOVEL.coresDe(q.p.opt), claro = /branco|off|cinza claro|bege/i.test(o.cor);
-  const cor = (C => C.duas ? 'com ' + MOVEL.corResumo(o, true).toLowerCase() : (C.caixa.nome || C.caixa.tipo).toLowerCase())(cores(r.mods ? r.mods[0] : r)), dim = (a, b, c) => `${n(a / 10)} cm de largura × ${n(b / 10)} cm de altura × ${n(c / 10)} cm de profundidade`;
+  const temG = (r.mods || [r]).some(m => m.nGav), cor = (C => C.duas ? 'com ' + MOVEL.corResumo(o, true).toLowerCase().replace(temG ? /^$/ : /, [^,]* nas frentes de gaveta/, '') : (C.caixa.nome || C.caixa.tipo).toLowerCase())(cores(r.mods ? r.mods[0] : r)), dim = (a, b, c) => `${n(a / 10)} cm de largura × ${n(b / 10)} cm de altura × ${n(c / 10)} cm de profundidade`;
   const cena = `Cenário: ${p.ambiente.toLowerCase()}, com o móvel em destaque no centro. Fundo ${claro ? 'em tom médio ou escuro, para o móvel claro contrastar' : 'claro, para o móvel contrastar'}.`;
   const forro = q => q.forro ? `Todo o interior (laterais, base, tampo por dentro, fundo por dentro e prateleiras) é revestido na cor ${cores(q).dentro.txt.toLowerCase()}. As bordas da frente da caixa e o lado de fora, incluindo a parte de trás, ficam na cor ${cores(q).caixa.txt.toLowerCase()}.` : '';
   const forno = (r.mods || [r]).some(m => m.forno), fim = `Não acrescente portas, prateleiras, puxadores ou vãos que não estão descritos. Não mude as proporções.`, tampo = q => q.p.opt.tamp.usa ? `Em cima, um tampo de MDF ${q.p.opt.tamp.sobra ? 'que passa ' + n(q.p.opt.tamp.sobra / 10) + ' cm dos lados e da frente' : 'rente à caixa'}.` : '';
@@ -753,8 +826,8 @@ function textoIA(r) {
   const luz = r.mods.some(m => m.led), vid = r.mods.some(m => (m.vidros || []).length), bs = [...new Set(r.mods.map(baseIA).filter(Boolean))];
   return [ini, `Crie uma foto realista de ${ps.solto ? `um conjunto de ${ps.length} peças de MDF` : `um móvel de MDF feito de ${ps.length} caixas encostadas, que parecem um móvel só,`} ${cor}.${ps.semTot ? '' : ` No total: ${dim(T.L, T.A, T.P)}.`}`,
     es ? `É uma estante de sala inteira, de parede a parede, com 3 módulos lado a lado: ${(es.inv ? ['cristaleira', 'TV', 'café'] : ['café', 'TV', 'cristaleira']).map((x, i) => `${x} ${['à esquerda', 'no centro', 'à direita'][i]}`).join(', ')}. O balcão (buffet) corre na mesma linha nos 3 módulos, a ${n(es.buffet / 10)} cm do chão. No vão do centro há uma TV fina e desligada, presa no painel de madeira.` : '',
-    ...gr.map((g, i) => `Parte ${i + 1}${g.l.length > 1 ? ` (${g.l.length} iguais)` : ''}, ${g.l.map(q => q.onde).join('; e ')}, ${dim(g.l[0].r.p.L, g.l[0].r.p.A, g.l[0].r.p.P)}. ${g.t}`),
-    (r.altas || []).length ? 'As portas dos 2 andares de baixo são altas e inteiras: cada porta cobre os 2 andares de uma vez, sem emenda no meio.' : '',
+    ...gr.map((g, i) => `Parte ${i + 1}${g.l.length > 1 ? ` (${g.l.length} iguais)` : ''}, ${[...new Set(g.l.map(q => q.onde))].join('; e ')}, ${dim(g.l[0].r.p.L, g.l[0].r.p.A, g.l[0].r.p.P)}. ${g.t}`),
+    (r.altas || []).length ? `Na frente dos 2 andares de baixo há ${r.altas.length * (r.nPil || 1)} portas altas lado a lado, todas iguais: cada porta cobre os 2 andares de uma vez, sem emenda no meio.` : '',
     bs.length === 1 ? `O conjunto ${bs[0]}.` : bs.length > 1 && es ? `Só a parte de baixo ${bs[0]}; as de cima ficam apoiadas no balcão.` : '',
     fim, luz ? 'A luz de LED fica acesa em todos os pontos descritos.' : '', vid ? 'O vidro das portas é transparente e deixa ver as prateleiras e a luz de dentro.' : '', cena,
     `Antes de gerar, confira: ${ps.length} ${ps.solto ? 'peças' : 'caixas'} no lugar certo, número de portas e gavetas de cada uma e proporção entre elas${forno ? ' e tamanho do forno dentro do nicho' : ''}.`].filter(Boolean).join('\n');
@@ -785,5 +858,5 @@ function esforco(r) {
     frase: `Nível ${nivel.toLowerCase()}. Quem já monta móveis leva cerca de ${n(hp)} h. Quem monta pela primeira vez leva ${tempo}, com ${alto ? '2 pessoas (uma segura enquanto a outra parafusa)' : '1 pessoa (e ajuda de outra para virar o móvel)'}.` };
 }
 
-root.TEXTOS = { cavaPorta, idTira, SEGURANCA, TEMPO, GLOSSARIO, TECNICAS, ORGANIZAR, LER, DUVIDA_GERAL, PROBLEMAS, DUVIDA_LOJA, DIVERGENCIA, atencao, passos, conferenciaFinal, textoIA, esforco, n };
+root.TEXTOS = { juntarEstante, cavaPorta, idTira, SEGURANCA, TEMPO, GLOSSARIO, TECNICAS, ORGANIZAR, LER, DUVIDA_GERAL, PROBLEMAS, DUVIDA_LOJA, DIVERGENCIA, atencao, passos, conferenciaFinal, textoIA, esforco, n };
 })(this);

@@ -275,7 +275,7 @@
     if (rend.domElement.parentNode !== box) { box.innerHTML = ''; box.appendChild(rend.domElement); }
     el = rend.domElement;
     const w = box.clientWidth || 600, h = box.clientHeight || 360; rend.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
-    folgaK = R.pos ? 0.8 : R.p.kit && R.mods && R.mods.some(m => m.p.opt.baixoEm) ? 1.35 : 1;
+    folgaK = R.p.kit && R.mods && R.mods.some(m => m.p.opt.baixoEm) ? 1.35 : 1;
     const chave = JSON.stringify([R.p.L, R.p.A, R.p.P, R.p.opt, R.p.andares, R.p.colL, R.p.modulos, R.p.estante]), mudaX = raioX !== !!rx; raioX = !!rx;
     alvoA = abertas ? 1 : 0; alvoE = explod ? 1 : 0;
     if (chave !== ultimo) { const novo = ultimo === null; if (novo) { estA = alvoA; estE = alvoE; } montar(R, abertas); ultimo = chave; aberto = abertas; zoom = false; }

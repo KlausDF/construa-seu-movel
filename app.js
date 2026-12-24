@@ -470,7 +470,7 @@ function render() {
   $('#docCod').textContent = R.alertas.length ? 'Corrija os avisos em vermelho para liberar os documentos.' : `Código ${PDFS.codigo(p)} · conferência ${SEGURANCA.numero(R)} · todos os documentos saem com o mesmo código, para não misturar versões. Montagem: ${TEXTOS.esforco(R).txt}.`;
   if (!CLIENTE && !JANELA) { $('#docPasso').innerHTML = htmlPasso(); $('#docJunto').innerHTML = R.alertas.length ? '' : htmlDocJunto(); const J = juntoDe(p), par = parDe(p); $('#movNome').textContent = p.nome || 'Móvel'; $('#movSub').textContent = (J ? `Móvel ${J.letra} de ${J.n} · ` : par ? (p.par.papel === 'espelho' ? 'Espelho · ' : 'Tem par espelhado · ') : '') + (nomeCli(p) || PDFS.codigo(p)); if (J) $('#docLojaT').textContent += ' · só deste móvel'; $('#docEtqD').textContent = `${nPecas(R)} etiquetas, uma por peça, com o mesmo código da lista. ${J ? `Saem com a letra ${J.letra}, iguais às do Plano de corte junto: não precisa imprimir as duas.` : 'Folha A4 de etiquetas 3 × 8 (70 × 37 mm) ou papel comum.'}${medOk() ? '' : ' Imprima as definitivas depois das medidas reais.'}`; }
   if (CLIENTE) htmlCliente();
-  if (typeof docsListaUI === 'function' && !CLIENTE && !JANELA) try { docsListaUI(); } catch (e) { }
+  if (typeof docsListaUI === 'function' && !CLIENTE && !JANELA) try { $('#docVid').hidden = !temVidro(); rotUI(); } catch (e) { }
   $('#bDesfazer').disabled = $('#bDesfazer2').disabled = !pilha.length;
   renderTab(); cliBox(); espelhoTrava();
   document.body.classList.toggle('travado', TRAVA.includes(p.status));
@@ -882,13 +882,14 @@ $('#tabs').addEventListener('click', e => { const b = e.target.closest('button')
 $('#bDestravar').onclick = () => { p.versao += 1; p.status = 'orçamento'; preencher(); atualizar(false); toast(`Versão v${p.versao} criada. Agora você pode editar.`); };
 const arq = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
 // ---------- documentos: baixar e enviar ----------
-const DOCS = { loja: ['1-pedido-loja', 'Pedido para a loja'], pedido: ['2-pedido-completo-construtor', 'Pedido completo (construtor)'], manual: ['3-manual-montagem', 'Manual de montagem'], contrato: ['5-contrato-recibo', 'Contrato e recibo'], roteiro: ['6-roteiro-producao', 'Roteiro de produção (passo a passo)'], etiquetas: ['7-etiquetas', 'Etiquetas das peças'], ficha: ['0-folha-para-levar-a-loja', 'Folha para levar à loja'] };
+const DOCS = { loja: ['1-pedido-loja', 'Pedido para a loja'], pedido: ['2-pedido-completo-construtor', 'Pedido completo (construtor)'], manual: ['3-manual-montagem', 'Manual de montagem'], contrato: ['5-contrato-recibo', 'Contrato e recibo'], roteiro: ['6-roteiro-producao', 'Roteiro de produção (passo a passo)'], etiquetas: ['7-etiquetas', 'Etiquetas das peças'], vidro: ['8-folha-vidracaria', 'Folha da vidraçaria'], ficha: ['0-folha-para-levar-a-loja', 'Folha para levar à loja'] };
 // Roteiro de produção (regra do Klaus 17/12): sai junto com os documentos até virar rotina; o profissional pode desligar.
 const ROTK = 'csm_roteiro_v1', rotOn = () => localStorage.getItem(ROTK) !== '0';
-const docsTodos = () => ['loja', 'pedido', 'manual'].concat(rotOn() ? ['roteiro'] : [], 'etiquetas');
+const temVidro = () => !!(R && (R.vidros || []).length);
+const docsTodos = () => ['loja', 'pedido', 'manual'].concat(rotOn() ? ['roteiro'] : [], 'etiquetas', temVidro() ? ['vidro'] : []);
 // lista do que vai no "Enviar todos" (Klaus 17/12: o usuário tem que saber tudo o que está acontecendo)
-const DOC_PARA = { loja: 'para a loja de MDF (só este vai para a loja)', pedido: 'para você, o construtor', manual: 'para quem vai montar', roteiro: 'para você imprimir e ir marcando', etiquetas: 'para imprimir e colar, uma por peça' };
-const DOC_N = { loja: 1, pedido: 2, manual: 3, roteiro: 6, etiquetas: 7 };
+const DOC_PARA = { vidro: 'para a vidraçaria orçar as portas de vidro', loja: 'para a loja de MDF (só este vai para a loja)', pedido: 'para você, o construtor', manual: 'para quem vai montar', roteiro: 'para você imprimir e ir marcando', etiquetas: 'para imprimir e colar, uma por peça' };
+const DOC_N = { loja: 1, pedido: 2, manual: 3, roteiro: 6, etiquetas: 7, vidro: 8 };
 function docsListaUI() {
   const el = $('#docLista'); if (!el || !p) return; const ts = docsTodos();
   el.innerHTML = `<b>O que vai em "Enviar os ${ts.length}" e "Baixar os ${ts.length}": ${ts.length} PDFs separados, com o mesmo código ${esc(PDFS.codigo(p))}</b>

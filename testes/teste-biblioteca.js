@@ -36,7 +36,7 @@ function regras(nome, R, padrao) {
       const ftot = Object.values(R.fitaC || {}).reduce((s, l) => s + Object.values(l).reduce((a, e) => a + Object.values(e).reduce((b, v) => b + v, 0), 0), 0), f0 = Object.values(R.fita).reduce((a, e) => a + Object.values(e).reduce((b, v) => b + v, 0), 0);
       ok(Math.abs(ftot - f0) < 1, nome + ': fita por cor (' + ftot + ') diferente do total (' + f0 + ')'); } }
   // R11: o 3D pinta cada peça com a cor dela (Klaus 19/12: o fundo do baú não seguia "Por dentro: igual à caixa"). Confere fechado e aberto.
-  { const CO = DESENHO3D.CORES; (R.mods || [R]).forEach(rm => [false, true].forEach(ab => DESENHO3D.caixas(rm, ab).filter(b => b.cod).forEach(b => {
+  { const CO = DESENHO3D.CORES; (R.mods || [R]).forEach(rm => [false, true].forEach(ab => DESENHO3D.caixas(rm, ab).filter(b => b.cod && b.cod !== 'vidro').forEach(b => {
       const pc = rm.pecas.find(x => x.cod === b.cod);
       ok(pc, nome + ': o 3D mostra ' + b.cod + ', que não está na lista de peças');
       if (pc) ok(b.c === (CO[pc.corTipo] || CO.Branco), nome + ': no 3D, ' + pc.id + ' ' + pc.nome + ' não está na cor da peça (' + pc.corTxt + ')');
@@ -71,7 +71,7 @@ function regras(nome, R, padrao) {
     DESENHO.DES.abertas = false; const m = MOVEL.medidasDentro(R), nG = (R.mods || [R]).reduce((s, rm) => s + (rm.gav || []).reduce((a, g) => a + g.gavs.length, 0), 0);
     ok(m.gav.length === nG && m.gav.every(g => (!g.frente || g.id) && g.dentro.every(v => v > 0)), nome + ': tabela de medidas das gavetas incompleta (' + m.gav.length + ' de ' + nG + ')'); }
   // R9: puxador (Klaus 18/12): perfil em cima desconta a altura da porta; perfil na lateral desconta a largura, do lado oposto à dobradiça; comum ou nenhum não desconta nada
-  { const o = R.p.opt; (R.portas || []).forEach((d, i) => { const w = d.wc || d.w, pf = o.puxador.tipo === 'perfil' ? o.puxador.h : d.cavPos === 'lado' ? d.cav : 0, lado = pf && (o.puxador.pos === 'lado' || d.cavPos === 'lado');
+  { const o = R.p.opt; (R.portas || []).forEach((d, i) => { if (d.vidro) { ok((R.vidros || []).some(q => q.w === d.w && q.h === d.h), nome + ': porta de vidro ' + (i + 1) + ' não está na folha da vidraçaria'); return; } const w = d.wc || d.w, pf = o.puxador.tipo === 'perfil' ? o.puxador.h : d.cavPos === 'lado' ? d.cav : 0, lado = pf && (o.puxador.pos === 'lado' || d.cavPos === 'lado');
       ok(lado ? (Math.abs(w + pf - d.w) < 0.6 && d.h === d.hTot) : (w === d.w && Math.abs(d.h + pf - d.hTot) < 0.6), nome + ': porta ' + (i + 1) + ' com o perfil (' + (o.puxador.tipo) + (lado ? ' na lateral' : '') + ') na medida errada: ' + w + ' × ' + d.h + ' de ' + d.w + ' × ' + d.hTot);
       ok(R.pecas.some(x => x.cod === 'porta' && (Math.abs(x.L - w) < 0.6 && Math.abs(x.C - d.h) < 0.6 || Math.abs(x.C - w) < 0.6 && Math.abs(x.L - d.h) < 0.6)), nome + ': porta ' + (i + 1) + ' (' + w + ' × ' + d.h + ') não está na lista de corte'); });
     const pf = (R.ferragens || []).find(f => /^Perfil puxador/.test(f.item)), temP = o.puxador.tipo === 'perfil' && ((R.portas || []).length || (R.gavs || []).some(d => !d.g.andar.interno));

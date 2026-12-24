@@ -516,7 +516,16 @@ function figCavaL(r, d) {
   return { w: 1100, h: Math.max(Y(L.v.y + L.v.h), topo + cav) + 90, x0: -620, y0: -140, items: it };
 }
 const DES = { abertas: false };
-const FIGS = { forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, frenteGav: figFrenteGav, fundoGav: figFundoGav, divisoria: figDiv, porta: figPorta, cava: figCava };
+// rasgo do LED em corte: a peça vista de lado, com a borda de trás à direita (3 vezes o tamanho)
+function figLed(r) {
+  const x = (r.pecas || []).find(q => q.led && !q.led.fio); if (!x) return null; const e = 3, l = x.led, W = 480, t = r.t * e, y = l.y * e, w = l.larg * e, h = l.prof * e, it = [], em = /lat/.test(x.cod);
+  const R = (a, b, c, d, f) => it.push({ k: 'r', x: a, y: b, w: c, h: d, f }), T = (a, b, s, ex) => it.push(Object.assign({ k: 't', x: a, y: b, s, sz: 8, a: 'middle' }, ex || {}));
+  R(0, h, W, t - h, '#efe6d6'); R(0, 0, W - y - w, h, '#efe6d6'); R(W - y, 0, y, h, '#efe6d6'); R(W - y - w + 3, 0, w - 6, h - 3, '#ffd98a');
+  it.push({ k: 'd', x1: W - y, y1: 0, x2: W, y2: 0, txt: n(l.y), off: -50 }, { k: 'd', x1: W - y - w, y1: 0, x2: W - y, y2: 0, txt: n(l.larg), off: -50 }, { k: 'd', x1: W, y1: 0, x2: W, y2: h, txt: 'fundura ' + n(l.prof), off: 40 });
+  T(0, t + 40, 'frente do móvel', { a: 'start' }); T(W, t + 40, 'trás (parede)', { a: 'end' }); T(W / 2, -150, `Rasgo do LED na peça ${x.id}, em corte${em ? ' (vista de cima)' : ', virado para baixo'}`, { b: true, sz: 9 });
+  return { w: W + 260, h: t + 100, x0: -80, y0: -200, items: it };
+}
+const FIGS = { led: figLed, forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, frenteGav: figFrenteGav, fundoGav: figFundoGav, divisoria: figDiv, porta: figPorta, cava: figCava };
 
 // ---------- textos sem encavalar (Klaus 19/12) ----------
 // Nenhum texto pode ficar em cima de linha, de medida ou de outro texto, em nenhum móvel.
