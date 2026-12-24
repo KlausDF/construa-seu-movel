@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 34 · 23/12/2026 (Brasília) · app 2026-12-19m**
+**Código REG-BIB · versão 35 · 24/12/2026 (Brasília) · app 2026-12-19n**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -239,3 +239,18 @@ O teste roda para cada um dos 39 modelos, na chapa de 1850 e na de 1830, e em 15
 - **Q6. Etiquetas em todo móvel (Klaus, 23/12).** Documento 7, uma por peça, também para móvel sozinho. Num plano junto sai com a letra do móvel, igual às do plano. Sem as medidas reais, sai "medida provisória".
 - **Q5. Ajuda.** Tela ou documento novo ganha uma pergunta em `ajuda.js` e, se puder confundir, um botão "Entenda" (`ajudaBt`).
 - Teste: `testes/teste-codigos.js`, dentro da rotina.
+
+## E. LED, porta de vidro e Estante da sala (Klaus, 24/12, app 19n)
+
+- **E1. LED de embutir.** A loja faz um rasgo reto, de ponta a ponta, e o perfil com difusor entra nele. A medida do rasgo é a do perfil comprado (`o.led`, padrão 23 × 8 mm): comprar o perfil antes de cortar. O rasgo fica a 80 mm da borda de trás, longe dos parafusos, e nunca passa da metade da chapa. Prateleira com LED é fixa.
+- **E2. Loja que não faz o rasgo.** Alerta vermelho com "Corrigir para mim": troca para perfil de sobrepor, sem rasgo.
+- **E3. Fonte.** 12 V, com 20% de sobra, em lugar ventilado. Cada fita vai direto à fonte. A parte de 110 ou 220 V é do eletricista.
+- **E4. Porta de vidro.** Aparece no 2D e no 3D, mas nunca entra no corte do MDF nem na fita. A medida é a da porta pronta, com a moldura de alumínio, e sai na Folha da vidraçaria (documento 8). Só se encomenda depois da caixa montada e medida. Altura máxima de 2,20 m.
+- **E5. Estante da sala.** Um projeto só, com 3 módulos em 7 caixas, e o móvel inteiro sempre na tela. A altura do buffet é contada do chão, com a base, e comanda o resto. O cliente dá o vão da TV (mínimo 1,55 × 0,90 m). O nicho de cima fica com a sobra. O tampo do buffet segue a mesma linha nos 3 módulos.
+- **E6. Vão da TV até 1,77 m.** Mais que isso, cada uma das 3 portas de baixo passa de 60 cm.
+- **E7. Folgas.** 1 cm de cada lado e 2 cm no teto, para a caixa entrar. As caixas de cima vão presas na parede.
+- **E8. Texto e imagem para outra IA.** Usam o projeto inteiro (`R`), nunca só o módulo aberto. Vale para todo móvel com módulos.
+- **E9. Prateleira ou gavetas embaixo (Klaus, 24/12).** No café e na cristaleira, atrás das portas: prateleira, 3 ou 4 gavetas, com corrediça telescópica ou oculta. As gavetas vão no caixote que já existe (gaveteiro interno, `a.gi`), montado fora e encaixado.
+- **E10. Caixote e fios do LED.** O caixote fica a 30 mm de cada lateral (a dobradiça entra 25), a 15 mm do fundo, e o espelho de trás a 40 mm do fundo (`a.fios`, `EST_FIOS`), para os fios passarem. Na cristaleira toda de vidro, as gavetas aparecem pelo vidro e a parte de baixo fica sem LED.
+- **E11. Caixote no 3D (todo móvel).** As peças do caixote aparecem no 3D e a trava confere cada uma com a lista de corte.
+- Testes: a trava confere rasgo, vidro, vão da TV, buffet, profundidade e caixote. O teste de sabotagem tem 11 erros de propósito sobre isso.

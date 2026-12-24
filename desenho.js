@@ -44,7 +44,31 @@ function parede(R) {
   if (pl && pl.pe) it.push({ k: 'd', x1: 0, y1: 0, x2: 0, y2: top, txt: 'pé-direito ' + top, off: -90 });
   return { w: Wp + 700, h: top + 80, x0: -260, y0: R.layout ? -220 : -170, items: it };
 }
+// estante da sala (Klaus 24/12): sempre o móvel inteiro, no espaço do cliente. Parede, teto e piso são da casa (vermelho e cinza); as medidas ficam em volta
+function estante(R) {
+  const it = [], e = R.p.estante, W = e.larg, H = e.alt, t = (r, k) => r.mod.grupo === k, pos = k => R.pos.filter(q => t(q.r, k));
+  R.pos.forEach(q => vistas(q.r).items.filter(i => i.k !== 'd' && i.k !== 'q' && (i.k !== 't' || i.med)).filter(i => { const x = i.x !== undefined ? i.x : i.x1; return x !== undefined && x <= q.r.p.L + 10 && x >= -5 && (i.pw === undefined); }).forEach(i => {
+    const j = Object.assign({}, i); if (j.cy !== undefined) j.cy += q.y; if (j.x !== undefined) j.x += q.x; if (j.x1 !== undefined) { j.x1 += q.x; j.x2 += q.x; } if (j.y !== undefined) j.y += q.y; if (j.y1 !== undefined) { j.y1 += q.y; j.y2 += q.y; } it.push(j); }));
+  it.push({ k: 'l', x1: -60, y1: 0, x2: W + 60, y2: 0, col: '#6b7280' });
+  it.push({ k: 'l', x1: -14, y1: 0, x2: -14, y2: H + 14, col: C.casa, lw: 3.5 }, { k: 'l', x1: W + 14, y1: 0, x2: W + 14, y2: H + 14, col: C.casa, lw: 3.5 }, { k: 'l', x1: -14, y1: H + 14, x2: W + 14, y2: H + 14, col: C.casa, lw: 3.5 });
+  const D = (x1, y1, x2, y2, txt, off) => it.push({ k: 'd', x1, y1, x2, y2, txt, off });
+  ['cafe', 'tv', 'cris'].forEach((g, i) => { const l = pos(g); if (!l.length) return; const q = l[0], cx = q.x + q.r.p.L / 2; D(q.x, 0, q.x + q.r.p.L, 0, n(q.r.p.L), -60); it.push({ k: 't', x: cx, y: -350, s: MOVEL.EST_NOMES[g].split(', ').join(': '), ss: ['Módulo ' + (i + 1)], sz: 26, szp: 8, a: 'middle', b: true }); });
+  D(0, 0, W, 0, 'espaço ' + n(W), -170);
+  const cima = pos('tv').filter(q => q.r.mod.parte !== 'baixo').sort((a, b) => a.y - b.y);
+  D(0, 0, 0, e.buffet, 'buffet ' + n(e.buffet), -90); if (cima[1]) D(0, e.buffet, 0, H, n(H - e.buffet), -90); D(0, 0, 0, H, 'teto ' + n(H), -230);
+  return { w: W + 90, h: H + 60, x0: -330, y0: -420, items: it, fc: 52 };   // móvel grande: medida em letra maior
+}
+// imagem de referência para outra IA: só o desenho de frente, sem medidas nem textos, com cada módulo no lugar dele (Klaus 24/12)
+function referencia(r) {
+  const ab = DES.abertas; DES.abertas = false; let it = [], W, H; const lim = i => i.k !== 'd' && i.k !== 't' && i.col !== C.casa;
+  if (!r.mods) { it = vistas(r).items.filter(i => lim(i) && (i.x === undefined || i.x < r.p.L + 30) && (i.x1 === undefined || i.x1 < r.p.L + 30)); W = r.p.L; H = r.p.A; }
+  else { const ps = MOVEL.posicoes(r); W = Math.max(...ps.map(q => q.x + q.r.p.L)); H = ps.tot.A;
+    if (r.layout) it = parede(r).items.filter(i => lim(i) && (i.x === undefined || i.x < W + 5 && i.x > -5) && (i.x1 === undefined || i.x1 < W + 5 && i.x1 > -5));
+    else ps.forEach(q => vistas(q.r).items.filter(i => lim(i) && (i.x === undefined || i.x < q.r.p.L + 5) && (i.x1 === undefined || i.x1 < q.r.p.L + 5)).forEach(i => { const j = Object.assign({}, i); if (j.x !== undefined) j.x += q.x; if (j.x1 !== undefined) { j.x1 += q.x; j.x2 += q.x; } if (j.y !== undefined) j.y += q.y; if (j.y1 !== undefined) { j.y1 += q.y; j.y2 += q.y; } it.push(j); })); }
+  DES.abertas = ab; return { w: W + 40, h: H + 40, x0: -40, y0: -20, items: it };
+}
 function conjunto(R) {
+  if (R.pos) return estante(R);
   if (R.p.parede && R.p.parede.L || R.p.pilha && R.p.pilha.pe) return parede(R);
   let off = 0, hMax = 0; const it = [];
   R.mods.forEach(rk => {
@@ -75,7 +99,7 @@ function vistas(r) {
   const idP = (cod, a, b) => { const c = (r.pecas || []).filter(x => x.cod === cod); if (!c.length) return ''; const dist = x => Math.abs(x.L - Math.max(a, b)) + Math.abs(x.C - Math.min(a, b)), m = a == null ? null : c.filter(x => near(x.L, Math.max(a, b)) && near(x.C, Math.min(a, b))).sort((x, y) => dist(x) - dist(y))[0]; return (m || c[0]).id; };
   const PL = (x, y, s, a) => { if (s) lab.push({ k: 't', x, y, s, sz: 8, a: a || 'middle', col: C.cota, b: true, pc: true }); };
   // peça com chapa de outra cor: pintada com a cor dela, para avisar (Klaus 19/12)
-  const CC = typeof MOVEL !== 'undefined' && MOVEL.coresDe ? MOVEL.coresDe(o) : null, TINT = { Branco: '#ffffff', Preto: '#a3a3a6', Cinza: '#cfd1d6', 'Cor lisa': '#bccde0', Amadeirado: '#e6cba6' };
+  const CC = typeof MOVEL !== 'undefined' && MOVEL.coresDe ? MOVEL.coresDe(o) : null, TINT = { Branco: '#ffffff', Preto: '#a3a3a6', Cinza: '#cfd1d6', Fendi: '#dccfc5', 'Cor lisa': '#bccde0', Amadeirado: '#e6cba6' };
   const fillDe = k => CC && CC.duas && CC[k] && CC[k].txt !== CC.caixa.txt ? (TINT[CC[k].tipo] || C.frente) : C.frente;
   // medida da frente de cada gaveta, dentro dela, e de cada vão (Klaus 22/12): largura × altura, em mm; sem lugar para as duas, fica a altura
   const MG = d => T(fx + sob + t + d.fx + d.fw / 2, by + d.fy + d.fh / 2 - 9, `${n(d.fw)} × ${n(d.fh)}`, 8, 'middle', { col: C.cota, ss: ['alt. ' + n(d.fh), n(d.fh)], med: 'gav', md: d, cy: by + d.fy + d.fh / 2 });
@@ -94,7 +118,7 @@ function vistas(r) {
   if (bz) { R(fx + sob + t, by + bz.a.y0, r.Wi, bz.hF, C.frente); T(fx + sob + r.W / 2, by + bz.a.y0 + bz.hF / 2, 'baú: a tampa abre para cima', 8, 'middle', { col: C.cinza });
     if (!bz.pega) it.push({ k: 'c', x: fx + sob + r.W / 2, y: by + r.H - t / 2, r: 10, f: C.perfil }); }
   // forro interno: cada chapa fina é uma linha firme encostada na caixa, na cor dela
-  const fo = r.forro, corFo = fo && CC ? ({ Preto: '#111111', Branco: '#c9c9c4', Cinza: '#7d8188', 'Cor lisa': '#5f7f9c', Amadeirado: '#b98552' }[CC.dentro.tipo] || C.cinza) : C.cinza, F = (x, y, w, h) => it.push({ k: 'r', x, y, w, h, f: corFo, s: corFo });
+  const fo = r.forro, corFo = fo && CC ? ({ Preto: '#111111', Branco: '#c9c9c4', Cinza: '#7d8188', Fendi: '#b5a294', 'Cor lisa': '#5f7f9c', Amadeirado: '#b98552' }[CC.dentro.tipo] || C.cinza) : C.cinza, F = (x, y, w, h) => it.push({ k: 'r', x, y, w, h, f: corFo, s: corFo });
   if (fo) { const xi = fx + sob + t, yi = by + t; F(xi, yi, fo.e, r.Hi); F(xi + r.Wi - fo.e, yi, fo.e, r.Hi); F(xi + fo.e, yi, r.WiF, fo.e); F(xi + fo.e, yi + r.Hi - fo.e, r.WiF, fo.e); }
   (r.nichos || []).forEach(q => q.divX.forEach(cx => R(fx + sob + t + q.x0 + cx - t / 2, by + q.andar.y0, t, q.andar.hh)));
   (r.divCol || []).forEach(cx => R(fx + sob + t + cx - t / 2, by + t, t, r.Hi));
@@ -127,6 +151,12 @@ function vistas(r) {
   });
   (DES.abertas ? [] : r.portas || []).forEach(d => {
     const x = fx + sob + t + d.x, y = by + d.y;
+    if (d.vidro) {   // porta de vidro com moldura: por ela se veem as prateleiras; não é MDF e não tem código P
+      R(x, y, d.w, d.h, '#8a7a66'); R(x + 20, y + 20, d.w - 40, d.h - 40, '#e8f1f2');
+      (r.pints || []).filter(q => q.andar === d.andar).forEach(q => q.ys.forEach(v => R(x + 20, by + v, d.w - 40, t, C.mdf2)));
+      (r.gav || []).filter(g => g.andar.pai === d.andar).forEach(g => g.gavs.filter(q => !q.sem).forEach(q => { const a = Math.max(x + 20, fx + sob + t + q.fx), b = Math.min(x + d.w - 20, fx + sob + t + q.fx + q.fw); if (b > a) R(a, Math.max(y + 20, by + q.fy), b - a, Math.min(y + d.h - 20, by + q.fy + q.fh) - Math.max(y + 20, by + q.fy), C.mdf2); }));   // gavetas atrás do vidro
+      T(x + d.w / 2, y + d.h * 0.52, `vidro ${n(d.w)} × ${n(d.h)}`, 8, 'middle', { col: C.cota, ss: [`${n(d.w)} × ${n(d.h)}`, 'vidro'], med: 'vidro', md: { fw: d.w, fh: 200 } });
+      return; }
     PL(x + d.w / 2, y + d.h / 2 - 4, idP('porta', d.wc || d.w, d.h));
     if (d.cav) { R(fx + sob + t + chapaX(d), y, chapaW(d), d.h, fPorta); CV(d); }
     else if (d.perfPos === 'lado') { const xc = d.lado === 'esq' ? x : x + d.perf; R(xc, y, d.wc, d.h, fPorta); R(d.lado === 'esq' ? x + d.wc : x, y, d.perf, d.h, C.perfil); }
@@ -136,6 +166,8 @@ function vistas(r) {
     it.push({ k: 'l', x1: d.lado === 'esq' ? x + 2 : x + d.w - 2, y1: y + d.h * 0.5, x2: d.lado === 'esq' ? x + chapaW(d) - 4 : x + d.w - chapaW(d) + 4, y2: y + 4, col: C.cinza, dash: true });
     if (!d.perf && r.p.opt.puxador.tipo === 'botao') it.push({ k: 'c', x: d.lado === 'esq' ? x + d.w - 40 : x + 40, y: y + d.h / 2, r: 12, f: C.perfil });
   });
+  // fita de LED: linha amarela onde a luz sai (some atrás de porta de MDF fechada)
+  ((r.led || {}).luz || []).forEach(q => { const h = q.h > q.w, X = fx + sob + t; it.push({ k: 'l', x1: X + q.x + (h ? q.w / 2 : 30), y1: by + q.y + (h ? 30 : -6), x2: X + q.x + (h ? q.w / 2 : q.w - 30), y2: by + q.y + (h ? q.h - 30 : -6), col: '#e8a200', lw: 2.4, led: true }); });
   if (o.tamp.usa) R(fx, by + r.H, p.L, r.tE, C.mdf2);
   // códigos das peças da caixa: lateral, tampo (ou tampa do baú), base, prateleiras à vista
   // lateral: o código vai num ponto que não está coberto por frente, porta ou perfil; se não houver, fica sem
@@ -485,7 +517,16 @@ function figCavaL(r, d) {
   return { w: 1100, h: Math.max(Y(L.v.y + L.v.h), topo + cav) + 90, x0: -620, y0: -140, items: it };
 }
 const DES = { abertas: false };
-const FIGS = { forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, frenteGav: figFrenteGav, fundoGav: figFundoGav, divisoria: figDiv, porta: figPorta, cava: figCava };
+// rasgo do LED em corte: a peça vista de lado, com a borda de trás à direita (3 vezes o tamanho)
+function figLed(r) {
+  const x = (r.pecas || []).find(q => q.led && !q.led.fio); if (!x) return null; const e = 3, l = x.led, W = 480, t = r.t * e, y = l.y * e, w = l.larg * e, h = l.prof * e, it = [], em = /lat/.test(x.cod);
+  const R = (a, b, c, d, f) => it.push({ k: 'r', x: a, y: b, w: c, h: d, f }), T = (a, b, s, ex) => it.push(Object.assign({ k: 't', x: a, y: b, s, sz: 8, a: 'middle' }, ex || {}));
+  R(0, h, W, t - h, '#efe6d6'); R(0, 0, W - y - w, h, '#efe6d6'); R(W - y, 0, y, h, '#efe6d6'); R(W - y - w + 3, 0, w - 6, h - 3, '#ffd98a');
+  it.push({ k: 'd', x1: W - y, y1: 0, x2: W, y2: 0, txt: n(l.y), off: -50 }, { k: 'd', x1: W - y - w, y1: 0, x2: W - y, y2: 0, txt: n(l.larg), off: -50 }, { k: 'd', x1: W, y1: 0, x2: W, y2: h, txt: 'fundura ' + n(l.prof), off: 40 });
+  T(0, t + 40, 'frente do móvel', { a: 'start' }); T(W, t + 40, 'trás (parede)', { a: 'end' }); T(W / 2, -150, `Rasgo do LED na peça ${x.id}, em corte${em ? ' (vista de cima)' : ', virado para baixo'}`, { b: true, sz: 9 });
+  return { w: W + 260, h: t + 100, x0: -80, y0: -200, items: it };
+}
+const FIGS = { led: figLed, forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: figLateral, lateralDir: r => figFaixas(r, 'dir'), dcol: (r, k) => figFaixas(r, +k || 0), fundo: figFundo, cadeirinhas: figCad, tamp: figTamp, rodizios: figRod, gaveta: figGaveta, frenteGav: figFrenteGav, fundoGav: figFundoGav, divisoria: figDiv, porta: figPorta, cava: figCava };
 
 // ---------- textos sem encavalar (Klaus 19/12) ----------
 // Nenhum texto pode ficar em cima de linha, de medida ou de outro texto, em nenhum móvel.
@@ -494,7 +535,7 @@ const FIGS = { forro: figForro, nicho: figNicho, baseSolta: figBase, lateral: fi
 function metrica(fig, s) {
   const W = fig._W || fig.w - fig.x0;   // a largura de antes de arrumar (o quadro pode crescer depois)
   const u = W / (fig._px || 340);   // mm do desenho por pixel da tela (sem saber a tela: a de um celular, ~340 px)
-  if (!s) return { fs: i => i.sz * 3.2, fc: 26, cH: Math.max(7, u * 2.4), cV: Math.max(8, u * 2.6), cVy: 9, m: Math.max(6, u * 2.27), lw: lw => (lw - 1.2) * 0.5 * u, u };
+  if (!s) return { fs: i => i.sz * 3.2, fc: fig.fc || 26, cH: Math.max(7, u * 2.4), cV: Math.max(8, u * 2.6), cVy: 9, m: Math.max(6, u * 2.27), lw: lw => (lw - 1.2) * 0.5 * u, u };
   const pt = 0.3528 / s; return { fs: i => (i.szp || i.sz) * 0.85 * pt, fc: 7 * pt, cH: 0.8 / s, cV: 1 / s, cVy: 1 / s, m: 0.9 / s, lw: lw => lw * 0.11 / s };
 }
 // afastamento da linha da parede: meia linha do móvel + meia linha vermelha + ~0,5 px (tela) ou 0,3 mm (PDF) de branco
@@ -625,8 +666,8 @@ function svg(fig, cls, px) {
     else if (i.k === 't') out.push(`<text x="${i.x}" y="${Y(i.y)}" font-size="${i.sz * 3.2}" text-anchor="${i.a}" fill="${i.col || C.linha}" ${i.b ? 'font-weight="700"' : ''}>${esc(i.s)}</text>`);
     else if (i.k === 'd') {
       const hor = Math.abs(i.y1 - i.y2) < 0.01, o = i.off;
-      if (hor) { const y = Y(i.y1 + o); out.push(`<line x1="${i.x1}" y1="${y}" x2="${i.x2}" y2="${y}" stroke="${C.cota}" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="${i.x1}" y1="${y - 8}" x2="${i.x1}" y2="${y + 8}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><line x1="${i.x2}" y1="${y - 8}" x2="${i.x2}" y2="${y + 8}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><text x="${(i.x1 + i.x2) / 2}" y="${y - MT.cH}" font-size="${26 * (i.fsc || 1)}" text-anchor="middle" fill="${C.cota}">${esc(i.txt)}</text>`); }
-      else { const x = i.x1 + o; out.push(`<line x1="${x}" y1="${Y(i.y1)}" x2="${x}" y2="${Y(i.y2)}" stroke="${C.cota}" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="${x - 8}" y1="${Y(i.y1)}" x2="${x + 8}" y2="${Y(i.y1)}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><line x1="${x - 8}" y1="${Y(i.y2)}" x2="${x + 8}" y2="${Y(i.y2)}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><text x="${x + (o < 0 ? -MT.cV : MT.cV)}" y="${Y((i.y1 + i.y2) / 2) + 9}" font-size="${26 * (i.fsc || 1)}" text-anchor="${o < 0 ? 'end' : 'start'}" fill="${C.cota}">${esc(i.txt)}</text>`); }
+      if (hor) { const y = Y(i.y1 + o); out.push(`<line x1="${i.x1}" y1="${y}" x2="${i.x2}" y2="${y}" stroke="${C.cota}" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="${i.x1}" y1="${y - 8}" x2="${i.x1}" y2="${y + 8}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><line x1="${i.x2}" y1="${y - 8}" x2="${i.x2}" y2="${y + 8}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><text x="${(i.x1 + i.x2) / 2}" y="${y - MT.cH}" font-size="${MT.fc * (i.fsc || 1)}" text-anchor="middle" fill="${C.cota}">${esc(i.txt)}</text>`); }
+      else { const x = i.x1 + o; out.push(`<line x1="${x}" y1="${Y(i.y1)}" x2="${x}" y2="${Y(i.y2)}" stroke="${C.cota}" stroke-width="1" vector-effect="non-scaling-stroke"/><line x1="${x - 8}" y1="${Y(i.y1)}" x2="${x + 8}" y2="${Y(i.y1)}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><line x1="${x - 8}" y1="${Y(i.y2)}" x2="${x + 8}" y2="${Y(i.y2)}" stroke="${C.cota}" vector-effect="non-scaling-stroke"/><text x="${x + (o < 0 ? -MT.cV : MT.cV)}" y="${Y((i.y1 + i.y2) / 2) + 9}" font-size="${MT.fc * (i.fsc || 1)}" text-anchor="${o < 0 ? 'end' : 'start'}" fill="${C.cota}">${esc(i.txt)}</text>`); }
     }
   });
   out.push('</svg>');
@@ -657,5 +698,5 @@ function pdf(doc, fig, X, Yt, maxW, maxH) {
   return H * s;
 }
 
-root.DESENHO = { vistas, FIGS, svg, pdf, C, DES, arrumar, encavalados };
+root.DESENHO = { vistas, referencia, FIGS, svg, pdf, C, DES, arrumar, encavalados };
 })(this);

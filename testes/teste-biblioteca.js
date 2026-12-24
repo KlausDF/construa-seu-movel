@@ -36,7 +36,7 @@ function regras(nome, R, padrao) {
       const ftot = Object.values(R.fitaC || {}).reduce((s, l) => s + Object.values(l).reduce((a, e) => a + Object.values(e).reduce((b, v) => b + v, 0), 0), 0), f0 = Object.values(R.fita).reduce((a, e) => a + Object.values(e).reduce((b, v) => b + v, 0), 0);
       ok(Math.abs(ftot - f0) < 1, nome + ': fita por cor (' + ftot + ') diferente do total (' + f0 + ')'); } }
   // R11: o 3D pinta cada peça com a cor dela (Klaus 19/12: o fundo do baú não seguia "Por dentro: igual à caixa"). Confere fechado e aberto.
-  { const CO = DESENHO3D.CORES; (R.mods || [R]).forEach(rm => [false, true].forEach(ab => DESENHO3D.caixas(rm, ab).filter(b => b.cod).forEach(b => {
+  { const CO = DESENHO3D.CORES; (R.mods || [R]).forEach(rm => [false, true].forEach(ab => DESENHO3D.caixas(rm, ab).filter(b => b.cod && b.cod !== 'vidro').forEach(b => {
       const pc = rm.pecas.find(x => x.cod === b.cod);
       ok(pc, nome + ': o 3D mostra ' + b.cod + ', que não está na lista de peças');
       if (pc) ok(b.c === (CO[pc.corTipo] || CO.Branco), nome + ': no 3D, ' + pc.id + ' ' + pc.nome + ' não está na cor da peça (' + pc.corTxt + ')');
@@ -71,7 +71,7 @@ function regras(nome, R, padrao) {
     DESENHO.DES.abertas = false; const m = MOVEL.medidasDentro(R), nG = (R.mods || [R]).reduce((s, rm) => s + (rm.gav || []).reduce((a, g) => a + g.gavs.length, 0), 0);
     ok(m.gav.length === nG && m.gav.every(g => (!g.frente || g.id) && g.dentro.every(v => v > 0)), nome + ': tabela de medidas das gavetas incompleta (' + m.gav.length + ' de ' + nG + ')'); }
   // R9: puxador (Klaus 18/12): perfil em cima desconta a altura da porta; perfil na lateral desconta a largura, do lado oposto à dobradiça; comum ou nenhum não desconta nada
-  { const o = R.p.opt; (R.portas || []).forEach((d, i) => { const w = d.wc || d.w, pf = o.puxador.tipo === 'perfil' ? o.puxador.h : d.cavPos === 'lado' ? d.cav : 0, lado = pf && (o.puxador.pos === 'lado' || d.cavPos === 'lado');
+  { const o = R.p.opt; (R.portas || []).forEach((d, i) => { if (d.vidro) { ok((R.vidros || []).some(q => q.w === d.w && q.h === d.h), nome + ': porta de vidro ' + (i + 1) + ' não está na folha da vidraçaria'); return; } const w = d.wc || d.w, pf = o.puxador.tipo === 'perfil' ? o.puxador.h : d.cavPos === 'lado' ? d.cav : 0, lado = pf && (o.puxador.pos === 'lado' || d.cavPos === 'lado');
       ok(lado ? (Math.abs(w + pf - d.w) < 0.6 && d.h === d.hTot) : (w === d.w && Math.abs(d.h + pf - d.hTot) < 0.6), nome + ': porta ' + (i + 1) + ' com o perfil (' + (o.puxador.tipo) + (lado ? ' na lateral' : '') + ') na medida errada: ' + w + ' × ' + d.h + ' de ' + d.w + ' × ' + d.hTot);
       ok(R.pecas.some(x => x.cod === 'porta' && (Math.abs(x.L - w) < 0.6 && Math.abs(x.C - d.h) < 0.6 || Math.abs(x.C - w) < 0.6 && Math.abs(x.L - d.h) < 0.6)), nome + ': porta ' + (i + 1) + ' (' + w + ' × ' + d.h + ') não está na lista de corte'); });
     const pf = (R.ferragens || []).find(f => /^Perfil puxador/.test(f.item)), temP = o.puxador.tipo === 'perfil' && ((R.portas || []).length || (R.gavs || []).some(d => !d.g.andar.interno));
@@ -119,6 +119,8 @@ for (const m of MODELOS.lista.filter(x => !process.env.SO || process.env.SO.spli
         ok(z && z.n === n && (!n ? z.nn === q.nn : z.pos === q.pos && z.tam === q.tam && (q.pos < 0 || z.nicho === q.nicho)) || !n && !z, m.nome + ': arranjo pedido ' + JSON.stringify(q) + ', saiu ' + JSON.stringify(z)); }
       if (rnd() < 0.2 && !(p.colL && p.colL.length > 1)) MOVEL.dividir(p, pick([2, 3]));
     } else { if (p.parede && rnd() < 0.5) { p.parede.L = pick([1800, 2200, 2500, 2720, 3000]); p.parede.n = 0; } if (p.pilha && rnd() < 0.5) p.pilha.pe = pick([2400, 2500, 2540, 2600]); if (rnd() < 0.3) { const px = pick([{ tipo: 'passante', h: 25, pas: 20 }, { tipo: 'cava', livre: true, h: 25, pos: 'auto' }, { tipo: 'cava', livre: true, modelo: 'L', h: 25, pos: 'auto' }]); p.opt.puxador = Object.assign({}, px); p.modulos.forEach(m => { if (m.opt) m.opt.puxador = Object.assign({}, px); }); } }
+    if (p.estante) { Object.assign(p.estante, { buffet: pick([700, 750, 840, 900, 1000]), larg: pick([3000, 3300, 3300, 3600]), alt: pick([2400, 2520, 2600]), prof: pick([350, 400, 450, 500]), vidro: pick(['cima', 'tudo']), inv: rnd() < 0.3 }); if (rnd() < 0.2) p.estante.led = { usa: false };
+      ['cafe', 'cris'].forEach(g => MOVEL.estanteGavetas(p, g, pick([0, 2, 3, 4]))); if (rnd() < 0.5) p.opt.corredica = Object.assign({}, MOVEL.CORR_FICHAS[pick(['oculta', 'blumT'])], { ficha: 'blumT', amort: true }); }
     if (rnd() < 0.3) p.chapa = { L: 2750, C: 1830 };
     const R = calc(p); if (R.alertas.length) varBloq++; else varTestadas++;
     const fa = falhas.length; regras(m.nome + ' (variação ' + (i + 1) + ')', R, false); if (process.env.DUMP && falhas.length > fa) require_dump(p);

@@ -1,13 +1,13 @@
 // TESTE DOS CÓDIGOS E DA QUANTIDADE FINAL (Klaus 23/12): o código da peça é o mesmo na tela, nos PDFs e na etiqueta, e o plano junto soma tudo.
 // Motivo: a etiqueta dizia A11 e o app dizia P11; no guarda-roupa, o módulo aberto recomeçava no P01 e o PDF dizia P18; e o plano junto saía sem os furos e rasgos.
-const vm = require('vm'), fs = require('fs'), path = require('path'), { raiz, VARIANTES } = require('./comum.js'), ler = f => fs.readFileSync(path.join(raiz, f), 'utf8');
+const vm = require('vm'), fs = require('fs'), path = require('path'), { raiz, gavEstante, VARIANTES } = require('./comum.js'), ler = f => fs.readFileSync(path.join(raiz, f), 'utf8');
 const ctx = { console, Math, Date, setTimeout, clearTimeout, Uint8Array, ArrayBuffer, atob, btoa, TextEncoder, TextDecoder, Blob, URL, location: { origin: 'https://exemplo', pathname: '/' }, navigator: { userAgent: 'node' }, document: { addEventListener() { } } };
 ctx.window = ctx.self = ctx.globalThis = ctx; vm.createContext(ctx);
 ['lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js', 'lib/qrcode.js', 'calc.js', 'modelos.js', 'textos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js', 'ficha.js', 'pdf.js', 'ajuda.js'].forEach(f => vm.runInContext(ler(f), ctx, { filename: f }));
 const { MOVEL, MODELOS, PDFS, AJUDA } = vm.runInContext('({ MOVEL, MODELOS, PDFS, AJUDA })', ctx), falhas = [], cp = x => JSON.parse(JSON.stringify(x)); let n = 0;
 const ok = (c, t) => { n++; if (!c && !falhas.includes(t)) falhas.push(t); }, soma = l => l.reduce((s, x) => s + x.qtd, 0);
 MODELOS.lista.forEach(m => ['pronto', 'rasgo'].forEach(v => {
-  const p = MODELOS.criar(m.id); p.id = 'pteste1'; p.historico = []; p.cli = { nome: 'Teste' }; [p.opt].concat((p.modulos || []).map(x => x.opt)).filter(Boolean).forEach(VARIANTES[v]);
+  const p = MODELOS.criar(m.id); p.id = 'pteste1'; p.historico = []; p.cli = { nome: 'Teste' }; [p.opt].concat((p.modulos || []).map(x => x.opt)).filter(Boolean).forEach(VARIANTES[v]); gavEstante(MOVEL, p, v);
   const e = MOVEL.espelhar(p); e.id = 'pteste2'; e.historico = []; const C = MOVEL.calcCliente([p, e]), R = C.projs[0].R, nm = `${m.nome} (${v})`; if (C.projs.some(x => x.R.alertas.length)) return;
   C.pecas.forEach(x => ok(x.id === x.movel + '-' + x.idOrig && C.projs.find(q => q.letra === x.movel).R.pecas.some(y => y.id === x.idOrig && y.nome === x.nome), `${nm}: a peça ${x.id} do plano junto não é a ${x.idOrig} do móvel ${x.movel}`));
   const tot = C.projs.reduce((s, x) => s + soma(x.R.pecas), 0); ok(soma(C.pecas) === tot && soma(C.separa) === tot, `${nm}: a quantidade final do plano junto não é a soma dos móveis`);
