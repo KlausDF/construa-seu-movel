@@ -10,6 +10,7 @@
     oculta: { dentro: 42, sobra: 1.5, menos: 10, fonte: 'manual Blum Tandem 560H' },          // gaveta por dentro = vão - 42 (até 1,5 mm mais estreita); comprimento = corrediça - 10
     rasgo: { aba: 8, resto: 7, entra: 5, folga: 0.2, parafuso: 3, oculta: 13, fonte: 'prática de marcenaria: canal de até metade da chapa; Blum Tandem 560H para a altura' },   // fundo no canal: beirada embaixo, chapa que sobra atrás, quanto entra, folga na largura, distância do parafuso da corrediça
     compr: [250, 300, 350, 400, 450, 500, 550, 600], serra: 4, livreDob: 35, fresta: 1.5,
+    led: { furo: 60, fim: 112, meia: 2, fonte: 'parafusos a 5 cm da borda de trás e o seguinte a partir de 11,6 cm; canal de no máximo metade da chapa' },   // rasgo do LED: onde começa e acaba, a partir da borda de trás
     dobradicas: h => h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : 5
   };
   const EIXOS = [['x', 'w'], ['y', 'h'], ['z', 'd']], r1 = v => Math.round(v * 10) / 10, nf = v => String(r1(v)).replace('.', ',');
@@ -28,6 +29,7 @@
 
   // peças montadas, com as gavetas fechadas; b.bloco diz quais peças correm juntas
   const montar = rm => root.DESENHO3D.caixas(rm, true).filter(b => b.cod && !b.casa).map(b => Object.assign({}, b, { z: b.z - (b.gav || 0) }));
+  const real1 = (R, e) => { const v = R.p.opt.reais && +R.p.opt.reais[e]; return v > 0 && Math.abs(v - e) <= 1.001 ? v : e; };
   function gavetas(bx) {
     const g = {}; bx.forEach(b => { if (b.bloco) { const k = b.bloco.c.map(Math.round).join(); (g[k] = g[k] || []).push(b); } });
     const cx = Object.values(g).filter(l => l.some(b => b.cod === 'glat'));
@@ -63,7 +65,7 @@
       const fora = ck('fora', m), lista = ck('lista', m), enc = ck('encaixe', m), gav = ck('gaveta', m), abrir = ck('abrir', m), porta = ck('porta', m);
 
       // 1. medida de fora
-      { const vai = (a, d, l) => Math.max(...l.map(b => b[a] + b[d])) - Math.min(...l.map(b => b[a])), corpo = bx.filter(b => !/^(frente|porta|gfi|cav.|bauT|tamp)$/.test(b.cod)), sob = o.tamp.usa ? o.tamp.sobra : 0;
+      { const vai = (a, d, l) => Math.max(...l.map(b => b[a] + b[d])) - Math.min(...l.map(b => b[a])), corpo = bx.filter(b => !/^(frente|porta|gfi|cav.|bauT|tamp|vidro)$/.test(b.cod)), sob = o.tamp.usa ? o.tamp.sobra : 0;
         const lg = vai('x', 'w', corpo), pf = vai('z', 'd', corpo), topo = Math.max(...bx.map(b => b.y + b.h)), folgaC = (rm.portasExt ? rm.hPasC || 0 : 0) + (rm.hPasC ? t / 2 + 2.5 : 0);
         fora(perto(lg, p.L - 2 * sob), `montado dá ${nf(lg + 2 * sob)} mm de largura, e o pedido é ${nf(p.L)}`);
         fora(perto(pf, p.P - sob - (rm.bau ? rm.bau.pega : 0)), `montado dá ${nf(pf + sob + (rm.bau ? rm.bau.pega : 0))} mm de profundidade, e o pedido é ${nf(p.P)}`);
@@ -76,10 +78,15 @@
           if (T) G.fora.medi.push(`${m}tamponamento de ${nf(T.w)} × ${nf(T.d)} mm: passa ${nf((T.w - lg) / 2)} mm de cada lado`); } }
 
       // 2. lista de corte × desenho: quantidade e medida
-      { const n3 = {}, nl = {}; bx.forEach(b => n3[b.cod] = (n3[b.cod] || 0) + 1);
+      // porta de vidro: não sai do MDF. O desenho tem que bater com a folha da vidraçaria
+      { const v3 = bx.filter(b => b.cod === 'vidro').map(b => [r1(b.w), r1(b.h)].join(' × ')).sort(), vl = (rm.vidros || []).map(d => [r1(d.w), r1(d.h)].join(' × ')).sort(); if (v3.length || vl.length) lista(v3.join() === vl.join(), `portas de vidro: o desenho tem ${v3.join(', ') || 'nenhuma'} e a folha da vidraçaria tem ${vl.join(', ') || 'nenhuma'}`); }
+      // rasgo do LED: dentro da peça, longe dos parafusos e sem passar da metade da chapa
+      rm.pecas.filter(x => x.led).forEach(x => { const g = x.led, q = `rasgo do LED na peça ${x.id} ${x.nome}: `; lista(g.prof <= real(x.esp) / REF.led.meia + 0.05, `${q}${nf(g.prof)} mm de fundura numa chapa de ${nf(real(x.esp))} mm`); lista(g.y >= REF.led.furo && g.y + g.larg <= REF.led.fim, `${q}passa em cima dos parafusos`); lista(perto(g.comp, x.L, 40) || perto(g.comp, x.C, 40), `${q}não tem o comprimento da peça`); });
+      if (rm.led && rm.led.luz && o.led.modo !== 'sobrepor') { const nR = rm.pecas.filter(x => x.led && !x.led.fio).reduce((s, x) => s + (x.qtdMod || x.qtd), 0), nF = rm.led.runs.reduce((s, x) => s + x.qtd, 0); lista(nR === nF, `o LED tem ${nF} pedaços de fita e ${nR} peças com rasgo`); }
+      { const n3 = {}, nl = {}; bx.filter(b => b.cod !== 'vidro').forEach(b => n3[b.cod] = (n3[b.cod] || 0) + 1);
         rm.pecas.filter(x => !/^(gab.*|tira|gi[lt]|ge[ft]|gt[ft]|gpr|cav[CF])$/.test(x.cod || '')).forEach(x => nl[x.cod] = (nl[x.cod] || 0) + (x.qtdMod || x.qtd));
         Object.keys(Object.assign({}, n3, nl)).forEach(c => { if (c !== 'porta' || !rm.portasExt) lista((n3[c] || 0) === (nl[c] || 0), `${nomeDe(c)}: o desenho tem ${n3[c] || 0} e a lista de corte tem ${nl[c] || 0}`); });
-        bx.filter(b => b.cod !== 'tampo').forEach(b => { if (b.cod === 'porta' && b.porta && b.porta.wc && b.porta.wc !== b.w) return;
+        bx.filter(b => b.cod !== 'tampo' && b.cod !== 'vidro').forEach(b => { if (b.cod === 'porta' && b.porta && b.porta.wc && b.porta.wc !== b.w) return;
           const q = [b.w, b.h, b.d].sort((x, y) => x - y), bate = lst(b.cod).some(x => [x.L, x.C, x.solto ? x.esp : real(x.esp)].sort((u, v) => u - v).every((v, i) => Math.abs(v - q[i]) < (i === 0 && !/^fo/.test(b.cod) ? 0.3 : b.cod === 'porta' ? 3.6 : 1.1)));
           lista(bate, `${nomeDe(b.cod)}: no móvel montado mede ${q.reverse().map(nf).join(' × ')} mm, e não há peça assim na lista de corte`); });
         rm.pecas.forEach(x => lista(x.L > 0 && x.C > 0 && x.qtd > 0, `${x.id} ${x.nome} com medida inválida (${x.L} × ${x.C})`));
@@ -145,6 +152,12 @@
     { const fr = root.DESENHO3D.caixas(R, false).filter(b => b.frente && !b.tampa), porta = ck('porta', ''); let menor = Infinity;
       fr.forEach((a, i) => fr.slice(i + 1).forEach(b => { if (entra(a, b, 'z', 'd') < 0.5) return; const v = Math.max(-entra(a, b, 'x', 'w'), -entra(a, b, 'y', 'h')); menor = Math.min(menor, v); porta(v >= REF.fresta, `duas portas ou frentes com só ${nf(v)} mm de fresta entre elas`); }));
       if (fr.length) G.porta.medi.push(`${fr.length} porta${fr.length > 1 ? 's e frentes' : ' ou frente'}${menor < Infinity ? `, separadas por pelo menos ${nf(menor)} mm (com o puxador)` : ''}`); }
+    // estante da sala: as caixas ficam juntas, sem uma entrar na outra, dentro do espaço da sala, com o vão da TV e a altura do buffet que foram pedidos
+    if (R.p.estante && R.pos) { const e = R.p.estante, fora = ck('fora', ''), enc = ck('encaixe', ''), v = R.pos.map(q => { const b = montar(q.r), a = k => Math.min(...b.map(x => x[k])), z = (k, d) => Math.max(...b.map(x => x[k] + x[d])); return { n: q.r.mod.nome, q, x: q.x + a('x'), w: z('x', 'w') - a('x'), y: q.y + a('y'), h: z('y', 'h') - a('y'), d: z('z', 'd') + (q.r.emb ? 0 : q.r.tf) }; });
+      v.forEach((a, i) => { fora(a.x >= -0.05 && a.x + a.w <= e.larg + 0.05 && a.y >= -0.05 && a.y + a.h <= e.alt - Math.min(10, e.folgaT) + 0.05, `${a.n}: não cabe no espaço de ${nf(e.larg)} × ${nf(e.alt)} mm`); fora(a.d <= e.prof + 0.6, `${a.n}: ${nf(a.d)} mm de profundidade com a porta, e o pedido é ${nf(e.prof)}`);
+        v.slice(i + 1).forEach(b => enc(!(entra(a, b, 'x', 'w') > 0.55 && entra(a, b, 'y', 'h') > 0.55), `${a.n} e ${b.n} ocupam o mesmo lugar`)); });
+      v.filter(a => a.q.r.mod.parte === 'baixo').forEach(a => fora(perto(a.y + a.h + real1(R, R.p.opt.t), e.buffet), `${a.n}: o buffet fica a ${nf(a.y + a.h + real1(R, R.p.opt.t))} mm do chão, e o pedido é ${nf(e.buffet)}`));
+      const tv = v.find(a => a.q.r.mod.grupo === 'tv' && a.q.r.mod.parte === 'meio'); if (tv) { const b = montar(tv.q.r), l = b.filter(x => x.cod === 'lat').sort((x, y) => x.x - y.x), bs = b.find(x => x.cod === 'base'), tp = b.find(x => x.cod === 'tampo'), w = l[1].x - l[0].x - l[0].w, h = tp.y - bs.y - bs.h; fora(w >= e.tvL - 0.6 && perto(h, e.tvA, 1), `o vão da TV mede ${nf(w)} × ${nf(h)} mm, e o pedido é ${nf(e.tvL)} × ${nf(e.tvA)}`); G.fora.medi.push(`vão da TV de ${nf(w)} × ${nf(h)} mm`); } }
     // 7. fita e corte
     { const fita = ck('fita', ''), f = R.p.opt.fita; R.pecas.forEach(x => { fita(perto(x.L - x.cL, f * x.menos, 0.06) && perto(x.C - x.cC, f * x.mais, 0.06), `${x.id} ${x.nome}: o corte não é a medida final menos a fita`);
         if (/^(porta|frente|gfi)$/.test(x.cod)) fita(x.mais === 2 && x.menos === 2, `${x.id} ${x.nome}: sem fita nos 4 lados`); }); G.fita.medi.push(`${R.pecas.length} tipos de peça, fita de ${nf(f)} mm`); }

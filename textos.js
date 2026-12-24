@@ -712,48 +712,52 @@ function conferenciaFinal(r) {
   return c;
 }
 
+// descrição de um andar, para a IA
+function andarIA(r, a) {
+  const o = r.p.opt;
+
+  const pct = Math.round(a.hh / r.Hi * 100);
+  if (r.bau && r.bau.a === a) return `baú (${n(a.hh / 10)} cm, ${pct}%): frente lisa e fechada, sem porta nem puxador; em cima, uma tampa inteira que abre para cima, presa atrás${r.bau.pega ? ' e passando ' + n(r.bau.pega / 10) + ' cm na frente' : ''}`;
+  if (a.tipo === 'gavetas') return `${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : o.puxador.tipo === 'passante' ? ', sem puxador aparente (puxador passante: fresta de 2 cm entre as frentes)' : o.puxador.tipo === 'cava' ? `, sem puxador aparente: puxador cava reto, um vão horizontal de ${n(MOVEL.cavaDe(o).h / 10)} cm, reto e sem inclinação, na borda de ${o.parede ? 'baixo' : 'cima'} de cada frente` : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`;
+  if (a.tipo === 'forno') return `nicho aberto com um forno elétrico de bancada (${n(a.hh / 10)} cm, ${pct}%), com um palmo livre em volta do forno`;
+  const pts = (r.portas || []).filter(d => d.andar === a), pi = (r.pints || []).find(x => x.andar === a);
+  if (a.tipo === 'portas' && pts.some(d => d.vidro)) return `${pts.length === 1 ? '1 porta de vidro' : pts.length + ' portas de vidro lado a lado'} (${n(a.hh / 10)} cm, ${pct}%), de vidro transparente com moldura fina de alumínio, sem puxador aparente; por trás do vidro aparecem ${pi ? pi.ys.length + ' prateleiras de MDF na cor da caixa' : 'só o fundo'}`;
+  if (a.tipo === 'portas') return `${a._np === 1 ? '1 porta fechada' : (a._np || 2) + ' portas fechadas lado a lado'} (${n(a.hh / 10)} cm, ${pct}%)${o.puxador.tipo === 'perfil' ? (o.puxador.pos === 'lado' ? ', com perfil puxador de alumínio fino em pé, na borda do lado oposto às dobradiças' : ', com perfil puxador de alumínio fino no topo') : o.puxador.tipo === 'botao' ? ', com puxador pequeno' : o.puxador.tipo === 'passante' ? `, sem puxador aparente: a porta passa 2 cm da caixa ${o.parede ? 'para baixo' : 'para cima'} (puxador passante)` : o.puxador.tipo === 'cava' ? (q => `, sem puxador aparente: puxador cava reto, um vão de ${n(MOVEL.cavaDe(o).h / 10)} cm sem inclinação ${q === 'lado' ? 'em pé, na lateral oposta às dobradiças' : q === 'baixo' ? 'na borda de baixo' : 'na borda de cima'}`)(((r.portas || []).find(d => d.andar === a) || (r.portasExt || []).find(d => d.andar === a) || {}).cavPos) : o.puxador.tipo === 'nenhum' ? ', lisas, sem puxador aparente' : ''}`;
+  const q = (r.nichos || []).find(x => x.andar === a);
+  return `vão aberto sem porta (${n(a.hh / 10)} cm, ${pct}%)${q ? `, dividido em ${q.nv} nichos por ${q.nv - 1} divisória${q.nv > 2 ? 's' : ''} em pé (vãos de ${q.cols.map(c => n(c / 10)).join(' e ')} cm)${q.fora ? ', com a borda da frente da divisória na cor de fora' : ''}` : ''}${a.pint ? `, com ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : ''}${a.cab ? ', com cabideiro' : ''}`;
+}
+// o que tem dentro de um móvel ou módulo (colunas e andares), a luz e a base, em frases
+function moduloIA(r) {
+  const cols = r.colunas || [{ andares: r.andares, w: r.Wi }], o = r.p.opt, l = [], and = k => k.andares.slice().reverse();
+  if (cols.length > 1) l.push(`É dividido em ${cols.length} colunas em pé por divisórias inteiras.`, ...cols.map((k, c) => `Coluna ${c + 1} (${c === 0 ? 'esquerda' : c === cols.length - 1 ? 'direita' : 'do meio'}, ${Math.round(k.w / r.Wi * 100)}% da largura), de cima para baixo: ${and(k).map((a, i) => (i + 1) + ') ' + andarIA(r, a)).join('; ')}.`));
+  else { const f = and(cols[0]).map(a => andarIA(r, a)); l.push(f.length === 1 ? `Tem uma faixa só: ${f[0]}.` : `De cima para baixo, tem exatamente ${f.length} faixas: ${f.map((x, i) => (i + 1) + ') ' + x).join('; ')}.`); }
+  const w = r.led && o.led && o.led.onde; if (w) l.push(`LED embutido, aceso, luz branca quente e suave (3000 K), sem a fita aparecer: ${[w.nicho && 'no teto do nicho, atrás, lavando o fundo de luz', w.tampo && `no teto${cols.length > 1 ? ' dos nichos de cima' : ''}, atrás, lavando o fundo de luz`, w.pint && 'embaixo de cada prateleira', w.lat && `uma linha em pé na lateral ${w.lat === 'dir' ? 'direita' : 'esquerda'}, no fundo`].filter(Boolean).join('; ')}.`);
+  return l;
+}
+function baseIA(r) {
+  const o = r.p.opt;
+  return o.rodizio.usa ? `fica sobre 4 rodízios pequenos (${n(o.rodizio.h / 10)} cm)` : o.parede ? 'é preso na parede, sem tocar no chão' : r.bs ? `fica sobre uma base recuada de ${n(r.bs.h / 10)} cm de altura, que quase não aparece` : r.rp ? `tem embaixo um rodapé recuado de ${n(r.hRod / 10)} cm` : '';
+}
 function textoIA(r) {
-  const p = r.p, o = p.opt, faixas = [], cols = r.colunas || [{ andares: r.andares, w: r.Wi }];
-  const desc = a => {
-    const pct = Math.round(a.hh / r.Hi * 100);
-    if (r.bau && r.bau.a === a) return `baú (${n(a.hh / 10)} cm, ${pct}%): frente lisa e fechada, sem porta nem puxador; em cima, uma tampa inteira que abre para cima, presa atrás${r.bau.pega ? ' e passando ' + n(r.bau.pega / 10) + ' cm na frente' : ''}`;
-    if (a.tipo === 'gavetas') return `${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : o.puxador.tipo === 'passante' ? ', sem puxador aparente (puxador passante: fresta de 2 cm entre as frentes)' : o.puxador.tipo === 'cava' ? `, sem puxador aparente: puxador cava reto, um vão horizontal de ${n(MOVEL.cavaDe(o).h / 10)} cm, reto e sem inclinação, na borda de ${o.parede ? 'baixo' : 'cima'} de cada frente` : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`;
-    if (a.tipo === 'forno') return `nicho aberto com um forno elétrico de bancada (${n(a.hh / 10)} cm, ${pct}%), com um palmo livre em volta do forno`;
-    if (a.tipo === 'portas') return `${a._np === 1 ? '1 porta fechada' : (a._np || 2) + ' portas fechadas lado a lado'} (${n(a.hh / 10)} cm, ${pct}%)${o.puxador.tipo === 'perfil' ? (o.puxador.pos === 'lado' ? ', com perfil puxador de alumínio fino em pé, na borda do lado oposto às dobradiças' : ', com perfil puxador de alumínio fino no topo') : o.puxador.tipo === 'botao' ? ', com puxador pequeno' : o.puxador.tipo === 'passante' ? `, sem puxador aparente: a porta passa 2 cm da caixa ${o.parede ? 'para baixo' : 'para cima'} (puxador passante)` : o.puxador.tipo === 'cava' ? (q => `, sem puxador aparente: puxador cava reto, um vão de ${n(MOVEL.cavaDe(o).h / 10)} cm sem inclinação ${q === 'lado' ? 'em pé, na lateral oposta às dobradiças' : q === 'baixo' ? 'na borda de baixo' : 'na borda de cima'}`)(((r.portas || []).find(d => d.andar === a) || (r.portasExt || []).find(d => d.andar === a) || {}).cavPos) : ''}`;
-    const q = (r.nichos || []).find(x => x.andar === a);
-    return `vão aberto sem porta (${n(a.hh / 10)} cm, ${pct}%)${q ? `, dividido em ${q.nv} nichos por ${q.nv - 1} divisória${q.nv > 2 ? 's' : ''} em pé (vãos de ${q.cols.map(c => n(c / 10)).join(' e ')} cm)${q.fora ? ', com a borda da frente da divisória na cor de fora' : ''}` : ''}${a.pint ? `, com ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : ''}${a.cab ? ', com cabideiro' : ''}`;
-  };
-  if (cols.length > 1) {
-    const linhas = cols.map((k, c) => `Coluna ${c + 1} (${c === 0 ? 'esquerda' : c === cols.length - 1 ? 'direita' : 'do meio'}, ${Math.round(k.w / r.Wi * 100)}% da largura), de cima para baixo: ${k.andares.slice().reverse().map((a, i) => (i + 1) + ') ' + desc(a)).join('; ')}.`);
-    return [
-      'Use a imagem em anexo como referência exata da estrutura (baixe em "Baixar imagem de referência" no app).',
-      `Crie uma foto realista de um móvel de MDF ${(C => C.duas ? ('com ' + MOVEL.corResumo(o, true).toLowerCase()) : (C.caixa.nome || C.caixa.tipo).toLowerCase())(MOVEL.coresDe(o))}, ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura × ${n(p.P / 10)} cm de profundidade.`,
-      `O móvel é dividido em ${cols.length} colunas em pé por divisórias inteiras, do chão da caixa até o tampo. Cada coluna tem os seus próprios andares, com as alturas abaixo.`,
-      ...linhas,
-      o.tamp.usa ? `Em cima, um tampo de MDF ${o.tamp.sobra ? 'que passa ' + n(o.tamp.sobra / 10) + ' cm dos lados e da frente' : 'rente à caixa'}.` : '',
-      o.rodizio.usa ? `O móvel fica sobre 4 rodízios pequenos (${n(o.rodizio.h / 10)} cm).` : '',
-      'Não acrescente portas, prateleiras, puxadores ou vãos que não estão descritos. Não mude a largura das colunas nem as proporções dos andares.',
-      `Cenário: ${p.ambiente.toLowerCase()}, com o móvel em destaque no centro. Fundo ${/branco|off|cinza claro|bege/i.test(o.cor) ? 'em tom médio ou escuro, para o móvel claro contrastar' : 'claro, para o móvel contrastar'}.`,
-      'Antes de gerar, confira: número de colunas, andares de cada coluna e tamanho do forno dentro do nicho.'
-    ].filter(Boolean).join('\n');
-  }
-  r.andares.slice().reverse().forEach(a => {
-    const pct = Math.round(a.hh / r.Hi * 100);
-    if (a.tipo === 'gavetas') faixas.push(`${MOVEL.nomeAndar(a, r.gav.find(g => g.andar === a))} (${n(a.hh / 10)} cm, ${pct}% da altura da caixa)${o.puxador.tipo === 'perfil' ? ', com perfil puxador de alumínio fino no topo de cada frente' : o.puxador.tipo === 'passante' ? ', sem puxador aparente (puxador passante: fresta de 2 cm entre as frentes)' : o.puxador.tipo === 'cava' ? `, sem puxador aparente: puxador cava reto, um vão horizontal de ${n(MOVEL.cavaDe(o).h / 10)} cm, reto e sem inclinação, na borda de ${o.parede ? 'baixo' : 'cima'} de cada frente` : ''}, frentes ${o.frentes === 'embutidas' ? 'embutidas, rentes à caixa' : 'sobrepostas'}`);
-    else faixas.push(desc(a));
-  });
-  const claro = /branco|off|cinza claro|bege/i.test(o.cor);
-  return [
-    'Use a imagem em anexo como referência exata da estrutura (baixe em "Baixar imagem de referência" no app).',
-    `Crie uma foto realista de um móvel de MDF ${(C => C.duas ? ('com ' + MOVEL.corResumo(o, true).toLowerCase()) : (C.caixa.nome || C.caixa.tipo).toLowerCase())(MOVEL.coresDe(o))}, ${n(p.L / 10)} cm de largura × ${n(p.A / 10)} cm de altura × ${n(p.P / 10)} cm de profundidade.`,
-    `De cima para baixo, o móvel tem exatamente ${faixas.length} faixa${faixas.length > 1 ? 's' : ''}: ${faixas.map((f, i) => (i + 1) + ') ' + f).join('; ')}.`,
-    o.tamp.usa ? `Em cima, um tampo de MDF ${o.tamp.sobra ? 'que passa ' + n(o.tamp.sobra / 10) + ' cm dos lados e da frente' : 'rente à caixa'}.` : '',
-    o.rodizio.usa ? `O móvel fica sobre 4 rodízios pequenos (${n(o.rodizio.h / 10)} cm).` : '',
-    'Não acrescente portas, prateleiras, puxadores ou vãos que não estão descritos. Não mude as proporções das faixas.',
-    r.forro ? `Todo o interior (laterais, base, tampo por dentro, fundo por dentro e prateleiras) é revestido na cor ${MOVEL.coresDe(o).dentro.txt.toLowerCase()}. As bordas da frente da caixa e o lado de fora, incluindo a parte de trás, ficam na cor ${MOVEL.coresDe(o).caixa.txt.toLowerCase()}.` : '',
-    `Cenário: ${p.ambiente.toLowerCase()}, com o móvel em destaque no centro. Fundo ${claro ? 'em tom médio ou escuro, para o móvel claro contrastar' : 'claro, para o móvel contrastar'}.`,
-    'Antes de gerar, confira: número de faixas, proporção entre elas e tamanho do forno dentro do nicho.'
-  ].filter(Boolean).join('\n');
+  const p = r.p, o = p.opt, ini = 'Use a imagem em anexo como referência exata da estrutura (baixe em "Baixar imagem de referência" no app).', cores = q => MOVEL.coresDe(q.p.opt), claro = /branco|off|cinza claro|bege/i.test(o.cor);
+  const cor = (C => C.duas ? 'com ' + MOVEL.corResumo(o, true).toLowerCase() : (C.caixa.nome || C.caixa.tipo).toLowerCase())(cores(r.mods ? r.mods[0] : r)), dim = (a, b, c) => `${n(a / 10)} cm de largura × ${n(b / 10)} cm de altura × ${n(c / 10)} cm de profundidade`;
+  const cena = `Cenário: ${p.ambiente.toLowerCase()}, com o móvel em destaque no centro. Fundo ${claro ? 'em tom médio ou escuro, para o móvel claro contrastar' : 'claro, para o móvel contrastar'}.`;
+  const forro = q => q.forro ? `Todo o interior (laterais, base, tampo por dentro, fundo por dentro e prateleiras) é revestido na cor ${cores(q).dentro.txt.toLowerCase()}. As bordas da frente da caixa e o lado de fora, incluindo a parte de trás, ficam na cor ${cores(q).caixa.txt.toLowerCase()}.` : '';
+  const forno = (r.mods || [r]).some(m => m.forno), fim = `Não acrescente portas, prateleiras, puxadores ou vãos que não estão descritos. Não mude as proporções.`, tampo = q => q.p.opt.tamp.usa ? `Em cima, um tampo de MDF ${q.p.opt.tamp.sobra ? 'que passa ' + n(q.p.opt.tamp.sobra / 10) + ' cm dos lados e da frente' : 'rente à caixa'}.` : '';
+  if (!r.mods) { const b = baseIA(r);
+    return [ini, `Crie uma foto realista de um móvel de MDF ${cor}, ${dim(p.L, p.A, p.P)}.`, ...moduloIA(r), tampo(r), b ? `O móvel ${b}.` : '', fim, forro(r), cena,
+      `Antes de gerar, confira: número de colunas e de faixas, proporção entre elas${forno ? ' e tamanho do forno dentro do nicho' : ''}.`].filter(Boolean).join('\n'); }
+  // vários módulos (Klaus 24/12): o texto descreve o móvel inteiro e o lugar de cada módulo; antes saía só o módulo aberto
+  const ps = MOVEL.posicoes(r), T = ps.tot, es = p.estante, gr = [];
+  ps.forEach(q => { const t = [...moduloIA(q.r), tampo(q.r), forro(q.r)].filter(Boolean).join(' '), k = q.r.mod.k + '|' + t, g = gr.find(x => x.k === k); if (g) g.l.push(q); else gr.push({ k, t, l: [q] }); });
+  const luz = r.mods.some(m => m.led), vid = r.mods.some(m => (m.vidros || []).length), bs = [...new Set(r.mods.map(baseIA).filter(Boolean))];
+  return [ini, `Crie uma foto realista de ${ps.solto ? `um conjunto de ${ps.length} peças de MDF` : `um móvel de MDF feito de ${ps.length} caixas encostadas, que parecem um móvel só,`} ${cor}.${ps.semTot ? '' : ` No total: ${dim(T.L, T.A, T.P)}.`}`,
+    es ? `É uma estante de sala inteira, de parede a parede, com 3 módulos lado a lado: ${(es.inv ? ['cristaleira', 'TV', 'café'] : ['café', 'TV', 'cristaleira']).map((x, i) => `${x} ${['à esquerda', 'no centro', 'à direita'][i]}`).join(', ')}. O balcão (buffet) corre na mesma linha nos 3 módulos, a ${n(es.buffet / 10)} cm do chão. No vão do centro há uma TV fina e desligada, presa no painel de madeira.` : '',
+    ...gr.map((g, i) => `Parte ${i + 1}${g.l.length > 1 ? ` (${g.l.length} iguais)` : ''}, ${g.l.map(q => q.onde).join('; e ')}, ${dim(g.l[0].r.p.L, g.l[0].r.p.A, g.l[0].r.p.P)}. ${g.t}`),
+    (r.altas || []).length ? 'As portas dos 2 andares de baixo são altas e inteiras: cada porta cobre os 2 andares de uma vez, sem emenda no meio.' : '',
+    bs.length === 1 ? `O conjunto ${bs[0]}.` : bs.length > 1 && es ? `Só a parte de baixo ${bs[0]}; as de cima ficam apoiadas no balcão.` : '',
+    fim, luz ? 'A luz de LED fica acesa em todos os pontos descritos.' : '', vid ? 'O vidro das portas é transparente e deixa ver as prateleiras e a luz de dentro.' : '', cena,
+    `Antes de gerar, confira: ${ps.length} ${ps.solto ? 'peças' : 'caixas'} no lugar certo, número de portas e gavetas de cada uma e proporção entre elas${forno ? ' e tamanho do forno dentro do nicho' : ''}.`].filter(Boolean).join('\n');
 }
 
 // Nível e tempo de montagem, para quem nunca montou. O tempo vem da soma dos passos do manual.

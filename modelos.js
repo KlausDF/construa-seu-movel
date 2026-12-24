@@ -39,6 +39,22 @@ function nicho(p, nome, amb, L, A, P, andares, colL, parede) {
   else { p.opt.fundo = { tipo: 'sobreposto', esp: 6 }; }
   p.andares = andares; return p;
 }
+// Estante da sala (Klaus 24/12, com as fotos dele): café, TV e cristaleira num projeto só. As medidas das caixas saem de p.estante (MOVEL.ajustarPilha)
+function estanteSala() {
+  const cx = (grupo, parte, nome, andares, colL) => { const p = M.padrao(), o = p.opt;
+    Object.assign(o, { t: 18, costas: false, frentes: 'sobrepostas', portaCheia: true, puxador: { tipo: 'nenhum', h: 25 }, fundo: { tipo: 'sobreposto', esp: 6 }, cor: 'Amadeirado', cor2: { usa: true, cor: 'Fendi', marca: '', nome: '', tamp: false, rod: false }, rodCasa: { h: 90, e: 20 }, baseSolta: { usa: true, h: 100, recuo: 30 }, rodape: { usa: false, h: 100, recuo: 30 } });
+    o.rodizio.usa = false; o.tamp.usa = false; const m = { nome, grupo, parte, qtd: 1, L: 800, A: 800, P: 432, opt: o, andares }; if (colL) m.colL = colL; return m; };
+  const mods = [
+    cx('cafe', 'baixo', 'Café, embaixo', [{ tipo: 'portas', np: 2, pint: 1, h: 0 }]),
+    cx('cafe', 'cima', 'Café, em cima', [{ tipo: 'vao', h: 500 }, { tipo: 'portas', np: 2, pint: 2, h: 0 }]),
+    cx('tv', 'baixo', 'TV, embaixo', [0, 1, 2].flatMap(col => [{ tipo: 'portas', np: 1, lado: col === 2 ? 'dir' : 'esq', h: 0, col }, { tipo: 'vao', h: 180, col }]), [0, 0, 0]),
+    cx('tv', 'meio', 'TV, painel', [{ tipo: 'vao', h: 0 }]),
+    cx('tv', 'cima', 'TV, nicho de cima', [{ tipo: 'vao', h: 0, nv: 2 }]),
+    cx('cris', 'baixo', 'Cristaleira, embaixo', [{ tipo: 'portas', np: 2, pint: 1, h: 0 }]),
+    cx('cris', 'cima', 'Cristaleira, em cima', [{ tipo: 'portas', np: 2, pint: 4, pfix: true, vidro: true, h: 0 }])];
+  const p = M.padrao(); Object.assign(p, { nome: 'Estante da sala', ambiente: 'Sala' }); p.modulos = JSON.parse(JSON.stringify(mods)); p.mi = 0; p.estante = Object.assign({}, M.EST);
+  M.abrirMod(p, 0); M.ajustarPilha(p); return p;
+}
 const vaos = (n, col) => Array.from({ length: n }, () => (col === undefined ? { tipo: 'vao', h: 0 } : { tipo: 'vao', h: 0, col }));
 const MODELOS = [
   { cat: 'Cozinha', id: 'forno', nome: 'Móvel do forno', desc: 'Ilha com nicho para forno de bancada, 2 gavetas e rodízios.', f: p => p },
@@ -50,6 +66,7 @@ const MODELOS = [
   { cat: 'Cozinha', id: 'aereoCoz', nome: 'Aéreo de cozinha', desc: '2 portas e 1 prateleira. Parafusado na parede pelo fundo de 15 mm.', f: p => { Object.assign(p, { nome: 'Aéreo de cozinha', ambiente: 'Cozinha', L: 800, A: 700, P: 350 }); Object.assign(p.opt, { costas: false, parede: true, portaCheia: true, frentes: 'sobrepostas', puxador: { tipo: 'botao', h: 25 } }); p.opt.fundo = { tipo: 'embutido', esp: 15 }; p.opt.rodizio.usa = false; p.opt.tamp.usa = false; p.andares = [{ tipo: 'portas', np: 0, pint: 1, h: 0 }]; return p; } },
   { cat: 'Sala', id: 'buffet', nome: 'Buffet', desc: 'Portas com prateleira nos lados e 3 gavetas no meio.', f: p => { Object.assign(p, { nome: 'Buffet', ambiente: 'Sala', L: 1600, A: 800, P: 450, colL: [0, 0, 0] }); Object.assign(p.opt, { costas: false, frentes: 'sobrepostas' }); p.opt.rodizio.usa = false; p.andares = [{ tipo: 'portas', np: 0, pint: 1, h: 0, col: 0 }, { tipo: 'gavetas', n: 1, lin: 3, h: 0, col: 1 }, { tipo: 'portas', np: 0, pint: 1, h: 0, col: 2 }]; return p; } },
   { cat: 'Sala', id: 'rack', nome: 'Rack de TV', desc: 'Portas nos lados, gaveta e nicho para aparelhos no meio.', f: p => { Object.assign(p, { nome: 'Rack de TV', ambiente: 'Sala', L: 1800, A: 500, P: 400, colL: [0, 0, 0] }); Object.assign(p.opt, { costas: false, frentes: 'sobrepostas' }); p.opt.rodizio.usa = false; p.andares = [{ tipo: 'portas', np: 1, lado: 'esq', h: 0, col: 0 }, { tipo: 'gavetas', n: 1, lin: 1, h: 160, col: 1 }, { tipo: 'vao', h: 0, col: 1 }, { tipo: 'portas', np: 1, lado: 'dir', h: 0, col: 2 }]; return p; } },
+  { cat: 'Sala', id: 'estanteSala', nome: 'Estante da sala', desc: 'Café, TV e cristaleira num móvel só, com LED. Você dá o espaço da parede, a altura do buffet e o tamanho da TV; o app faz o resto. Portas de vidro só em cima ou de cima a baixo.', f: () => estanteSala() },
   { cat: 'Quarto', id: 'roupeiro2', nome: 'Guarda-roupa 2 portas', desc: 'Gaveteiro, cabideiro e maleiro empilhados até o teto. Porta alta (até 2,20 m) no gaveteiro e cabideiro; maleiro com porta própria.', f: () => roupeiro(2) },
   { cat: 'Quarto', id: 'roupeiro4', nome: 'Guarda-roupa 4 portas', desc: 'Portas 1-2: gaveteiro, cabideiro e maleiro. Portas 3-4: prateleiras, cabideiro e maleiro. Cada módulo pode mudar.', f: () => roupeiro(4) },
   { cat: 'Quarto', id: 'roupeiro6', nome: 'Guarda-roupa 6 portas', desc: 'Portas 1-2: gaveteiro, cabideiro e maleiro. Portas 3-4 e 5-6: prateleiras. Cada módulo pode mudar.', f: () => roupeiro(6) },
