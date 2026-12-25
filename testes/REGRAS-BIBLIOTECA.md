@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 36 · 24/12/2026 (Brasília) · app 2026-12-19o**
+**Código REG-BIB · versão 37 · 25/12/2026 (Brasília) · app 2026-12-19p**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -151,6 +151,7 @@ Pedido do Klaus: uma folha para ticar na loja, e o app se ajustar ao que ela ent
   - Fontes: [encaixe em rasgo de 6 × 10 mm com fundo de 6 mm](https://studio1202.com.br/tutorial/como-fazer-gabinete-de-banheiro-mdf), [teste de carga, fundo no rasgo × colado por baixo](https://woodgears.ca/joint_strength/drawer.html), [Blum Tandem, fundo a 13 mm e lateral até 16 mm](https://cdn.shopify.com/s/files/1/0709/8495/8225/files/Blum-Tandem-Plus-563H-Specs.pdf), [rigidez do MDF](https://demos-trade.cz/file/82460). A fundura de 7 mm e a distância de 10 mm são escolhas nossas, para a chapa de 15 mm.
   - **Erro corrigido:** o manual e o desenho mandavam prender a corrediça telescópica a 28 mm da borda da gaveta; no móvel montado ela fica a 25. O teste dos documentos agora mede isso no 3D.
 - **A34. Total de chapas (Klaus, 24/12, app 19o).** Todo móvel mostra o total de chapas por cor e no geral: na escolha do modelo, no topo da tela, nas abas Peças e Fita e chapas, no pedido para a loja, no pedido completo, no roteiro e no Plano de corte junto. A conta é uma só (`MOVEL.totalChapas`). Meia chapa é contada como meia. O teste dos códigos confere com o plano de corte.
+- **A35. Prévia de custo (Klaus, 25/12, app 19p).** A aba Custo soma chapas, corte, colagem da fita, fita e ferragens com os preços digitados pela pessoa (`preco.js`). Item sem preço aparece como "falta preço" e o total sai como parcial, nunca como zero escondido. Caixa, rolo e cartela contam a embalagem inteira. Com cópias, par espelhado ou móveis do mesmo cliente, mostra o valor de cada um, o total e a compra junta. Preço nunca entra no projeto, no link do cliente nem no pedido para a loja. Teste: `testes/teste-custo.js`.
 
 ## B. Medidas e limites (com fonte)
 
