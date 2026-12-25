@@ -99,6 +99,7 @@ function htmlEstante(el) {
     <div class="row2">${num('buffet', 'Altura do buffet, do chão até em cima (cm)', e.buffet)}${num('nicho', 'Nicho do café, vão livre (cm)', e.nicho)}</div>
     <p class="hint">O buffet já conta a base e comanda o resto: a linha dele é a mesma nos 3 módulos. No café, as portas de cima pegam a sobra.</p>
     <h4>TV</h4>
+    <p class="hint"><b>Digite o vão, não a TV.</b> Meça o aparelho e some a folga que você quer nos lados e em cima. O app não desconta mais nada aqui.</p>
     <div class="row">${num('tvL', 'Largura do vão da TV (cm)', e.tvL, `min="${L.tvL[0] / 10}" max="${L.tvL[1] / 10}"`)}${num('tvA', 'Altura do vão da TV (cm)', e.tvA, `min="${L.tvA[0] / 10}"`)}${num('equip', 'Nicho dos aparelhos (cm)', e.equip)}</div>
     <p class="hint">Vão de ${nf(L.tvL[0] / 10)} a ${nf(L.tvL[1] / 10)} cm. O que sobra em cima vira o nicho dividido em 2 (hoje, ${nf(c.nichoA / 10)} cm por fora). Os 2 módulos dos lados ficam com ${nf(c.lado / 10)} cm cada.</p>
     <h4>Cristaleira</h4>${seg('vidro', [['cima', 'MDF embaixo e vidro em cima'], ['tudo', 'Toda de vidro']], e.vidro)}
@@ -108,7 +109,7 @@ function htmlEstante(el) {
     <p class="hint">As gavetas vão num caixote próprio, montado fora e encaixado no vão. Ele fica 3 cm afastado de cada lateral, para a gaveta abrir sem bater na porta nem na dobradiça${led.usa ? `, e ${nf(MOVEL.EST_FIOS / 10)} cm afastado do fundo, para os fios do LED passarem` : ''}. Folga e marca da corrediça ficam em Opções.${e.vidro === 'tudo' && (MOVEL.estanteBaixo(p, 'cris') || {}).gi ? ' Na cristaleira toda de vidro, as gavetas aparecem pelo vidro e a parte de baixo fica sem LED.' : ''}</p>` : ''}
     <h4>Espaço na sala</h4>
     <div class="row">${num('larg', 'Largura (cm)', e.larg)}${num('alt', 'Altura até o teto (cm)', e.alt)}${num('prof', 'Profundidade com as portas (cm)', e.prof)}</div>
-    <div class="row2">${num('folgaL', 'Folga nos lados, somada (cm)', e.folgaL)}${num('folgaT', 'Folga no teto (cm)', e.folgaT)}</div>
+    ${htmlFolga(e.folgaL, e.folgaT, 'est', 'folgaU', 'folgaT', e.larg, e.alt)}
     <label>Tem parede encostada do lado?</label>${seg('par', [['ambos', 'Dos dois lados'], ['esq', 'Só à esquerda'], ['dir', 'Só à direita'], ['nao', 'Lados livres']], e.par)}
     <label>Ordem dos módulos</label>${seg('inv', [[false, 'Café à esquerda'], [true, 'Café à direita']], !!e.inv)}
     <h4>Rodapé da casa</h4>
@@ -118,33 +119,41 @@ function htmlEstante(el) {
     ${led.usa ? `<div class="row">${led.modo === 'rasgo' ? `<div><label>Largura do rasgo (mm)</label><input data-est="ledL" type="number" step="0.5" value="${led.larg}"></div><div><label>Fundura do rasgo (mm)</label><input data-est="ledP" type="number" step="0.5" value="${led.prof}"></div>` : ''}<div><label>Fita (W por metro)</label><input data-est="ledW" type="number" step="0.1" value="${led.wm}"></div></div>
     <p class="hint">${led.modo === 'rasgo' ? 'Compre o perfil antes e digite a medida dele aqui: cada marca é diferente. ' : ''}A lista de compras traz perfil, fita, fonte, interruptor e fio.</p>` : ''}</div>`;
 }
-const EST_FAIXA = { buffet: [500, 1200], nicho: [200, 1200], tvL: [800, 2600], tvA: [500, 1800], equip: [120, 500], larg: [2000, 6000], alt: [1800, 3500], prof: [300, 700], folgaL: [0, 200], folgaT: [0, 400] };
+const EST_FAIXA = { buffet: [500, 1200], nicho: [200, 1200], tvL: [800, 2600], tvA: [500, 1800], equip: [120, 500], larg: [2000, 6000], alt: [1800, 3500], prof: [300, 700], folgaT: [0, 400] };
 function estMuda(k, v) {   // v na unidade da tela
   const e = p.estante, mm = Math.round(v * 10), o = estBase();
   if (k === 'ledL') e.led.larg = Math.max(6, Math.min(30, v)); else if (k === 'ledP') e.led.prof = Math.max(3, Math.min(20, v)); else if (k === 'ledW') e.led.wm = Math.max(2, Math.min(30, v));
   else if (k === 'rch' || k === 'rce') { o.rodCasa = Object.assign({ h: 0, e: 0 }, o.rodCasa, { [k === 'rch' ? 'h' : 'e']: Math.max(0, mm) }); const x = Object.assign({}, o, { _abaixo: false }); baseAuto(x); o.baseSolta = x.baseSolta; }
   else if (k === 'bsh') o.baseSolta.h = Math.max(50, Math.min(250, mm));
+  else if (k === 'folgaU') e.folgaL = Math.max(0, Math.min(200, 2 * mm));
   else if (EST_FAIXA[k]) e[k] = Math.max(EST_FAIXA[k][0], Math.min(EST_FAIXA[k][1], mm));
+}
+// a medida é exata ou já tem folga? (Klaus 25/12) A mesma pergunta na estante e em todo móvel encaixado na parede. fL = folga dos 2 lados somada
+function htmlFolga(fL, fT, attr, kL, kT, larg, alt) {
+  const com = fL > 0 || fT > 0, c = v => nf(v / 10), inp = (k, l, v) => `<div><label>${l}</label><input data-${attr}="${k}" type="number" step="0.1" min="0" value="${c(v).replace(',', '.')}"></div>`;
+  const fica = [larg ? c(larg - fL) + ' cm de largura' : '', alt ? c(alt - fT) + ' cm de altura' : ''].filter(Boolean).join(' e ');
+  return `<label>A medida que você digitou é exata? ${ajudaBt('folga')}</label><div class="seg"><button data-folga="com" class="${com ? 'on' : ''}">É exata: aplicar folga de segurança</button><button data-folga="sem" class="${com ? '' : 'on'}">Já tem folga: não descontar</button></div>
+    ${com ? `<p class="hint"><b>Digite a medida exata, sem descontar nada.</b> Meça a largura em 3 alturas e o teto em 3 pontos, e use a menor. O app desconta ${c(fL / 2)} cm de cada lado e ${c(fT)} cm no teto.${fica ? ` O móvel fica com ${fica}.` : ''}</p><div class="row2">${inp(kL, 'Folga de cada lado (cm)', fL / 2)}${inp(kT, 'Folga no teto (cm)', fT)}</div>`
+    : `<p class="hint"><b>O app não desconta nada.</b>${fica ? ` O móvel fica com ${fica}.` : ''} Use só se você já tirou a folga ao medir. Se digitou a medida exata da parede, escolha a outra opção, senão o móvel pode não entrar.</p>`}`;
 }
 function htmlParede() {
   if (!p.parede && !p.pilha) return `<div class="modbar"><button class="lnk" data-pwon="1">Encaixar na parede e no teto</button><span class="hint">Você mede a parede e o pé-direito; o app divide em módulos iguais e acerta a altura do módulo de cima.</span></div>`;
-  const pw = p.parede || { L: 0, folga: 20, n: 0, larg: 0 }, pl = p.pilha || { pe: 0, folga: 10, tira: false, ajusta: p.modulos.length - 1 };
+  const pw = p.parede || { L: 0, folga: MOVEL.FOLGA.lados, n: 0, larg: 0 }, pl = p.pilha || { pe: 0, folga: MOVEL.FOLGA.teto, tira: false, ajusta: p.modulos.length - 1 };
   const cm = v => v ? nf(v / 10) : '', livre = (pw.L || 0) - (pw.folga || 0);
   const opN = [0, 1, 2, 3, 4, 5, 6].map(n => { const d = pw.L ? MOVEL.divParede(pw.L, pw.folga, n) : null; const lbl = n === 0 ? 'Automático' + (d ? ` (${d.n} de ${nf(d.L / 10)} cm)` : '') : `${n} de ${d ? nf(d.L / 10) : '?'} cm`; return `<option value="${n}" ${(pw.n || 0) === n ? 'selected' : ''} ${n && d && (d.L < 400 || d.L > 1200) ? 'disabled' : ''}>${lbl}</option>`; }).join('');
   const sel = (k, vals, cur) => `<select data-pw="${k}">${vals.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const mods = R && R.mods ? R.mods : [], alto = mods.reduce((s, x) => s + x.p.A, 0);
   return `<div class="parede"><h4>Parede e teto</h4>
     <div class="row"><div><label>Largura total: parede ou vão (cm)</label><input data-pw="L" type="number" step="0.1" value="${cm(pw.L)}" placeholder="ex.: 250"></div>
-      <div><label>Folga nos lados, somada (cm)</label><input data-pw="folga" type="number" step="0.1" value="${cm(pw.folga)}"></div></div>
+      <div><label>Pé-direito, do chão ao teto (cm)</label><input data-pw="pe" type="number" step="0.1" value="${cm(pl.pe)}" placeholder="ex.: 254"></div></div>
+    ${htmlFolga(pw.folga, pl.folga, 'pw', 'folgaU', 'pfolga', pw.larg ? 0 : pw.L, pl.pe)}
     <div class="row2"><div><label>Módulos lado a lado</label><select data-pw="n">${opN}</select></div>
       <div><label>Largura de cada módulo (cm)</label><input data-pw="larg" type="number" step="0.1" placeholder="dividir a parede" value="${cm(pw.larg)}"></div></div>
     <p class="hint">Deixe a largura vazia para dividir a parede em partes iguais. Ou escreva, por exemplo, 90: o app usa módulos de 90 cm e mostra a sobra.</p>
-    <div class="row"><div><label>Pé-direito, do chão ao teto (cm)</label><input data-pw="pe" type="number" step="0.1" value="${cm(pl.pe)}" placeholder="ex.: 254"></div>
-      <div><label>Folga no teto (cm)</label><input data-pw="pfolga" type="number" step="0.1" value="${cm(pl.folga)}"></div></div>
     <div class="row2"><div><label>Fechar a folga do teto com tira de MDF</label>${sel('tira', [[0, 'Não (deixar a fresta)'], [1, 'Sim (tira na frente)']], pl.tira ? 1 : 0)}</div>
       <div><label>Módulo que se ajusta ao teto</label>${sel('ajusta', MOVEL.emTorres(p) ? p.modulos.filter(m => m.torre === 0).sort((a, b) => a.nivel - b.nivel).map(m => [m.nivel, 'Andar ' + (m.nivel + 1) + ' (' + m.nome + ')']) : p.modulos.map((m, k) => [k, m.nome || 'Módulo ' + (k + 1)]), pl.ajusta || 0)}</div></div>
     ${p.modulos.length >= 3 ? `<div class="row2"><div><label>Porta alta (até 2,20 m)</label>${sel('alta', [[0, 'Não: cada módulo com a sua porta'], [2, MOVEL.emTorres(p) ? 'Sim: uma porta para os 2 módulos de baixo' : `Sim: cobre ${esc(p.modulos[0].nome)} e ${esc(p.modulos[1].nome)}`]], pl.alta || 0)}</div><div class="hint" style="align-self:end">Uma porta só na frente dos 2 módulos de baixo. Fica mais bonita e passa em qualquer porta de apartamento e elevador. O de cima tem porta própria.</div></div>` : ''}
-    <p class="hint">Ex.: pé-direito 254. Folga de 4 cm com tira, ou suba o maleiro e deixe só 1 cm. ${mods.length && pl.pe ? `Hoje: ${mods.map(x => esc(x.mod.nome) + ' ' + nf(x.p.A / 10)).join(' + ')} = ${nf(alto / 10)} cm de altura.` : ''}</p>
+    <p class="hint">Ex.: pé-direito 254. Folga de 4 cm com tira, ou suba o maleiro e deixe só 2 cm. ${mods.length && pl.pe ? `Hoje: ${mods.map(x => esc(x.mod.nome) + ' ' + nf(x.p.A / 10)).join(' + ')} = ${nf(alto / 10)} cm de altura.` : ''}</p>
     <button class="lnk" data-pwoff="1">Não encaixar (medidas livres)</button></div>`;
 }
 // arranjo pronto de gavetas e nicho (Klaus 22/12): quantas gavetas, tamanho delas e onde fica o nicho. Vale para toda coluna só de gavetas (com ou sem 1 nicho)
@@ -826,8 +835,8 @@ $('#form').addEventListener('change', e => {
   if (i.dataset.pw) {
     const k = i.dataset.pw, mm = v > 0 ? Math.round(v * 10) : 0;
     mudar(() => {
-      p.parede = p.parede || { L: 0, folga: 20, n: 0, larg: 0 }; p.pilha = p.pilha || { pe: 0, folga: 10, tira: false, ajusta: p.modulos.length - 1 };
-      if (k === 'L' || k === 'larg') p.parede[k] = mm; else if (k === 'folga') p.parede.folga = v >= 0 ? Math.round(v * 10) : 0;
+      p.parede = p.parede || { L: 0, folga: MOVEL.FOLGA.lados, n: 0, larg: 0 }; p.pilha = p.pilha || { pe: 0, folga: MOVEL.FOLGA.teto, tira: false, ajusta: p.modulos.length - 1 };
+      if (k === 'L' || k === 'larg') p.parede[k] = mm; else if (k === 'folgaU') p.parede.folga = v >= 0 ? 2 * Math.round(v * 10) : 0;
       else if (k === 'n') p.parede.n = +i.value;
       else if (k === 'pe') p.pilha.pe = mm; else if (k === 'pfolga') p.pilha.folga = v >= 0 ? Math.round(v * 10) : 0;
       else if (k === 'tira') p.pilha.tira = i.value === '1'; else if (k === 'alta') p.pilha.alta = +i.value; else if (k === 'ajusta') p.pilha.ajusta = +i.value;
@@ -907,7 +916,10 @@ $('#form').addEventListener('click', e => {
   if (d.modadd) { mudar(() => { guardarMod(); if (!p.modulos || p.modulos.length < 1) { p.modulos = [{ nome: 'Módulo 1', qtd: 1 }]; p.mi = 0; guardarMod(); } const novoM = JSON.parse(JSON.stringify(p.modulos[p.mi || 0])); novoM.nome = 'Módulo ' + (p.modulos.length + 1); novoM.qtd = 1; p.modulos.push(novoM); carregarMod(p.modulos.length - 1); }); mudou = []; preencher(); render(); toast('Módulo novo criado (cópia do atual). Agora ajuste as medidas dele.'); return; }
   if (d.moddup) { mudar(() => { guardarMod(); const c = JSON.parse(JSON.stringify(p.modulos[p.mi || 0])); c.nome = (c.nome || 'Módulo') + ' (cópia)'; p.modulos.push(c); carregarMod(p.modulos.length - 1); }); mudou = []; preencher(); render(); return; }
   if (d.modcopy) { mudar(() => { guardarMod(); const mm = p.modulos[p.mi || 0]; p.modulos.forEach(x => { if (x !== mm && x.nivel === mm.nivel) { x.andares = JSON.parse(JSON.stringify(mm.andares)); x.nome = mm.nome; } }); }); toast('Copiado para as outras portas deste andar.'); return; }
-  if (d.pwon) { mudar(() => { p.parede = { L: 0, folga: 20, n: 0, larg: 0 }; p.pilha = { pe: 0, folga: 10, tira: false, ajusta: p.modulos.length - 1 }; }); toast('Agora informe a largura da parede e o pé-direito.'); return; }
+  if (d.folga) { const com = d.folga === 'com', q = MOVEL.FOLGA;
+    mudar(() => { if (p.estante) Object.assign(p.estante, { folgaL: com ? q.lados : 0, folgaT: com ? q.teto : 0 }); else { p.parede = p.parede || { L: 0, n: 0, larg: 0 }; p.pilha = p.pilha || { pe: 0, tira: false, ajusta: p.modulos.length - 1 }; p.parede.folga = com ? q.lados : 0; p.pilha.folga = com ? q.teto : 0; } });
+    toast(com ? 'Pronto: o app desconta 2 cm de cada lado e 2 cm no teto.' : 'Pronto: sem desconto. O móvel usa a medida que você digitou.'); return; }
+  if (d.pwon) { mudar(() => { p.parede = { L: 0, folga: MOVEL.FOLGA.lados, n: 0, larg: 0 }; p.pilha = { pe: 0, folga: MOVEL.FOLGA.teto, tira: false, ajusta: p.modulos.length - 1 }; }); toast('Agora informe a largura da parede e o pé-direito.'); return; }
   if (d.pwoff) { mudar(() => { delete p.parede; delete p.pilha; }); return; }
   if (d.modrm) { if (!confirm('Remover este módulo do projeto?')) return; mudar(() => { p.modulos.splice(p.mi || 0, 1); carregarMod(0); if (p.modulos.length < 2) { delete p.modulos; delete p.mi; } }); mudou = []; preencher(); render(); toast('Módulo removido. Se foi sem querer, use Desfazer.'); return; }
 }, true);

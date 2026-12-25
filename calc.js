@@ -1139,7 +1139,9 @@ function ajustarParede(p) {
 // 3 módulos lado a lado (1 café, 2 TV, 3 cristaleira), cada um em caixas empilhadas que passam na porta e ficam em pé sem raspar no teto. p.estante guarda o que o cliente pede:
 // o espaço (larg × alt × prof), a altura do buffet, o vão da TV e o nicho do café. O app faz o resto: a sobra da largura vai para os lados e a da altura, para o nicho de cima e as portas do café.
 // buffet: do chão até em cima do balcão. Em cima da caixa de baixo assenta a base da caixa de cima, então a de baixo tem uma chapa a menos.
-const EST = { larg: 3300, alt: 2520, prof: 450, folgaL: 20, folgaT: 20, buffet: 840, nicho: 500, tvL: 1550, tvA: 900, equip: 180, vidro: 'cima', par: 'ambos', inv: false };
+// folga de segurança (Klaus 25/12): 2 cm de cada lado e 2 cm no teto, para quem digita a medida exata. Quem já descontou escolhe "sem folga" e o app não desconta nada
+const FOLGA = { lados: 40, teto: 20 };
+const EST = { larg: 3300, alt: 2520, prof: 450, folgaL: 40, folgaT: 20, buffet: 840, nicho: 500, tvL: 1550, tvA: 900, equip: 180, vidro: 'cima', par: 'ambos', inv: false };
 const EST_LIM = { tvL: [1550, 1773], tvA: [900, 1200], buffet: [700, 1000], lado: 400, ladoMax: 1200, topo: 250, porta: 300, vidro: 2200 };   // 1773: com mais que isso, cada uma das 3 portas passa de 60 cm
 const EST_LOCAL = ['rodape', 'rodizio', 'rodCasa', 'baseSolta', 'semPorta', 'tamp', 'fundo', 'parede', 'encParede', 'led', '_viz', '_acima', '_abaixo', 'mesa', 'baixoEm', 'reais'];
 const EST_NOMES = { cafe: 'Módulo 1, café', tv: 'Módulo 2, TV', cris: 'Módulo 3, cristaleira' };
@@ -1203,7 +1205,6 @@ function estanteAlertas(p) {
   const pc = c.topo - 3 * t - e.nicho; if (c.topo >= L.topo && pc < L.porta) { const v = Math.floor(c.topo - 3 * t - L.porta); if (v >= 200) add(`As portas de cima do café ficaram com ${cm(Math.max(0, pc))} cm. O mínimo é ${cm(L.porta)} cm.`, `Diminuir o nicho do café para ${cm(v)} cm`, { nicho: v }); else if (!al.length) add('Não sobra altura para o nicho do café e as portas de cima dele.', `Usar um espaço de ${cm(e.alt + 200 - v)} cm de altura`, { alt: Math.ceil((e.alt + 200 - v) / 10) * 10, nicho: 200 }); }
   const pt = c.y - hr - 3 * t - e.equip; if (pt < L.porta - 50) { const v = Math.floor(c.y - hr - 3 * t - L.porta + 50); if (v >= 120) add(`As portas de baixo da TV ficaram com ${cm(Math.max(0, pt))} cm. O mínimo é ${cm(L.porta - 50)} cm.`, `Diminuir o nicho dos aparelhos para ${cm(v)} cm`, { equip: v }); else add('O buffet está baixo demais para o nicho dos aparelhos e as 3 portas.', `Subir o buffet para ${cm(e.buffet + 120 - v)} cm`, { buffet: e.buffet + 120 - v, equip: 120 }); }
   if (c.topo - 3 > L.vidro) { const v = Math.ceil(e.folgaT + c.topo - 3 - L.vidro); add(`A porta de vidro ficaria com ${cm(c.topo - 3)} cm de altura. O máximo é ${cm(L.vidro)} cm.`, `Parar a estante ${cm(v)} cm antes do teto`, { folgaT: v }); }
-  if (e.folgaT < 10 || e.folgaL < 10) add('A estante precisa de pelo menos 1 cm de folga no teto e 1 cm somado nos lados: parede e teto nunca são retos, e as caixas de cima são levantadas ali.', 'Usar 2 cm de folga', { folgaT: Math.max(20, e.folgaT), folgaL: Math.max(20, e.folgaL) });
   return al;
 }
 function ajustarPilha(p) {
@@ -1304,7 +1305,7 @@ function calcProjeto(p) {
     estanteAlertas(p).forEach(a => al.push(a));
     if (comLed.length) { ledP = Object.assign({}, comLed[0].led, { luz: null, runs: comLed.flatMap(r => r.led.runs.map(x => Object.assign({}, x, { modulo: r.mod.nome }))) }); F.push(...ferrLed(ledP)); }
     if (p.opt.puxador.tipo === 'nenhum' && nPt) F.push({ item: 'Fecho toque (a porta abre com um empurrão)', qtd: nPt, un: '', esp: 'Um por porta, para o móvel não ter puxador. Com ele, compre a dobradiça sem amortecedor ou confira na loja se os dois funcionam juntos' });
-    av.unshift(`Estante da sala no espaço de ${vg(e.larg)} × ${vg(e.alt)} cm: o móvel fica com ${vg(e.larg - e.folgaL)} × ${vg(e.alt - e.folgaT)} cm, para entrar sem raspar na parede nem no teto. Módulo da TV com ${vg(c.tv)} cm e os dois dos lados com ${vg(c.lado)} cm cada.`,
+    av.unshift(`Estante da sala no espaço de ${vg(e.larg)} × ${vg(e.alt)} cm: ${e.folgaL || e.folgaT ? `o móvel fica com ${vg(e.larg - e.folgaL)} × ${vg(e.alt - e.folgaT)} cm, para entrar sem raspar na parede nem no teto` : 'o móvel fica com essa medida exata, sem folga de segurança, porque você escolheu "Já tem folga". A parede e o teto de verdade precisam ser um pouco maiores que isso'}. Módulo da TV com ${vg(c.tv)} cm e os dois dos lados com ${vg(c.lado)} cm cada.`,
       `Buffet a ${vg(e.buffet)} cm do chão, já contando a base. O vão da TV tem ${vg(e.tvL)} × ${vg(e.tvA)} cm, e o que sobra em cima (${vg(c.nichoA)} cm por fora) vira o nicho. O suporte da TV é parafusado na parede, atravessando o fundo do móvel: o MDF sozinho não segura a TV.`);
     if (ledP) av.push(`LED: ${ledP.runs.reduce((s, x) => s + x.qtd, 0)} pedaços, ${String(r1(ledP.total / 1000)).replace('.', ',')} m no total, ${ledP.watts} W. ${ledP.modo === 'sobrepor' ? 'Perfil de sobrepor, sem rasgo na chapa.' : `Compre o perfil ANTES de cortar: o rasgo está com ${String(ledP.larg).replace('.', ',')} × ${String(ledP.prof).replace('.', ',')} mm, e cada marca tem a sua medida.`} A ligação na tomada (110 ou 220 V) é serviço de eletricista.`);
   }
@@ -1357,7 +1358,8 @@ function calcProjeto(p) {
       if (fc) fc.qtd += compra(cadT); else F.splice(Math.max(0, F.length - 1), 0, { item: 'Cadeirinha de zamac 13 × 13 mm, 2 furos', qtd: compra(cadT), un: '', esp: 'Prende a tira de fechamento no teto do maleiro' });
     } else if (pl.tira) av.push('A folga no teto é menor que 1,5 cm: não precisa de tira. Feche com silicone ou deixe a fresta.');
     av.push(`Módulos empilhados: ${niveis.map(r => r.mod.nome.replace(/ \(Portas.*\)$/, '').replace(/, andar \d+$/, '') + ' ' + r1(r.p.A / 10)).join(' + ')} = ${vf(alto / 10)} cm. Pé-direito ${vf(pl.pe / 10)} cm, folga de ${vf(pl.folga / 10)} cm no teto${pl.tira && pl.folga >= 15 ? ', fechada com tira de MDF' : ''}.`);
-    if (pl.folga < 10) av.push('Folga no teto menor que 1 cm: na hora de levantar o módulo de cima ele pode raspar no teto. Meça o pé-direito em 3 pontos e use a menor medida.');
+    if (!pl.folga) av.push('Sem folga de segurança no teto, porque você escolheu "Já tem folga". O pé-direito de verdade precisa ser um pouco maior que o digitado, para o módulo de cima entrar.');
+    else if (pl.folga < 10) av.push('Folga no teto menor que 1 cm: na hora de levantar o módulo de cima ele pode raspar no teto. Meça o pé-direito em 3 pontos e use a menor medida.');
   }
   if (p.parede && p.parede.L) {
     const pw = p.parede, n = nPil, Lm = rs[0].p.L, sobra = pw.L - n * Lm;
@@ -1680,6 +1682,6 @@ function posicoes(R) {
   out.solto = !!p.kit; out.semTot = out.solto && !mz; out.tot = { L: Math.max(...out.map(q => q.x + q.r.p.L)) - Math.min(...out.map(q => q.x)), A: Math.max(...out.map(q => q.y + q.r.p.A)), P: p.estante ? p.estante.prof : Math.max(...out.map(q => q.r.p.P)) };
   return out;
 }
-const API = { totalChapas, somaChapas, posicoes,  LED, LED_Y, ferrLed, EST, EST_LIM, EST_NOMES, EST_FIOS, EST_GAVS, estanteBaixo, estanteGavetas, estanteConta, estanteAlertas, matiz, codigosDoProjeto, fundoGavDe, fundoDesce, FG_ESPS, FG_NOMES, FG_DESCE, realEsp, medirCampos, medidasOk, aplicarMedidas, assinarMedidas, limparMedidas, medidasFora, vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, corrVelha, corrNova, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS, ajustaTira, cavaDe, CAVA_CANAL };
+const API = { FOLGA, totalChapas, somaChapas, posicoes,  LED, LED_Y, ferrLed, EST, EST_LIM, EST_NOMES, EST_FIOS, EST_GAVS, estanteBaixo, estanteGavetas, estanteConta, estanteAlertas, matiz, codigosDoProjeto, fundoGavDe, fundoDesce, FG_ESPS, FG_NOMES, FG_DESCE, realEsp, medirCampos, medidasOk, aplicarMedidas, assinarMedidas, limparMedidas, medidasFora, vaosDe, medidasDentro, porPeso, gavTam, NICHO_TAM, arranjo, arranjar, GAV_MIN_H, fundoForro, fitaMinDe, ajustaFita, fundoFitado, ESP_FORRO, parafTamp, FORRO_REC, espelhar, calcCliente, MARCAS, TIPOS_COR, coresDe, corTxt, corK, corResumo, CORR_FICHAS, corrDe, corrVelha, corrNova, folgaTras, profForno, usoSobra, chapaDe, mmChapa, CHAPAS, verificar, ehMulti, emTorres, nTorres, nomeTorre, torresAjustar, abrirMod, dividir, padrao, calcular, calcProjeto, ajustarPilha, ajustarParede, divParede, planoCorte, rolosFita, veioDe, CHAPA, modulosDe, diferencas, nomeAndar, pos, nPar, nCad, compra, CORREDICAS, ajustaTira, cavaDe, CAVA_CANAL };
 if (typeof module !== 'undefined') module.exports = API; else root.MOVEL = API;
 })(this);

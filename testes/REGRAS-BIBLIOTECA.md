@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 37 · 25/12/2026 (Brasília) · app 2026-12-19p**
+**Código REG-BIB · versão 38 · 25/12/2026 (Brasília) · app 2026-12-19q**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -250,7 +250,7 @@ O teste roda para cada um dos 39 modelos, na chapa de 1850 e na de 1830, e em 15
 - **E4. Porta de vidro.** Aparece no 2D e no 3D, mas nunca entra no corte do MDF nem na fita. A medida é a da porta pronta, com a moldura de alumínio, e sai na Folha da vidraçaria (documento 8). Só se encomenda depois da caixa montada e medida. Altura máxima de 2,20 m.
 - **E5. Estante da sala.** Um projeto só, com 3 módulos em 7 caixas, e o móvel inteiro sempre na tela. A altura do buffet é contada do chão, com a base, e comanda o resto. O cliente dá o vão da TV (mínimo 1,55 × 0,90 m). O nicho de cima fica com a sobra. O tampo do buffet segue a mesma linha nos 3 módulos.
 - **E6. Vão da TV até 1,77 m.** Mais que isso, cada uma das 3 portas de baixo passa de 60 cm.
-- **E7. Folgas.** 1 cm de cada lado e 2 cm no teto, para a caixa entrar. As caixas de cima vão presas na parede.
+- **E7. Folgas (Klaus, 25/12, app 19q).** O app pergunta se a medida digitada é exata. Exata: desconta 2 cm de cada lado e 2 cm no teto (`MOVEL.FOLGA`), valores que o usuário pode mudar. Já tem folga: não desconta nada e não dá alerta vermelho; a tela e os PDFs dizem que o lugar tem que ser maior que o móvel. A mesma pergunta vale para todo móvel encaixado na parede e no teto (`p.parede`, `p.pilha`). O vão da TV é digitado já com a folga. As caixas de cima vão presas na parede.
 - **E8. Texto e imagem para outra IA.** Usam o projeto inteiro (`R`), nunca só o módulo aberto. Vale para todo móvel com módulos.
 - **E9. Prateleira ou gavetas embaixo (Klaus, 24/12).** No café e na cristaleira, atrás das portas: prateleira, 3 ou 4 gavetas, com corrediça telescópica ou oculta. As gavetas vão no caixote que já existe (gaveteiro interno, `a.gi`), montado fora e encaixado.
 - **E10. Caixote e fios do LED.** O caixote fica a 30 mm de cada lateral (a dobradiça entra 25), a 15 mm do fundo, e o espelho de trás a 40 mm do fundo (`a.fios`, `EST_FIOS`), para os fios passarem. Na cristaleira toda de vidro, as gavetas aparecem pelo vidro e a parte de baixo fica sem LED.
