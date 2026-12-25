@@ -2,7 +2,7 @@
 // o móvel continua fechando, por fora não muda, o plano usa a chapa e a serra da loja, a corrediça existe na loja, e o que ela não entrega vira aviso.
 // Roda: node testes/teste-ficha-loja.js
 const vm = require('vm'), fs = require('fs'), path = require('path'), { raiz } = require('./comum.js');
-const ARQS = ['lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js', 'lib/qrcode.js', 'calc.js', 'modelos.js', 'textos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js', 'ficha.js', 'pdf.js'], FONTE = ARQS.map(f => fs.readFileSync(path.join(raiz, f), 'utf8'));
+const ARQS = ['lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js', 'lib/qrcode.js', 'calc.js', 'modelos.js', 'textos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js', 'prova.js', 'ficha.js', 'pdf.js'], FONTE = ARQS.map(f => fs.readFileSync(path.join(raiz, f), 'utf8'));
 function carregar(troca) {
   const ctx = { console, Math, Date, setTimeout, clearTimeout, Uint8Array, ArrayBuffer, atob, btoa, TextEncoder, TextDecoder, Blob, URL, location: { origin: 'https://exemplo', pathname: '/' }, navigator: { userAgent: 'node' } }; ctx.window = ctx.self = ctx.globalThis = ctx; vm.createContext(ctx);
   ARQS.forEach((f, i) => { let s = FONTE[i]; if (troca && troca[0] === f) { if (s.split(troca[1]).length !== 2) throw new Error('trecho para estragar não existe: ' + troca[1]); s = s.replace(troca[1], () => troca[2]); } vm.runInContext(s, ctx, { filename: f }); });

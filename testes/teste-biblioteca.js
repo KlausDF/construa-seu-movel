@@ -5,7 +5,7 @@
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..');
 const ctx = { console, process, Math }; vm.createContext(ctx);
-['calc.js', 'modelos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(raiz, f), 'utf8'), ctx));
+['calc.js', 'modelos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js', 'prova.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(raiz, f), 'utf8'), ctx));
 const appJs = fs.readFileSync(path.join(raiz, 'app.js'), 'utf8');
 const consertos = new Set([...appJs.matchAll(/^\s{4}(\w+): \(\) =>/gm)].map(m => m[1]));
 ctx.require_dump = p => fs.writeFileSync('/tmp/falha.json', JSON.stringify(p)); ctx.CONSERTOS = consertos; ctx.NVAR = +process.argv[2] || 150;
@@ -87,6 +87,8 @@ function regras(nome, R, padrao) {
       DESENHO3D.caixas(rm, true).filter(b => b.porta).forEach(b => ok((b.porta.tiras || []).length === 2 && b.porta.tiras.every(tem), nome + ': no 3D, a cava da porta não bate com a lista de corte')); }); }
   // R19 a R21 (Klaus 22/12): trava de segurança, a mesma que roda no app. Monta e mede o móvel sem usar as contas do calc.js
   { const S = SEGURANCA.conferir(R); checks += S.total; S.falhas.forEach(f => falhas.push(nome + ': trava, ' + f.nome + ': ' + f.txt)); }
+  // R22 (Klaus 25/12): prova real do corte, a mesma do app: monta o móvel só com as peças do plano de corte
+  { const P = PROVA.conferir(R); checks += P.total; P.falhas.forEach(f => falhas.push(nome + ': prova real, ' + f.nome + ': ' + f.txt)); }
   // R3: tem gaveta => tem gabarito de corrediça na lista de corte
   if (temGaveta(R) && !R.ferragens.some(f => /oculta/.test(f.item))) ok(R.pecas.some(x => x.cod === 'gab' && /1ª corrediça/.test(x.nome)), nome + ': tem gaveta mas falta o "Gabarito da 1ª corrediça"');
   // R3b: prateleira regulável => gabarito de furos; prateleira com mais de 80 cm => suportes redondos no fundo

@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 38 · 25/12/2026 (Brasília) · app 2026-12-19q**
+**Código REG-BIB · versão 39 · 25/12/2026 (Brasília) · app 2026-12-19r**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -32,6 +32,19 @@ Pedido do Klaus: ao criar ou mudar um móvel, conferir se a mudança atrapalhou 
 **S5. O que a trava não vê:** erro de corte da loja, chapa trocada depois da medição e medida digitada errada dentro do limite. Confira as peças com a trena ao receber.
 
 **S6. 3D.** Raio-X: chapas de fora transparentes; caixa da gaveta laranja, corrediça vermelha, prateleira e divisória verdes. Peça nova de dentro precisa de `cod` para ganhar cor. O giro vai até ver o móvel por baixo.
+
+## P. Prova real do corte (Klaus, 25/12, app 19r)
+
+Pedido do Klaus: provar, antes de cortar, que o que vai para a serra funciona. Vale para todos os móveis, para todo modelo novo e para todo móvel que o usuário criar.
+
+- **P1. O que é (`prova.js`).** Pega cada retângulo do plano de corte, cola a fita, usa a espessura medida da chapa, põe cada peça num lugar do móvel e encosta uma na outra. São 6 provas: da serra para o móvel (não falta nem sobra peça), peça com peça, tudo tem onde prender, gavetas, portas, parafusos.
+- **P2. Diferença para a trava.** A trava compara o desenho com a lista. A prova parte da peça cortada. As referências dela ficam em `PROVA.REF`, com a fonte, nunca no `calc.js`.
+- **P3. No app.** Roda sozinha a cada mudança. Se não fecha, tranca os documentos. Com as medidas reais preenchidas, usa essas. "Rodar em todos os móveis" testa os projetos salvos e a biblioteca com a chapa, a fita, a corrediça e a espessura do projeto aberto.
+- **P4. Modelo novo entra sozinho** no `teste-prova-real.js`, que faz parte da rotina. O teste também estraga o corte de cada peça (3 mm a mais, 3 mm a menos, peça esquecida) e a prova tem que ver todas. Peça de tipo novo ganha uma linha em `APOIO` (o que segura ela).
+- **P5. Dobradiça pelo que a porta cobre.** Mais de 11 mm da chapa: reta. Até 11 mm: curva. Porta embutida: supercurva (`dobTipo`). Conta do fabricante, com o caneco a 22 mm da borda: reta cobre 13 + 4,5 menos o calço; a curva, 9,5 mm a menos. Antes, a reta ia em toda porta de lateral, mesmo cobrindo só 6 mm.
+- **P6. Dobradiças na mesma divisória, uma de cada lado,** ficam em alturas diferentes, para os parafusos não se encontrarem.
+- **P7. Corte com décimo de milímetro.** Se arredondar uma peça abrir ou prender uma junta, a tela e os pedidos dizem quais não podem ser arredondadas.
+- **P8. O que a prova não vê:** erro da serra da loja e medida digitada errada dentro do limite. Confira as peças ao receber.
 
 ## L. Ficha da loja (Klaus, 22/12, app 19j)
 

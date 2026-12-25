@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19q', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19r', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -235,6 +235,10 @@ function pedido(r, J) {
     c.p(nf ? `ATENÇÃO: ${nf} problema(s). Não corte antes de corrigir.` : `O app montou o móvel peça por peça, mediu e comparou com os manuais das ferragens: ${V.total + S.total} medidas, tudo certo. Antes de cortar, confira se a conferência nº ${SEGURANCA.numero(r)} é a mesma que aparece na tela do app. Se for diferente, o móvel mudou depois deste PDF: não corte.`, { fs: 9 });
     c.tab(['Conferência', 'Resultado', 'O que foi medido'], S.grupos.map(g => [g.nome, g.falhas.length ? 'NÃO PASSOU' : 'Passou', g.falhas.length ? g.falhas[0] : g.medi.slice(0, 3).join('; ')]), [44, 24, 114]);
     if (S.avisos.length) c.box('', 'Confirme antes de cortar: ' + S.avisos.join(' '), [255, 243, 205], [224, 168, 0]); }
+  { const Q = PROVA.provar(r); c.h2(`${sec++}. Prova real do corte`);
+    c.p(Q.ok ? `O app montou o móvel usando só as ${Q.pecas} peças do plano de corte, já com a fita, ${semMedida(r) ? 'na medida de tabela da chapa e das ferragens' : 'com as medidas reais da chapa e das ferragens'}. O móvel fecha.` : 'ATENÇÃO: o móvel não fecha com as peças do plano de corte. Não corte antes de corrigir.', { fs: 9 });
+    c.tab(['Prova', 'Resultado', 'O que foi medido'], Q.grupos.map(g => [g.nome, g.falhas.length ? 'NÃO PASSOU' : 'Passou', g.falhas.length ? g.falhas[0] : g.medi.slice(0, 3).join('; ') || g.oque]), [44, 24, 114]);
+    if (Q.arredonda.length) c.box('', 'Não arredondar o corte destas peças: ' + Q.arredonda.map(x => `${x.id} (${n(x.cL)} × ${n(x.cC)} mm)`).join(', ') + '.', [255, 243, 205], [224, 168, 0]); }
   c.h2(`${sec++}. Em caso de dúvida ou divergência`); c.lista(TEXTOS.DUVIDA_LOJA, true);
   faixas(doc, 'pedido completo (construtor)', p.nome, codigo(p), semMedida(r));
   return doc;
@@ -316,6 +320,9 @@ function obsLoja(r) {
   if (o.puxador.tipo === 'perfil' && o.puxador.pos === 'lado' && (r.portas || []).length) obs.push(`As portas ${r.idDe('porta')} levam o perfil puxador em pé, na borda do lado oposto à dobradiça: a chapa da porta já desconta ${o.puxador.h} mm na largura.`);
   if (r.nGav && o.puxador.tipo === 'perfil') obs.push(`As frentes ${r.idDe('frente')} são em MDF de 18 mm porque levam perfil puxador de alumínio para chapa de 18 mm.`);
   if (temCava(r)) obs.push('Puxador cava reto: ' + txtCava(r));
+  { const Q = PROVA.provar(r), lg = r.pecas.filter(x => /^(gfr|cavT)$/.test(x.cod)).map(x => x.id);   // prova real (Klaus 25/12): onde o corte não aceita erro
+    if (Q.arredonda && Q.arredonda.length) obs.push(`Não arredondar o corte destas peças (medida de corte): ${Q.arredonda.map(x => `${x.id} (${n(x.cL)} × ${n(x.cC)} mm)`).join(', ')}.`);
+    if (lg.length) obs.push(`A largura da gaveta depende das peças ${lg.join(', ')}: elas não podem sair maiores que o pedido, senão a gaveta prende na corrediça.`); }
   return obs;
 }
 // usinagem que a loja faz (recorte da grelha, furos das dobradiças, rasgo do fundo): a mesma no pedido de um móvel e no plano junto (L = letra do móvel)
@@ -354,7 +361,7 @@ function loja(r, J) {
   c.tab(['Item', 'Qtd', 'Especificação'], r.ferragens.map(f => [f.item, f.qtd + (f.un ? ' ' + f.un : ''), f.esp]), [70, 26, 86]);
   c.h2(`${sec++}. Observações`);
   const obs = obsLoja(r);
-  obs.push('Não troque medida, espessura, cor ou fita sem falar com o cliente: qualquer mudança gera uma nova versão do pedido, com outro código.', 'Ao entregar, o cliente confere cada peça com a trena (até 1 mm de diferença é aceito).');
+  obs.push('Não troque medida, espessura, cor ou fita sem falar com o cliente: qualquer mudança gera uma nova versão do pedido, com outro código.', 'Ao entregar, o cliente confere cada peça com a trena (até 1 mm de diferença é aceito; frente interna e traseira da gaveta não podem vir maiores).');
   c.lista(obs);
   faixas(doc, 'pedido para a loja', p.nome, cod, semMedida(r));
   return doc;
@@ -743,7 +750,7 @@ function cliente(C, info) {
   c.tab(['Item', 'Qtd', 'Detalhe'], C.ferragens.map(f => [f.item, f.qtd + (f.un ? ' ' + f.un : ''), f.esp || '']), [70, 20, 92]);
   let sec = 7; C.projs.forEach(x => { sec = usinLoja(c, x.R, sec, x.letra); });   // sem isto a loja que recebe só este PDF não faria os furos e rasgos (23/12)
   { const ob = C.projs.flatMap(x => obsLoja(x.R).map(t => `Móvel ${x.letra}: ` + t.replace(/\bP(?=\d)/g, x.letra + '-P'))); c.h2(`${sec}. Observações`);
-    c.lista(ob.concat('Não troque medida, espessura, cor ou fita sem falar com o cliente.', 'Ao entregar, o cliente confere cada peça com a trena (até 1 mm de diferença é aceito).')); }
+    c.lista(ob.concat('Não troque medida, espessura, cor ou fita sem falar com o cliente.', 'Ao entregar, o cliente confere cada peça com a trena (até 1 mm de diferença é aceito; frente interna e traseira da gaveta não podem vir maiores).')); }
   faixas(doc, 'plano de corte junto', nome, cod, C.projs.some(x => semMedida(x.R)) ? NAO_CORTAR : '');
   if (info.etiquetas) folhasEtq(doc, C, nome);
   return doc;
