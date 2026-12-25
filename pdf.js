@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19o', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19p', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -565,6 +565,23 @@ function ficha(r) {
   faixas(doc, 'folha para levar à loja', r ? p.nome : 'Para qualquer móvel', r ? cod : ''); return doc;
 }
 
+// prévia de custo (Klaus 25/12): documento só do profissional. K = PRECO.conta; G = resumo dos móveis juntos (ou null)
+function custo(r, K, G) {
+  const p = r.p, cod = codigo(p), doc = novo('Prévia de custo: ' + p.nome), c = cursor(doc), d = root.PRECO.din, nf = root.PRECO.nf;
+  const pr = l => l.v === null ? '-' : d(l.v) + (l.pac && l.q ? ` por ${nf(l.q)}${l.un === 'm' ? ' m' : ''}` : '');
+  c.y = 16; c.h2('Prévia de custo: ' + p.nome);
+  c.p(`Código ${cod} · versão v${p.versao} · gerado em ${GERADO} · app ${APP.ver}`, { fs: 8.5 });
+  c.box('SÓ PARA VOCÊ.', 'Tem os seus custos e o seu lucro: não mande ao cliente nem à loja. É uma estimativa com os preços que você digitou no app.', [253, 241, 240], RED);
+  if (K.faltam) c.box(`PRÉVIA PARCIAL: ${K.faltam > 1 ? `faltam ${K.faltam} preços` : 'falta 1 preço'}.`, 'O valor ainda vai subir. Os itens sem preço estão marcados na lista.', [255, 243, 205], [224, 168, 0]);
+  c.tab(['Resumo', 'Valor'], K.grupos.map(g => [g.t + (g.faltam ? ` (${g.faltam > 1 ? `faltam ${g.faltam} preços` : 'falta 1 preço'})` : ''), d(g.total)]).concat([['Mão de obra', d(K.mao)], ['Outros custos', d(K.outros)], ['Total do custo' + (K.faltam ? ' até agora' : ''), d(K.custo)], [`Lucro (${nf(K.pct)}% sobre o custo)`, d(K.lucro)], [K.faltam ? 'Total: preço parcial' : 'Total: preço sugerido', d(K.preco)]]), [132, 50], NEGTOT);
+  if (G) { c.h3(`Valor de cada móvel (${G.ls.length} móveis)`);
+    c.tab(['Móvel', 'Material', 'Mão de obra e outros', 'Lucro', 'Preço'], G.ls.map(l => [`${l.letra}: ${l.nome}`, d(l.k.material), d(l.k.mao + l.k.outros), d(l.k.lucro), d(l.k.preco)]).concat([['Total', d(G.material), d(G.extra), d(G.lucro), d(G.preco)]]), [62, 30, 32, 28, 30], NEGTOT);
+    c.p(`Comprando tudo junto, o material dos ${G.ls.length} móveis custa ${d(G.junto)}.${G.faltam ? ` ${G.faltam > 1 ? `Faltam ${G.faltam} preços` : 'Falta 1 preço'} nesta conta.` : ''}`, { fs: 9 }); }
+  c.h2('Lista com preços deste móvel');
+  K.grupos.forEach(g => { c.need(24); c.h3(g.t); c.tab(['Item', 'Precisa', 'Preço', 'Subtotal'], g.linhas.map(l => [l.nome, l.txt, pr(l), l.falta ? l.falta.toUpperCase() : d(l.sub)]), [84, 32, 36, 30]); });
+  c.p('Itens vendidos em caixa, rolo ou cartela contam a embalagem inteira. Meia chapa conta metade do preço da chapa.', { fs: 8.5 });
+  faixas(doc, 'prévia de custo · só para você', p.nome, cod); return doc;
+}
 // total de chapas por cor e no geral (Klaus 24/12)
 const NEGTOT = { didParseCell: d => { if (d.section === 'body' && /^total/i.test(String(d.row.raw[0]))) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fillColor = [227, 237, 251]; } } };
 function tabChapas(c, r) {
@@ -731,5 +748,5 @@ function cliente(C, info) {
   return doc;
 }
 
-root.PDFS = { vidro, cliente, linhasTotal, etiquetas: etiquetasMovel, pedido, loja, manual, contrato, roteiro, ficha, APP, codigo, codJunto, descricao };
+root.PDFS = { custo, vidro, cliente, linhasTotal, etiquetas: etiquetasMovel, pedido, loja, manual, contrato, roteiro, ficha, APP, codigo, codJunto, descricao };
 })(this);
