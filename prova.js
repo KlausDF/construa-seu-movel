@@ -118,6 +118,7 @@
       d.dy.forEach(c => { const y = y0 + d.y + c, pe = mont.filter(b => EM_PE.test(b.cod) && b.y <= y - 15 && b.y + b.h >= y + 15), tem = pe.find(b => emb ? Math.abs((esq ? b.x + b.w : b.x) - borda) < 4 : borda > b.x - 1 && borda < b.x + b.w + 1);
         if (!porta(!!tem, `${nq}a dobradiça a ${nf(c)} mm não tem lateral nem divisória onde prender`)) return; cobre = esq ? tem.x + tem.w - borda : borda - tem.x; const k = Math.round(tem.x);
         presas.forEach(q => porta(q.k !== k || q.esq === esq || Math.abs(q.y - y) >= REF.baseDob, `${nq}a dobradiça fica nas costas da dobradiça da porta vizinha, na mesma divisória: os parafusos se encontram`)); presas.push({ k, y, esq }); });
+      porta(d.dy.every((c, k) => (!k || c - d.dy[k - 1] >= 40) && c >= 25 && c <= (d.hTot || d.h) - 25), `${nq}os furos das dobradiças ficam um em cima do outro ou na beirada da porta`);
       if (cobre === null) return; const f = REF.dob[d.dob]; porta(emb ? d.dob === 'supercurva' : f && cobre >= f[0] && cobre <= f[1], `${nq}ela cobre ${nf(cobre)} mm da chapa, e a dobradiça ${d.dob} ${f ? `serve de ${nf(f[0])} a ${nf(f[1])}` : 'é para porta embutida'}`);
       const tx = `${m}${d.nd} dobradiças ${d.dob}s, porta ${emb ? 'por dentro da caixa' : `cobrindo ${nf(cobre)} mm da chapa`}`; if (!G.porta.medi.includes(tx)) G.porta.medi.push(tx); });
   }
