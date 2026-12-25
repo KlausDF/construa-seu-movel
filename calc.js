@@ -624,7 +624,7 @@ function calcular(p) {
       if (!a.pfix) { const Lj = r1(Math.min(hb - 5, 2700)), k = 'furos|' + Lj; if (!gabFeitos[k]) { gabFeitos[k] = 1; pcs.push(peca('Gabarito de furos das prateleiras (ferramenta)', Lj, 50, t, 1, 0, 0, { cod: 'gabp' })); } pints[pints.length - 1].gabL = Lj; }
     } else if (faixas.length) pa.forEach(d => { d.dy = dobLivre(d.dy, d.hTot, d.y, faixas); });
     // duas portas presas na mesma divisória, uma de cada lado: a dobradiça da 2ª sobe ou desce, senão os parafusos se encontram dentro da chapa (prova real, 25/12)
-    if (a.col > 0) pa.filter(d => d.lado === 'esq').forEach(d => { const viz = portas.filter(q => q.andar.col === a.col - 1 && q.lado === 'dir').flatMap(q => q.dy.map(c => [q.y + c, q.y + c])); if (viz.some(([v]) => d.dy.some(c => Math.abs(d.y + c - v) < BASE_DOB))) d.dy = dobLivre(d.dy, d.hTot, d.y, faixas.concat(viz, (pints.filter(k => k.andar === a)[0] || { ys: [] }).ys.map(y => [y, y + t]))); });
+    if (a.col > 0) pa.filter(d => d.lado === 'esq').forEach(d => { const viz = portas.filter(q => q.andar.col === a.col - 1 && q.lado === 'dir').flatMap(q => q.dy.map(c => [q.y + c + 10, q.y + c - 10])); if (viz.some(([v]) => d.dy.some(c => Math.abs(d.y + c - v + 10) < 25))) d.dy = dobLivre(d.dy, d.hTot, d.y, faixas.concat(viz, (pints.filter(k => k.andar === a)[0] || { ys: [] }).ys.map(y => [y, y + t]))); });
     if (gPrat && pa.some(d => d.dy.some(c => d.y + c > gPrat.y - BASE_DOB && d.y + c < gPrat.y + t + BASE_DOB))) al.push({ tipo: 'erro', id: 'gh', andar: ai, txt: 'Uma dobradiça da porta cai na altura da prateleira sobre o gaveteiro.', fix: 'Gaveteiro com a altura automática' });
     if (a.cab) {
       cabs.push({ andar: a, ai, comp: Math.floor(a.w - 4), y: r1(a.y1 - 60) });
@@ -743,7 +743,7 @@ function calcular(p) {
   if (o.tamp.usa) {
     const nx = Math.max(2, Math.round(Wi / 190)), nz = Math.max(2, Math.round(Dcx / 200));
     nTp = nx * nz; const xs = Array.from({ length: nx }, (_, i) => r1((Wi - (nx - 1) * 190) / 2 + i * 190)).map(x => { const d = divCol.find(cx => Math.abs(cx - x) < 40); return d === undefined ? x : r1(x < d ? d - 45 : d + 45); }); tGrid = { nx, nz, xs };
-    const comp = parafTamp(o.t + fe + o.tamp.esp);
+    const comp = parafTamp(Math.min(o.t + fe + o.tamp.esp, t + fe + realEsp(o, o.tamp.esp)));   // chapa medida mais fina que o nome: o parafuso encolhe junto (prova real, 25/12)
     F.push({ item: `Parafuso 4,0 × ${comp} mm cabeça chata`, qtd: compra(nTp), un: '', esp: `Tamponamento, por baixo (não usar maior que ${comp} mm)` });
   }
   if (!emb) { const pf = tfN <= 6 ? '3,5 × 16' : tfN <= 10 ? '3,5 × 25' : '4,0 × 30'; F.push({ item: `Parafuso ${pf} mm cabeça chata para o fundo`, qtd: compra(2 * nPar(W, 150) + 2 * nPar(H, 150)), un: '', esp: 'Fundo sobreposto, parafusado (nunca pregado), a cada 15 cm, com furo-piloto' }); }

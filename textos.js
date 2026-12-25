@@ -407,7 +407,7 @@ function passos(r) {
   }
 
   if (r.p.opt.tamp.usa) {
-    const tg = r.tGrid, comp = MOVEL.parafTamp(o.t + (r.forro ? r.forro.e : 0) + (o.tamp.usa ? o.tamp.esp : 0));
+    const tg = r.tGrid, fg0 = r.forro ? r.forro.e : 0, comp = MOVEL.parafTamp(Math.min(o.t + fg0 + (o.tamp.usa ? o.tamp.esp : 0), r.t + fg0 + (o.tamp.usa ? MOVEL.realEsp(o, o.tamp.esp) : 0)));
     const xs = tg.xs || Array.from({ length: tg.nx }, (_, i) => (r.Wi - (tg.nx - 1) * 190) / 2 + i * 190);
     const zs = Array.from({ length: tg.nz }, (_, i) => (r.Dcx - (tg.nz - 1) * 210) / 2 + i * 210);
     P.push({ t: `Tamponamento (${id('tamp')})`, tp: '30 min · 2 pessoas', usa: `Tamponamento ${id('tamp')}, cola, ${r.nTp} parafusos 4,0 × ${comp}, broca de 3 mm, fita crepe, trena.`,

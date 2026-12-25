@@ -33,7 +33,8 @@
   function cortar(R, serra) {
     const ps = {}; R.pecas.forEach(x => ps[x.id] = { x, l: [] });
     R.chapas.forEach(E => E.chapas.forEach(c => c.pecas.forEach(q => { const g = ps[q.id]; if (!g) return; const x = g.x, o = (x._r || R).p.opt, f = +R.p.opt.fita, em = Math.abs(q.w - x.cL) + Math.abs(q.h - x.cC) <= Math.abs(q.w - x.cC) + Math.abs(q.h - x.cL);
-      const a = em ? q.w : q.h, b = em ? q.h : q.w, s = serra || (v => v); g.l.push({ id: x.id, nome: x.nome, cod: x.cod, x, L: s(a) + f * x.menos, C: s(b) + f * x.mais, e: x.solto ? x.esp : real(o, E.esp) }); })));
+      // no forro vale a espessura digitada nele
+      const a = em ? q.w : q.h, b = em ? q.h : q.w, s = serra || (v => v); g.l.push({ id: x.id, nome: x.nome, cod: x.cod, x, L: s(a) + f * x.menos, C: s(b) + f * x.mais, e: x.solto ? x.esp : /^fo/.test(x.cod) && o.forro && +o.forro.real > 0 && +o.forro.esp === E.esp ? +o.forro.real : real(o, E.esp) }); })));
     return ps;
   }
   // lugares do móvel: onde vai cada peça (gavetas fechadas). As tiras da cava vão junto com a porta
