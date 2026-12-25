@@ -18,8 +18,8 @@ function roupeiro(n) {
   }
   const p = M.padrao(); Object.assign(p, JSON.parse(JSON.stringify(mods[0])), { nome: `Guarda-roupa ${n} portas`, ambiente: 'Quarto' }); ['qtd', 'torre', 'nivel'].forEach(k => delete p[k]);
   p.modulos = JSON.parse(JSON.stringify(mods)); p.mi = 0;
-  p.parede = { L: q * 900 + 20, folga: 20, n: q, larg: 0 };
-  p.pilha = { pe: 2500, folga: 10, tira: false, ajusta: 2, alta: 2 };
+  p.parede = { L: q * 900 + M.FOLGA.lados, folga: M.FOLGA.lados, n: q, larg: 0 };
+  p.pilha = { pe: 2510, folga: M.FOLGA.teto, tira: false, ajusta: 2, alta: 2 };
   return p;
 }
 // baú: caixa com tampa que abre para cima. Fundo de 15 mm embutido (as dobradiças da tampa vão nele), rodapé, sem tamponamento.
