@@ -557,7 +557,7 @@ function calcular(p) {
         // porta do lado da parede à direita: presa na borda direita, para ficar exatamente RECUO_PAR mm para dentro (o arredondamento da largura fica na fresta do meio)
         const x = embP ? a.x0 + f + i * (pw + 3) : naParede && lado === 'dir' ? a.x0 + a.w + cR - pw : a.x0 - cL + i * (pw + 3), y = (embP ? a.y0 + f : a.y0 - cB) - ((cavD ? cavD === 'baixo' : pasBaixo) ? pv : 0);
         const cobre = r1(lado === 'esq' ? a.x0 - x : x + pw - a.x0 - a.w), dob = embP ? 'supercurva' : dobTipo(cobre);
-        const nd = nDob(phTot), dCav = cavD === 'topo' || cavD === 'baixo' ? Math.max(100, CAVA_CANAL + cv.tira + BASE_DOB) : 100, dBx = phTot < 300 ? r1(Math.max(50, phTot / 4)) : 100, dA = cavD === 'baixo' ? dCav : dBx, dB = cavD === 'topo' ? dCav : dBx, dy = Array.from({ length: nd }, (_, j) => r1(dA + j * (phTot - dA - dB) / (nd - 1)));
+        const nd = nDob(phTot), dCav = cavD === 'topo' || cavD === 'baixo' ? Math.max(100, CAVA_CANAL + cv.tira + BASE_DOB) : 100, dBx = phTot < 300 ? r1(Math.max(45, phTot / 4)) : 100, dA = cavD === 'baixo' ? dCav : dBx, dB = cavD === 'topo' ? dCav : dBx, dy = Array.from({ length: nd }, (_, j) => r1(dA + j * (phTot - dA - dB) / (nd - 1)));
         let cavS = null;
         if (cavD) {   // calço colado atrás da porta e, atrás dele, o fundo da cava: tudo dentro do vão, com folga para a porta girar
           const zp = (embP ? eP : 0) + 2 * t, mg = Math.max(5, Math.ceil(zp * zp / (2 * pw)) + 2), X0 = r1(Math.max(x, a.x0) + mg), X1 = r1(Math.min(x + pw, a.x0 + a.w) - mg), cn = CAVA_CANAL, tr = cv.tira;
@@ -630,7 +630,7 @@ function calcular(p) {
       if (!costas(l)) { d.dy = l; return; }
       // porta baixa, sem lugar no meio: as duas vão 22 mm para as pontas ou para o meio
       for (const s of [-22, 22]) { const f = d.dy.map((c, k) => r1(k ? k === d.dy.length - 1 ? c - s : c : c + s));
-        if (f[0] >= 50 && f[f.length - 1] - f[0] >= 40 && !costas(f) && !f.some(c => prats.some(([u, v]) => d.y + c > u - BASE_DOB && d.y + c < v + BASE_DOB))) { d.dy = f; return; } } });
+        if (f[0] >= 35 && f[f.length - 1] - f[0] >= 40 && !costas(f) && !f.some(c => prats.some(([u, v]) => d.y + c > u - BASE_DOB && d.y + c < v + BASE_DOB))) { d.dy = f; return; } } });
     if (gPrat && pa.some(d => d.dy.some(c => d.y + c > gPrat.y - BASE_DOB && d.y + c < gPrat.y + t + BASE_DOB))) al.push({ tipo: 'erro', id: 'gh', andar: ai, txt: 'Uma dobradiça da porta cai na altura da prateleira sobre o gaveteiro.', fix: 'Gaveteiro com a altura automática' });
     if (a.cab) {
       cabs.push({ andar: a, ai, comp: Math.floor(a.w - 4), y: r1(a.y1 - 60) });
