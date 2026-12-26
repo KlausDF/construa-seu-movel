@@ -61,6 +61,9 @@ const ERROS = [
   c('estante: caixote das gavetas encostado no fundo, sem lugar para os fios do LED', 'dg = r1(Din - recP - fio)', 'dg = r1(Din - recP)', 'estanteSala'),
   c('caixote das gavetas perto demais da dobradiça', 'a.grec === 40 || a.gcal === 3 ? 40 : 30;', 'a.grec === 40 || a.gcal === 3 ? 40 : 18;'),
   c('caixote das gavetas mais largo que o vão entre os espelhos', 'const wg = r1(a.w - 2 * rl)', 'const wg = r1(a.w - 2 * rl + 6)', 'estanteSala'),
+  c('encontro das caixas: base de ponta a ponta cortada na medida antiga', "embaixo das laterais)', W, Dcx", "embaixo das laterais)', Wi, Dcx", 'estanteSala'),
+  c('encontro das caixas: lateral sem descontar a base', "peca('Lateral', H - t - lb", "peca('Lateral', H - t", 'estanteSala'),
+  c('encontro das caixas: uma caixa de cima com a base entre as laterais', 'o.baseFora && o._abaixo &&', 'o.baseFora && o._abaixo && !o._acima &&', 'estanteSala'),
   c('estante: mais funda que o pedido, sem descontar a porta', 'P: r1(e.prof - fr)', 'P: r1(e.prof)', 'estanteSala'),
 ];
 const MOV = ['gaveteiro', 'buffet', 'temperos', 'bau', 'ilha2'];

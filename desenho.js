@@ -110,11 +110,11 @@ function vistas(r) {
   const fx = 0, by = hR;
   if (o.rodizio.usa) [sob + 60, sob + r.W - 60].forEach(cx => { R(cx - 36, hR - 8, 72, 8, C.rod); it.push({ k: 'c', x: cx, y: o.rodizio.roda / 2, r: o.rodizio.roda / 2, f: C.rod }); });
   if (r.rp) { R(fx + sob, 0, t, r.H - t + hR); R(fx + sob + r.W - t, 0, t, r.H - t + hR); R(fx + sob + t, 0, r.Wi, hR, C.mdf2); D(fx + sob + r.W, 0, fx + sob + r.W, hR, n(hR), 30); }
-  else { R(fx + sob, by, t, r.H - t); R(fx + sob + r.W - t, by, t, r.H - t); }
+  else { R(fx + sob, by + r.lb, t, r.H - t - r.lb); R(fx + sob + r.W - t, by + r.lb, t, r.H - t - r.lb); }
   if (r.bs) { const b = r.bs; R(fx + sob + b.recL, 0, b.Wb, b.h, C.mdf2); T(fx + sob + b.recL + b.Wb / 2 - 30, b.h / 2 - 4, 'base solta', 8, 'end'); PL(fx + sob + b.recL + b.Wb / 2, b.h / 2 - 4, idP('bsF')); D(fx + sob + r.W, 0, fx + sob + r.W, b.h, n(b.h), 30); }
   const bz = r.bau;   // baú: a tampa no lugar do tampo e a frente fixa no andar de cima
   R(fx + sob, by + r.H - t, r.W, t, bz ? C.frente : undefined);
-  R(fx + sob + t, by, r.Wi, t);
+  R(fx + sob + (r.lb ? 0 : t), by, r.lb ? r.W : r.Wi, t);
   if (bz) { R(fx + sob + t, by + bz.a.y0, r.Wi, bz.hF, C.frente); T(fx + sob + r.W / 2, by + bz.a.y0 + bz.hF / 2, 'baú: a tampa abre para cima', 8, 'middle', { col: C.cinza });
     if (!bz.pega) it.push({ k: 'c', x: fx + sob + r.W / 2, y: by + r.H - t / 2, r: 10, f: C.perfil }); }
   // forro interno: cada chapa fina é uma linha firme encostada na caixa, na cor dela
@@ -281,9 +281,9 @@ function figFaixas(r, lado) {
   // lado: 'esq' (lateral esquerda), 'dir' (lateral direita) ou o nº da divisória entre colunas (0, 1...)
   const t = r.t, it = [], esp = r.fix.esp, nb = MOVEL.nPar(r.Dcx, esp), np = MOVEL.nPar(r.Din, esp);
   const cols = r.colunas || [{ andares: r.andares }], nC = cols.length;
-  const div = typeof lado === 'number', L = div ? r.Din : r.Dcx, Hh = div ? r.Hi : r.H - t, y0 = div ? t : 0;
+  const div = typeof lado === 'number', L = div ? r.Din : r.Dcx, lb = div ? 0 : r.lb, Hh = div ? r.Hi : r.H - t - lb, y0 = div ? t : lb;   // lb: a base fica embaixo da lateral, e a medida começa em cima dela
   it.push({ k: 'r', x: 0, y: 0, w: L, h: Hh, f: C.mdf });
-  if (!div) { it.push({ k: 'r', x: 0, y: 0, w: L, h: t, f: '#fde8e8' }); MOVEL.pos(L, nb).forEach(z => it.push({ k: 'c', x: z, y: t / 2, r: 9, f: C.red })); it.push({ k: 't', x: L + 20, y: 0, s: '0 a ' + t + ' (base)', sz: 8, a: 'start' }); }
+  if (!div && !lb) { it.push({ k: 'r', x: 0, y: 0, w: L, h: t, f: '#fde8e8' }); MOVEL.pos(L, nb).forEach(z => it.push({ k: 'c', x: z, y: t / 2, r: 9, f: C.red })); it.push({ k: 't', x: L + 20, y: 0, s: '0 a ' + t + ' (base)', sz: 8, a: 'start' }); }
   const rot = {}, rc = r.forro ? r.forro.rec : 0;
   const marca = (lst, furo, txtLado) => lst.forEach(a => { if (a.pratY === undefined) return; const y = a.pratY - y0;
     if (!rot[y]) it.push({ k: 'r', x: rc, y, w: r.Din, h: t, f: furo ? '#fde8e8' : '#e3eefc' });

@@ -66,8 +66,8 @@
     base: ['x', 2, /^lat$/], bauF: ['x', 2, /^lat$/], rodape: ['x', 2, /^lat$/], rodapeT: ['x', 2, /^lat$/], prat: ['x', 2, /^(lat|dcol|foLat)$/], pint: ['x', 2, PAREDES, 3.1], dcol: ['y', 2, /^(base|tampo|bauT)$/], div: ['y', 2, /^(base|tampo|prat|foHor)$/],
     gfr: ['x', 2, /^glat$/], git: ['x', 2, /^gil$/], gtf: ['x', 2, /^gil$/], gtt: ['x', 2, /^gil$/], gpr: ['y', 1, /^(gil|git|gtf|gtt)$/], bsLE: ['z', 2, /^bs[FT]$/], bsLD: ['z', 2, /^bs[FT]$/], bsTr: ['z', 2, /^bs[FT]$/], foLat: ['x', 1, /^lat$/], tampo: ['y', 1, /^lat$/], tamp: ['y', 1, /^(lat|tampo)$/], porta: ['z', 1, /./, 4], frente: ['z', 1, /./, 1.1], gfi: ['z', 1, /^(gfr|glat|cavT)$/, 1.1]
   };
-  function segura(lug, s, emb) {   // porta por dentro da caixa só prende na dobradiça, conferida à parte
-    const q = APOIO[s.cod]; if (!q || s.cod === 'porta' && emb) return null; const [k, n, re, tol] = q, [, d] = X.find(e => e[0] === k), ou = X.filter(e => e[0] !== k), viz = lug.filter(b => b !== s && re.test(b.cod) && ou.every(([a, l]) => cruza(b, s, a, l) > 3)), t = tol || REF.encaixe + 0.5;
+  function segura(lug, s, emb, lb) {   // porta por dentro da caixa só prende na dobradiça, conferida à parte
+    const q = lb && s.cod === 'base' ? ['y', 1, /^lat$/] : APOIO[s.cod]; if (!q || s.cod === 'porta' && emb) return null; const [k, n, re, tol] = q, [, d] = X.find(e => e[0] === k), ou = X.filter(e => e[0] !== k), viz = lug.filter(b => b !== s && re.test(b.cod) && ou.every(([a, l]) => cruza(b, s, a, l) > 3)), t = tol || REF.encaixe + 0.5;
     const antes = viz.some(b => Math.abs(s[k] - b[k] - b[d]) <= t), depois = viz.some(b => Math.abs(b[k] - s[k] - s[d]) <= t); return n === 2 ? antes && depois : antes || depois;
   }
 
@@ -87,7 +87,7 @@
         Object.values(E.juntas).forEach(l => G.junta.n += l.length); E.ruins.forEach(q => junta(false, `${nn(q.a)} com ${nn(q.b)}: ${q.v > 0 ? `sobra uma fresta de ${nf(q.v)}` : `falta espaço, passa ${nf(-q.v)}`} mm`));
         G.junta.medi.push(`${m}${Object.values(E.juntas).reduce((s, l) => s + l.length, 0)} juntas`);
         mont.forEach((a, i) => mont.slice(i + 1).forEach(b => { if (a.cod === 'gfun' && (b.pc.x || {}).rasgo || b.cod === 'gfun' && (a.pc.x || {}).rasgo) return; const v = Math.min(...X.map(([k, d]) => cruza(a, b, k, d))); junta(v <= REF.encaixe, `${nn(a)} entra ${nf(v)} mm em ${nn(b)}`); }));
-        mont.forEach(s => { const q = segura(mont, s, o.frentes === 'embutidas'); if (q !== null) apoio(q, `${nn(s)} não encosta na peça que segura ela`); });
+        mont.forEach(s => { const q = segura(mont, s, o.frentes === 'embutidas', rm.lb); if (q !== null) apoio(q, `${nn(s)} não encosta na peça que segura ela`); });
         // gavetas, medidas com as peças cortadas
         const cor = o.corredica || {}, oc = cor.tipo === 'oculta', pede = oc ? (cor.intOc != null ? +cor.intOc : REF.oculta) : cor.folga != null ? +cor.folga : REF.tele, cx = {}; mont.filter(b => b.bloco && b.cod === 'glat').forEach(b => { const k = b.bloco.c.map(Math.round).join(); (cx[k] = cx[k] || []).push(b); });
         const trilhos = root.DESENHO3D.caixas(rm, true).filter(b => b.c === 0x6f7780);
