@@ -302,7 +302,7 @@ function lojasEd() {
   const L = lojas(), cur = k => p.lojas && p.lojas[k] ? p.lojas[k].id : '';
   const sel = (k, lbl) => `<label>${lbl}</label><select data-loja="${k}"><option value="">Nenhuma (medidas padrão do app)</option>${L.map(l => `<option value="${esc(l.id)}" ${cur(k) === l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select>`;
   return sel('chapas', 'Loja das chapas, do corte e da fita') + sel('ferragens', 'Loja das ferragens (corrediça, perfil, rodízio)')
-    + `<div class="seg"><button data-ir="ficha">🛒 Preencher a ficha de uma loja nova</button><button data-lojanova="1">+ Salvar as medidas de agora como uma loja</button></div>`
+    + `<div class="seg"><button data-ir="ficha">🛒 Preencher a ficha de uma loja nova</button><button data-lojanova="1">+ Salvar as medidas de agora como uma loja</button><button data-provatodos="1">🪚 Prova real em todos os móveis</button></div>`
     + (L.length ? `<p class="hint">${L.map(l => `<b>${esc(l.nome)}</b>: ${esc(lojaResumo(l))}. ${l.ficha ? `<button class="lnk" data-ir="ficha" data-l="${esc(l.id)}">Abrir a ficha</button>` : `<button class="lnk" data-lojaupd="${esc(l.id)}">Atualizar com as medidas de agora</button>`} <button class="lnk" data-lojadel="${esc(l.id)}">Apagar</button>`).join('<br>')}</p>` : '<p class="hint">Nenhuma loja salva ainda. Ajuste as medidas das peças que a loja vende (Tamanho da chapa, Fita, Corrediça, Puxador, Base) e salve com o nome da loja.</p>');
 }
 // sobra do tamponamento (Klaus 17/12): mudar a sobra só aumenta o tamponamento; a caixa fica igual e a medida de fora cresce
@@ -710,18 +710,41 @@ function atualizar(houveMudanca) {
   TESTE = R.alertas.length ? null : MOVEL.verificar(R);
   SEG = null; if (!R.alertas.length) try { SEG = SEGURANCA.conferir(R); } catch (e) { console.error(e); SEG = { ok: false, total: 0, grupos: [], avisos: [], falhas: [{ nome: 'Conferência', txt: 'a conferência não terminou (' + e.message + ')' }] }; }
   if (TESTE && TESTE.falhas.length) TESTE.falhas.slice(0, 3).forEach(f => R.alertas.push({ tipo: 'erro', id: 'teste', txt: 'Teste automático: ' + f.txt + '.', fix: null }));
+  PRV = provarSeguro(R); if (PRV && !PRV.ok) PRV.falhas.slice(0, 3).forEach(f => R.alertas.push({ tipo: 'erro', id: 'prova', txt: `Prova real do corte, ${f.nome.toLowerCase()}: ${f.txt}.`, fix: null }));
   if (SEG && !SEG.ok) SEG.falhas.slice(0, 3).forEach(f => R.alertas.push({ tipo: 'erro', id: 'seg', txt: `${f.nome}: ${f.txt}.`, fix: null }));
   htmlAndares(); htmlOpcoes(); render(); salvar(); if (!CLIENTE && !JANELA) setTimeout(linkCliente, 0);
   if (JANELA) janelaTopo();
 }
+
+// ---------- prova real do corte (Klaus 25/12): monta o móvel com as peças do plano de corte, em todo móvel, a cada mudança ----------
+let PRV = null;
+function provarSeguro(R) { if (R.alertas.length) return null; try { return PROVA.provar(R); } catch (e) { console.error(e); return { ok: false, total: 0, pecas: 0, grupos: [], arredonda: [], aperto: null, falhas: [{ nome: 'Prova real', txt: 'a prova não terminou (' + e.message + ')' }] }; } }
+// tudo o que trava o corte de um projeto já calculado
+const reprova = R => MOVEL.verificar(R).falhas.concat(SEGURANCA.conferir(R).falhas, (provarSeguro(R) || { falhas: [] }).falhas);
+function htmlProva(med) {
+  if (!PRV || !PRV.ok) return ''; const q = PRV.arredonda, ap = PRV.aperto;
+  return `<div class="al ok trava prova"><b>🪚 Prova real do corte: o móvel fecha</b> ${ajudaBt('prova')}<p class="segp">O app pegou as ${PRV.pecas} peças do plano de corte, colou a fita, montou o móvel com elas e mediu. ${med ? 'Usou as <b>medidas reais</b> que você digitou.' : 'Usou as <b>medidas de tabela</b>. Quando você preencher as medidas reais da loja, a prova roda de novo sozinha.'}</p>${q.length ? `<p class="segp">⚠️ <b>Avise a loja:</b> não arredondar o corte de ${q.map(x => `<b>${x.id}</b> (${nf(x.cL)} × ${nf(x.cC)})`).join(', ')}.</p>` : ''}${ap !== null ? `<p class="segp">📐 <b>Ponto mais apertado:</b> a largura das gavetas. ${ap < 0.05 ? 'Ela está no limite da corrediça: as peças da caixa não podem sair nem um pouco maiores.' : `As peças da caixa podem sair até ${nf(ap)} mm maiores, no total. Passou disso, a gaveta prende.`}</p>` : ''}<details><summary>Ver a prova</summary><ul class="segl">${PRV.grupos.map(g => `<li class="sim"><b>✔ ${esc(g.nome)}</b> <small>${esc(g.oque)}</small>${g.medi.length ? `<br><small class="medi">Medi: ${esc(g.medi.slice(0, 4).join(' · '))}${g.medi.length > 4 ? ` · e mais ${g.medi.length - 4}` : ''}</small>` : ''}</li>`).join('')}</ul></details><button data-provatodos="1">Rodar em todos os móveis</button></div>`;
+}
+// a prova nos projetos salvos e em toda a biblioteca, com a loja e as medidas reais do projeto aberto
+function provaTodos() {
+  dialogo('<h3 style="margin-top:0">🪚 Prova real em todos os móveis</h3><p class="hint">Montando cada móvel com as peças do plano de corte...</p>');
+  setTimeout(() => {
+    const reais = {}; Object.keys(p.opt.reais || {}).forEach(e => reais['esp' + e] = +p.opt.reais[e]); const temReal = Object.keys(reais).length > 0, temLoja = !!(p.lojas && (p.lojas.chapas || p.lojas.ferragens));
+    const um = q => { try { const R0 = calcTudo(q); if (R0.alertas.length) return { q, aviso: R0.alertas[0].txt }; const f = reprova(R0); return f.length ? { q, erro: f[0].txt } : { q, n: PROVA.provar(R0).pecas }; } catch (e) { return { q, erro: 'a prova não terminou (' + e.message + ')' }; } };
+    const meus = Object.values(todos()).map(x => um(JSON.parse(JSON.stringify(x)))), bib = MODELOS.lista.map(m => { const q = MODELOS.criar(m.id); FICHA.aplicar(q, FICHA.atual(p)); if (temReal) MOVEL.aplicarMedidas(q, reais); q.nome = m.nome; return um(q); });
+    const lin = x => `<li class="${x.erro ? 'nao' : 'sim'}"><b>${x.erro ? '✘' : x.aviso ? '⚠️' : '✔'} ${esc(x.q.nome || 'Sem nome')}</b> <small>${esc(x.erro || (x.aviso ? 'Tem um ajuste para fazer no app antes de cortar: ' + x.aviso : x.n + ' peças, o móvel fecha.'))}</small></li>`, conta = l => { const e = l.filter(x => x.erro).length, a = l.filter(x => x.aviso).length; return `<div class="al ${e ? 'erro' : a ? 'aviso' : 'ok'}"><b>${l.length - e - a} de ${l.length} fecham.</b>${a ? ` ${a} ${a > 1 ? 'têm' : 'tem'} um ponto para corrigir com o app antes de cortar.` : ''}${e ? ` ${e} não ${e > 1 ? 'passaram' : 'passou'}: não corte.` : ''}</div>`; }, ord = l => l.slice().sort((a, b) => (b.erro ? 2 : b.aviso ? 1 : 0) - (a.erro ? 2 : a.aviso ? 1 : 0));
+    dialogo(`<h3 style="margin-top:0">🪚 Prova real em todos os móveis</h3>${meus.length ? `<h4 class="medh">Seus projetos</h4><p class="hint">Cada um com as medidas que estão nele.</p>${conta(meus)}<ul class="segl">${ord(meus).map(lin).join('')}</ul>` : ''}<h4 class="medh">Móveis da biblioteca</h4><p class="hint">Com a chapa, a fita e a corrediça do projeto aberto${temLoja ? ' (as da loja escolhida)' : ''}${temReal ? ' e a espessura que você mediu' : ', na espessura de tabela'}.</p>${conta(bib)}<ul class="segl">${ord(bib).map(lin).join('')}</ul>`);
+  }, 30);
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-provatodos]')) provaTodos(); });
 
 // ---------- trava de segurança (Klaus 22/12) ----------
 function htmlTrava() {
   if (CLIENTE || JANELA) return '';
   const lista = S => S.grupos.map(g => `<li class="${g.falhas.length ? 'nao' : 'sim'}"><b>${g.falhas.length ? '✘' : '✔'} ${esc(g.nome)}</b> <small>${esc(g.falhas.length ? g.falhas.slice(0, 3).join('; ') + '.' : g.oque)}</small>${g.medi.length ? `<br><small class="medi">Medi: ${esc(g.medi.slice(0, 4).join(' · '))}${g.medi.length > 4 ? ` · e mais ${g.medi.length - 4}` : ''}</small>` : ''}</li>`).join('');
   const med = !R.alertas.length && medOk();
-  if (!R.alertas.length && SEG && SEG.ok) return (med ? '' : htmlFaltaMedir()) + `<div class="al ok trava"><b>${med ? '🔓 Trava de segurança: pode cortar' : '✔ O projeto passou na conferência'}</b><p class="segp">O app montou o móvel peça por peça, mediu e comparou com os manuais. As ${SEG.grupos.length} conferências passaram (${nf(SEG.total + (TESTE ? TESTE.total : 0))} medidas). Conferência nº <b class="segn">${SEGURANCA.numero(R)}</b></p>${med && p.medidas ? `<p class="segp">📏 <b>Medidas reais:</b> ${MOVEL.medirCampos(p, R).filter(m => !m.txt || m.val).map(m => `${esc(m.nome.charAt(0).toLowerCase() + m.nome.slice(1))} ${m.txt ? esc(m.val) : `<b>${nf2(m.val)} mm</b>`}`).join(' · ')}. <button class="lnk" data-medir="1">Mudar</button></p>` : ''}${SEG.avisos.map(a => `<p class="segp">⚠️ <b>Confirme antes de cortar:</b> ${esc(a)}</p>`).join('')}<details><summary>Ver o que foi medido</summary><ul class="segl">${lista(SEG)}</ul></details></div>`;
-  const falhou = R.alertas.some(a => a.id === 'seg' || a.id === 'teste');
+  if (!R.alertas.length && SEG && SEG.ok) return (med ? '' : htmlFaltaMedir()) + `<div class="al ok trava"><b>${med ? '🔓 Trava de segurança: pode cortar' : '✔ O projeto passou na conferência'}</b><p class="segp">O app montou o móvel peça por peça, mediu e comparou com os manuais. As ${SEG.grupos.length} conferências passaram (${nf(SEG.total + (TESTE ? TESTE.total : 0))} medidas). Conferência nº <b class="segn">${SEGURANCA.numero(R)}</b></p>${med && p.medidas ? `<p class="segp">📏 <b>Medidas reais:</b> ${MOVEL.medirCampos(p, R).filter(m => !m.txt || m.val).map(m => `${esc(m.nome.charAt(0).toLowerCase() + m.nome.slice(1))} ${m.txt ? esc(m.val) : `<b>${nf2(m.val)} mm</b>`}`).join(' · ')}. <button class="lnk" data-medir="1">Mudar</button></p>` : ''}${SEG.avisos.map(a => `<p class="segp">⚠️ <b>Confirme antes de cortar:</b> ${esc(a)}</p>`).join('')}<details><summary>Ver o que foi medido</summary><ul class="segl">${lista(SEG)}</ul></details></div>` + htmlProva(med);
+  const falhou = R.alertas.some(a => a.id === 'seg' || a.id === 'teste' || a.id === 'prova');
   return `<div class="al erro trava"><b>🔒 Trava de segurança: não corte</b><p class="segp">Os documentos ficam trancados até resolver ${R.alertas.length > 1 ? `os ${R.alertas.length} pontos` : 'o ponto'} em vermelho abaixo.</p>${falhou ? `<p class="segp">Uma medida não bateu na conferência.${pilha.length ? ' Volte a última mudança ou escolha outra opção.' : ' Troque a opção dessa peça.'} Se aparecer de novo, mande um print desta tela.</p>${pilha.length ? '<button data-segvolta="1">↶ Voltar a última mudança</button>' : ''}` : ''}${SEG && falhou ? `<details><summary>Ver o que foi medido</summary><ul class="segl">${lista(SEG)}</ul></details>` : ''}</div>`;
 }
 $('#alertas').addEventListener('click', e => { if (e.target.closest('[data-segvolta]')) desfazer(); });
@@ -757,7 +780,7 @@ function medLer() {
 function medAplicar(it, v) {   // aplica numa cópia e confere tudo, antes de mexer no projeto
   const x = JSON.parse(JSON.stringify(it.p)); if (x.modulos) { const m = x.modulos[x.mi || 0]; if (m) m.opt = JSON.parse(JSON.stringify(x.opt)); }
   const meus = {}; MOVEL.medirCampos(it.p, it.R).forEach(c => { if (v[c.k] !== undefined) meus[c.k] = v[c.k]; }); MOVEL.aplicarMedidas(x, meus);
-  const R1 = calcTudo(x), ruim = R1.alertas.map(a => a.txt); if (!ruim.length) { MOVEL.verificar(R1).falhas.concat(SEGURANCA.conferir(R1).falhas).forEach(f => ruim.push(f.txt)); }
+  const R1 = calcTudo(x), ruim = R1.alertas.map(a => a.txt); if (!ruim.length) reprova(R1).forEach(f => ruim.push(f.txt));
   MOVEL.assinarMedidas(x, R1); return { x, R1, dif: MOVEL.diferencas(it.R, R1), ruim };
 }
 function medPrever() {
@@ -1284,7 +1307,7 @@ function juntarSobras(nome) {
     { const usa = {}; C.projs.forEach(x => coresTxt(x.p).forEach(c => (usa[c] = usa[c] || []).push(x.letra)));
       h += `<div class="jcores">${Object.keys(usa).map(c => usa[c].length > 1 ? `<div><b>MDF ${esc(c)}</b>: os móveis ${usa[c].join(', ')} dividem as chapas</div>` : `<div><b>MDF ${esc(c)}</b>: só no móvel ${usa[c][0]}, não junta com outro</div>`).join('')}</div>`; }
     const comAl = C.projs.filter(x => x.R.alertas.length);
-    const ruins = C.projs.filter(x => !x.R.alertas.length && !(SEGURANCA.conferir(x.R).ok && !MOVEL.verificar(x.R).falhas.length)), pl = SEGURANCA.conferirPlano(C.pecas, C.chapas); JC.trava = !!(comAl.length || ruins.length || !pl.ok);
+    const ruins = C.projs.filter(x => !x.R.alertas.length && reprova(x.R).length), pl = SEGURANCA.conferirPlano(C.pecas, C.chapas); JC.trava = !!(comAl.length || ruins.length || !pl.ok);
     if (ruins.length) h += `<div class="al erro">🔒 ${ruins.map(x => `${x.letra} (${esc(x.p.nome)})`).join(', ')}: não passou na trava de segurança. Abra o móvel para ver o que não bateu.</div>`;
     if (!pl.ok) h += `<div class="al erro">🔒 O plano de corte junto não passou na conferência: ${esc(pl.falhas.slice(0, 2).join('; '))}. Mande cortar cada móvel com o seu pedido.</div>`;
     if (comAl.length) h += `<div class="al erro">🔒 ${comAl.map(x => `${x.letra} (${esc(x.p.nome)})`).join(', ')}: tem ponto em vermelho para corrigir. Abra o móvel e corrija antes de mandar cortar.</div>`;

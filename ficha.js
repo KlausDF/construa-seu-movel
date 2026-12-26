@@ -33,7 +33,7 @@ ITENS.forEach((x, i) => x.n = i + 1);
 // só para ticar no papel: não mudam as peças, mas podem estragar a montagem
 const CONFERIR = [
   ['Dobradiça', 'Caneco de 35 mm, com amortecedor. Centro do furo a 22 mm da borda da porta, 12 mm de fundo.'],
-  ['Tipos de dobradiça', 'Reta (porta na lateral), curva (na divisória) e supercurva (porta embutida).'],
+  ['Tipos de dobradiça', 'Reta (porta cobre quase toda a chapa), curva (cobre só parte dela) e supercurva (porta embutida).'],
   ['Pino de prateleira', '5 mm, em furo de 5 mm.'],
   ['Suporte redondo de prateleira', 'Para prateleira acima de 80 cm, preso no fundo.'],
   ['Parafusos da caixa', '4,0 × 40, 4,0 × 30 e 4,0 × 25 mm, cabeça chata.'],

@@ -3,7 +3,7 @@
 const vm = require('vm'), fs = require('fs'), path = require('path'), { raiz, gavEstante, VARIANTES } = require('./comum.js'), ler = f => fs.readFileSync(path.join(raiz, f), 'utf8');
 const ctx = { console, Math, Date, setTimeout, clearTimeout, Uint8Array, ArrayBuffer, atob, btoa, TextEncoder, TextDecoder, Blob, URL, location: { origin: 'https://exemplo', pathname: '/' }, navigator: { userAgent: 'node' }, document: { addEventListener() { } } };
 ctx.window = ctx.self = ctx.globalThis = ctx; vm.createContext(ctx);
-['lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js', 'lib/qrcode.js', 'calc.js', 'modelos.js', 'textos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js', 'ficha.js', 'pdf.js', 'ajuda.js'].forEach(f => vm.runInContext(ler(f), ctx, { filename: f }));
+['lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js', 'lib/qrcode.js', 'calc.js', 'modelos.js', 'textos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js', 'prova.js', 'ficha.js', 'pdf.js', 'ajuda.js'].forEach(f => vm.runInContext(ler(f), ctx, { filename: f }));
 const { MOVEL, MODELOS, PDFS, AJUDA } = vm.runInContext('({ MOVEL, MODELOS, PDFS, AJUDA })', ctx), falhas = [], cp = x => JSON.parse(JSON.stringify(x)); let n = 0;
 const ok = (c, t) => { n++; if (!c && !falhas.includes(t)) falhas.push(t); }, soma = l => l.reduce((s, x) => s + x.qtd, 0);
 MODELOS.lista.forEach(m => ['pronto', 'rasgo'].forEach(v => {

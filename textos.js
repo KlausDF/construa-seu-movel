@@ -66,7 +66,7 @@ const DUVIDA_GERAL = [
 const PROBLEMAS = [
   ['Parafuso espanou (gira e não aperta)', '1. Tire o parafuso. 2. Coloque 2 ou 3 palitos de dente com cola no furo. 3. Quebre rente. 4. Espere 30 min. 5. Faça furo-piloto e parafuse com torque baixo.'],
   ['Furo no lugar errado', '1. Não use esse furo. 2. Marque o certo de novo. 3. Se o novo ficar a menos de 2 cm do errado, preencha o errado com palitos e cola antes. 4. Tampe o errado com tapa-furo.'],
-  ['Peça veio da loja com medida diferente', '1. Não monte. 2. Meça 3 vezes. 3. Compare com a coluna "Medida final". 4. Fotografe com a trena encostada. 5. Peça a troca (até 1 mm de diferença é normal).'],
+  ['Peça veio da loja com medida diferente', '1. Não monte. 2. Meça 3 vezes. 3. Compare com a coluna "Medida final". 4. Fotografe com a trena encostada. 5. Peça a troca (até 1 mm de diferença é normal; frente interna e traseira da gaveta não podem vir maiores).'],
   ['Falta peça ou parafuso', '1. Confira o checklist. 2. Procure na caixa e nos sacos. 3. Compre igual ao da lista (tipo e medida), nunca maior.'],
   ['Caixa fora de esquadro', '1. Meça as 2 diagonais. 2. Empurre o canto da diagonal maior. 3. Meça de novo até ficarem iguais (até 2 mm). 4. Só então fixe o fundo.'],
   ['Gaveta não fecha sozinha', '1. Confira se as corrediças estão na mesma altura na frente e atrás. 2. Confira se nada raspa. 3. Empurre até o fim: o amortecedor só puxa nos últimos centímetros.'],
@@ -79,7 +79,7 @@ const DUVIDA_LOJA = [
   'A loja já desconta a fita no programa dela: use a coluna "Medida final". Se não desconta, use a coluna "Medida de corte". Nunca as duas.',
   'A chapa da loja tem outro tamanho: sem problema, a loja refaz o plano de corte. As medidas das peças não mudam.',
   'Dúvida sobre uma usinagem (recorte, furo): peça para a loja olhar o desenho de usinagem, que tem todas as medidas a partir das bordas.',
-  'Ao receber as peças: confira cada uma com a trena e com a coluna "Medida final" antes de sair da loja. Diferença de até 1 mm é normal. Mais que isso, peça a troca na hora.'];
+  'Ao receber as peças: confira cada uma com a trena e com a coluna "Medida final" antes de sair da loja. Diferença de até 1 mm é normal, mas a frente interna e a traseira da gaveta não podem vir maiores. Fora disso, peça a troca na hora.'];
 const DIVERGENCIA = [
   'Não mande cortar ainda.',
   'Anote a medida real da peça comprada (meça com a trena ou leia na embalagem).',
@@ -114,7 +114,7 @@ function atencao(r) {
   }
   if (r.led) { const l = r.led; rows.push(['Perfil de LED', l.modo === 'sobrepor' ? 'De sobrepor, com difusor, sem rasgo' : `Rasgo de ${n(l.larg)} × ${n(l.prof)} mm, a ${n(l.y)} mm da borda de trás`, 'A largura e a fundura da parte do perfil que entra no rasgo. Compre o perfil antes de cortar.', '1. Meça o perfil com o paquímetro. 2. No app, em LED, digite a largura e a fundura do rasgo. 3. As usinagens mudam. 4. Gere o pedido novo.']); }
   if ((r.vidros || []).length) rows.push(['Porta de vidro', [...new Set(r.vidros.map(d => `${n(d.w)} × ${n(d.h)} mm`))].join(' e ') + ', com moldura de alumínio', 'Com a caixa montada, a medida do vão. Encomende só depois.', '1. Meça a caixa pronta. 2. Anote na Folha da vidraçaria. 3. A vidraçaria faz pela medida anotada. O corte do MDF não muda.']);
-  if (r.nPor) rows.push(['Dobradiça', `Caneco de 35 mm, ${[...new Set(r.portas.map(d => d.dob))].join(' e ')}, com amortecedor`, 'O tipo (reta, curva ou supercurva) e o caneco de 35 mm.', '1. Compare com a tabela de ferragens: reta = porta por fora na lateral; curva = porta sobre divisória; supercurva = porta embutida. 2. Se o caneco não for 35 mm, peça a furação do tamanho certo. 3. Não troque o tipo sem refazer no app (Frentes > Editar).']);
+  if (r.nPor) rows.push(['Dobradiça', `Caneco de 35 mm, ${[...new Set(r.portas.map(d => d.dob))].join(' e ')}, com amortecedor`, 'O tipo (reta, curva ou supercurva) e o caneco de 35 mm.', '1. Compare com a tabela de ferragens: a reta serve quando a porta cobre de 8 a 19 mm da chapa; a curva, de 2 a 11 mm; a supercurva, em porta embutida. 2. Se o caneco não for 35 mm, peça a furação do tamanho certo. 3. Não troque o tipo sem refazer no app (Frentes > Editar).']);
   if ((r.pints || []).some(x => !x.fixa)) rows.push(['Pino de prateleira', 'Pino de 5 mm', 'A grossura do pino.', '1. Meça o pino. 2. Use broca da mesma medida do pino. 3. Nada muda no corte.']);
   { const fin = r.pecas.filter(x => /^(foLat|foHor|fundo)$/.test(x.cod) && x.mais + x.menos > 0 && x.esp < 15); if (fin.length) rows.push(['Fita em chapa fina', `${fin.map(x => x.id).join(', ')}: ${[...new Set(fin.map(x => x.esp))].join(' e ')} mm com fita`, 'Se a máquina da loja passa fita nessa espessura. A fita é sempre na máquina.', '1. Pergunte a partir de quantos mm a loja passa fita. 2. No app, marque em "Fita: a partir de que chapa a loja passa". 3. O app troca essas chapas e refaz as medidas. 4. Gere o pedido novo.']); }
   rows.push(['Fita de borda', `${MOVEL.coresDe(o).lista.map(c => c.txt).join(' e ')}, ${o.fitaLarg} × ${n(o.fita)} mm`, 'A espessura da fita.', '1. Pergunte à loja a espessura da fita. 2. No app, Fita > Editar. 3. As medidas de corte mudam. 4. Gere o pedido novo.']);
@@ -407,7 +407,7 @@ function passos(r) {
   }
 
   if (r.p.opt.tamp.usa) {
-    const tg = r.tGrid, comp = MOVEL.parafTamp(o.t + (r.forro ? r.forro.e : 0) + (o.tamp.usa ? o.tamp.esp : 0));
+    const tg = r.tGrid, fg0 = r.forro ? r.forro.e : 0, comp = MOVEL.parafTamp(Math.min(o.t + fg0 + (o.tamp.usa ? o.tamp.esp : 0), r.t + fg0 + (o.tamp.usa ? MOVEL.realEsp(o, o.tamp.esp) : 0)));
     const xs = tg.xs || Array.from({ length: tg.nx }, (_, i) => (r.Wi - (tg.nx - 1) * 190) / 2 + i * 190);
     const zs = Array.from({ length: tg.nz }, (_, i) => (r.Dcx - (tg.nz - 1) * 210) / 2 + i * 210);
     P.push({ t: `Tamponamento (${id('tamp')})`, tp: '30 min · 2 pessoas', usa: `Tamponamento ${id('tamp')}, cola, ${r.nTp} parafusos 4,0 × ${comp}, broca de 3 mm, fita crepe, trena.`,
