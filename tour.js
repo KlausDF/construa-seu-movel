@@ -28,7 +28,7 @@
     { el: '#cOpcoes', aba: 'opcoes', t: 'As opções', x: 'Cor, fundo, rodízio, puxador, corrediça, tamanho da chapa da loja... Cada item tem "Editar" com uma explicação curta.' },
     { el: '#cPecas', aba: 'pecas', t: 'Peças e plano de corte', x: 'A lista de peças com medida final e de corte, a fita, as chapas desenhadas com o aproveitamento e as ferragens.' },
     { el: '#docs', aba: 'docs', t: 'Os documentos', x: 'Quando as contas fecham, saem o pedido para a loja, o manual de montagem e o link para o cliente aprovar. Se algo não fechar, aparece um aviso vermelho com o botão "Corrigir para mim".' },
-    { el: '#bTour', aba: 'medidas', t: 'Ficou com dúvida?', x: 'Toque em "?" (Ajuda) quando quiser: lá estão o passo a passo, o que mandar para a loja, onde está a quantidade final e o que quer dizer cada código.' }
+    { el: '#bTour', aba: 'medidas', t: 'Ficou com dúvida?', x: 'Toque em "?" (Ajuda) quando quiser. Lá está o manual do usuário: escolha o assunto e ele abre, com o passo a passo. Ao lado ficam as perguntas rápidas.' }
   ];
   const ov = document.createElement('div'); ov.className = 'tour'; ov.hidden = true;
   ov.innerHTML = '<div class="tour-luz"></div><div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourT"><div class="tour-et"></div><h3 id="tourT"></h3><p></p><div class="tour-barras"></div><div class="tour-bt"><button class="lnk" data-tr="pular">Pular</button><span style="flex:1"></span><button data-tr="voltar" aria-label="Voltar">←</button><button class="pri" data-tr="prox">Próximo →</button></div></div>';
@@ -58,7 +58,7 @@
   addEventListener('resize', () => { if (!ov.hidden) mostra(); });
   function tour() { if (document.body.classList.contains('cliente')) return; i = 0; ov.hidden = false; document.body.classList.add('em-tour'); mostra(); }
   window.TOUR = tour;
-  const bt = $('#bTour'); if (bt) bt.onclick = () => window.AJUDA ? AJUDA.abrir() : tour();
+  const bt = $('#bTour'); if (bt) bt.onclick = () => window.MANUAL ? MANUAL.abrir() : tour();
   // 1ª vez: o tour começa quando a pessoa fecha a janela dos modelos (ou logo, se ela não abriu)
   let feito = true; try { feito = !!localStorage.getItem('csm_tour_v1'); } catch (e) { }
   if (!feito && !document.body.classList.contains('cliente') && !document.body.classList.contains('janela')) {

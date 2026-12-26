@@ -3,8 +3,8 @@
 const vm = require('vm'), fs = require('fs'), path = require('path'), { raiz, gavEstante, VARIANTES } = require('./comum.js'), ler = f => fs.readFileSync(path.join(raiz, f), 'utf8');
 const ctx = { console, Math, Date, setTimeout, clearTimeout, Uint8Array, ArrayBuffer, atob, btoa, TextEncoder, TextDecoder, Blob, URL, location: { origin: 'https://exemplo', pathname: '/' }, navigator: { userAgent: 'node' }, document: { addEventListener() { } } };
 ctx.window = ctx.self = ctx.globalThis = ctx; vm.createContext(ctx);
-['lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js', 'lib/qrcode.js', 'calc.js', 'modelos.js', 'textos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js', 'prova.js', 'ficha.js', 'pdf.js', 'ajuda.js'].forEach(f => vm.runInContext(ler(f), ctx, { filename: f }));
-const { MOVEL, MODELOS, PDFS, AJUDA } = vm.runInContext('({ MOVEL, MODELOS, PDFS, AJUDA })', ctx), falhas = [], cp = x => JSON.parse(JSON.stringify(x)); let n = 0;
+['lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js', 'lib/qrcode.js', 'calc.js', 'modelos.js', 'textos.js', 'desenho.js', 'desenho3d.js', 'seguranca.js', 'prova.js', 'ficha.js', 'pdf.js', 'ajuda.js', 'manual.js'].forEach(f => vm.runInContext(ler(f), ctx, { filename: f }));
+const { MOVEL, MODELOS, PDFS, AJUDA, MANUAL } = vm.runInContext('({ MOVEL, MODELOS, PDFS, AJUDA, MANUAL })', ctx), falhas = [], cp = x => JSON.parse(JSON.stringify(x)); let n = 0;
 const ok = (c, t) => { n++; if (!c && !falhas.includes(t)) falhas.push(t); }, soma = l => l.reduce((s, x) => s + x.qtd, 0);
 MODELOS.lista.forEach(m => ['pronto', 'rasgo'].forEach(v => {
   const p = MODELOS.criar(m.id); p.id = 'pteste1'; p.historico = []; p.cli = { nome: 'Teste' }; [p.opt].concat((p.modulos || []).map(x => x.opt)).filter(Boolean).forEach(VARIANTES[v]); gavEstante(MOVEL, p, v);
@@ -33,6 +33,13 @@ MODELOS.lista.forEach(m => ['pronto', 'rasgo'].forEach(v => {
 // ajuda: todo botão "Entenda" abre uma pergunta que existe, e todo botão da resposta funciona
 const ids = AJUDA.ITENS.map(x => x.id), app = ler('app.js'); ok(new Set(ids).size === ids.length, 'Ajuda: pergunta repetida');
 [...app.matchAll(/ajudaBt\('(\w+)'\)/g)].forEach(x => ok(ids.includes(x[1]), 'Ajuda: falta a pergunta ' + x[1])); AJUDA.ITENS.forEach(x => (x.vai || []).forEach(v => ok(AJUDA.IR[v], `Ajuda: botão ${v} não existe`)));
+// manual do usuário (Klaus 26/12): todo botão do app abre um assunto que existe, todo assunto está completo, e o exemplo de chapas é o que o app calcula
+{ const T = MANUAL.TEMAS, mi = T.map(x => x.id); ok(new Set(mi).size === mi.length, 'Manual: assunto repetido');
+  [...app.matchAll(/manualBt\('(\w+)'/g)].forEach(x => ok(mi.includes(x[1]), 'Manual: falta o assunto ' + x[1]));
+  T.forEach(x => { ok(x.t && x.oque && (x.passos || x.html), `Manual: ${x.id} incompleto`); ok(!x.des || MANUAL.DES[x.des], `Manual: ${x.id} sem o desenho`); (x.vai || []).forEach(v => ok(AJUDA.IR[v], `Manual: botão ${v} não existe`)); (x.faq || []).forEach(v => ok(ids.includes(v), `Manual: pergunta ${v} não existe`)); });
+  ['plano', 'prova', 'recados'].forEach(k => ok(mi.includes(k), 'Manual: falta ' + k)); AJUDA.ITENS.forEach(x => ok(x.id === 'manual' || T.some(t => (t.faq || []).includes(x.id)), `Manual: a pergunta ${x.id} não aparece em nenhum assunto`));
+  const ex = ['ilha2', 'armarioP'].map(id => { const p = MODELOS.criar(id); p.id = 'ex' + id; p.historico = []; return p; }), C = MOVEL.calcCliente(ex), pl = T.find(x => x.id === 'plano').html, nt = v => String(Math.floor(v)) + (v % 1 ? ' e meia' : '');
+  ok(pl.includes(`<td>${nt(C.nSep)}</td>`) && pl.includes(`<b>${nt(C.nJun)}</b>`), `Manual: o exemplo do plano junto mudou (${nt(C.nSep)} sozinhos, ${nt(C.nJun)} juntos)`); }
 // versão igual em todo lugar, e todo arquivo da página guardado para funcionar sem internet
 const ver = PDFS.APP.ver, sw = ler('sw.js'), ix = ler('index.html'); ok(sw.includes(`'csm-v1-${ver}'`), 'versão do sw.js diferente da do pdf.js');
 [...ix.matchAll(/<script src="([^"?]+)(?:\?v=(\w+))?"/g)].forEach(x => { ok(sw.includes(`'${x[1]}'`), `${x[1]} não fica guardado para usar sem internet`); if (x[2]) ok(ver.endsWith(x[2]), `${x[1]} com versão antiga no index.html`); });

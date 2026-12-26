@@ -179,13 +179,24 @@ body.cliente .movn,body.janela .movn{display:none}body.cliente .appn{display:inl
 .passo{background:#fff;border:1px solid var(--az3);border-radius:12px;padding:10px 12px;margin-bottom:10px}.passo p{margin:8px 0 0;font-size:15px}.passo ol{display:flex;list-style:none;margin:0;padding:0;gap:4px}.passo li{flex:1;text-align:center;font-size:12px;color:var(--mut)}.passo li i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;margin:0 auto 3px;background:#e3eaf5;color:#41557a;font:700 13px Inter}.passo li.ok i{background:var(--ok);color:#fff}.passo li.on{color:var(--ink);font-weight:700}.passo li.on i{background:var(--acc);color:#fff}
 .faq summary{padding:10px 4px;font-weight:600;font-size:15px}.faq details{border-top:1px solid var(--az2)}.faq details>div{padding:0 4px 12px;font-size:15px}.faq details>div p{margin:0 0 8px}.faq ol,.faq ul{margin:4px 0 8px;padding-left:22px}.faq table{margin:4px 0 8px}.faq h4{margin:16px 0 4px}
 @media(max-width:900px){body[data-aba=docs] #draw{display:none}body[data-aba=docs] #res,body[data-aba=pecas] #res{display:flex;flex-direction:column}body[data-aba=docs] #alertas:not(:has(.erro)),body[data-aba=pecas] #alertas:not(:has(.erro)){order:2}}
+/* 19t: no link do cliente o desenho aparece sempre, mesmo se o aparelho guardou a aba Documentos */
+body.cliente #draw{display:block!important}
+/* 19t: manual do usuário */
+#dlg:has(.man){max-width:760px}.ajt{margin:0 0 10px;padding-right:0}.ajt button{flex:1}.man .mlista{margin-top:10px}
+.mcard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--az3);border-radius:12px;padding:10px 12px;margin:0 0 8px;font-weight:400}.mcard:hover{border-color:var(--az4);background:var(--az0)}
+.mic{font-size:24px;flex:none;width:32px;text-align:center}.mct{flex:1}.mct b{display:block;font-size:16px}.mct small{display:block;color:#41557a;font-size:14px;line-height:1.35}.mct em{display:inline-block;font:700 12px Inter,sans-serif;background:var(--ok);color:#fff;border-radius:6px;padding:2px 8px;margin:2px 0}
+.mdest{border:2px solid var(--ok);background:#f0f9f2}.mvolta{padding-left:0;margin-top:2px}.mtit{margin:4px 0 8px;font-size:21px}.mser{background:#fff;border-left:4px solid var(--az4);border-radius:6px;padding:8px 10px;margin:0 0 10px}
+.mtema{font-size:16px;line-height:1.5}.mtema li{margin:5px 0}.mtema h4{font-size:16px;margin:16px 0 4px;color:#1f2a44}.mtema table{font-size:15px}
+.mdes{display:block;width:100%;max-width:480px;margin:4px auto 12px;background:#fff;border:1px solid var(--az2);border-radius:10px;padding:8px;font-family:Inter,sans-serif}
+.mperg{display:block;width:100%;text-align:left;background:none;border-top:1px solid var(--az2);border-radius:0;padding:8px 4px;font-weight:500;color:var(--blue)}
+.mnav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.mnav button{font-size:14px}.mnav button:last-child{text-align:right}.mnav button:first-child{text-align:left}.mcod{margin-top:12px;font-size:12px}
 </style>
 </head>
 <body>
 <header>
   <h1><span class="appn">Construa seu Móvel em MDF<small>Você clica, o app calcula. Grátis, sem cadastro.</small></span><span class="movn"><span id="movNome"></span><small id="movSub"></small></span></h1>
   <button class="nav" id="bDesfazer" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
-  <button class="nav" id="bTour" title="Ajuda: perguntas e respostas" aria-label="Ajuda">?</button>
+  <button class="nav" id="bTour" title="Ajuda: manual do usuário e perguntas" aria-label="Ajuda">?</button>
   <button class="nav" id="bNovo" title="Novo móvel" aria-label="Novo móvel">Novo móvel</button>
   <button class="nav" id="bProjetos" title="Meus projetos" aria-label="Meus projetos">Meus projetos</button>
 </header>
@@ -269,19 +280,20 @@ body.cliente .movn,body.janela .movn{display:none}body.cliente .appn{display:inl
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="calc.js?v=19s"></script>
-<script src="modelos.js?v=19s"></script>
-<script src="textos.js?v=19s"></script>
-<script src="desenho.js?v=19s"></script>
-<script src="desenho3d.js?v=19s"></script>
+<script src="calc.js?v=19t"></script>
+<script src="modelos.js?v=19t"></script>
+<script src="textos.js?v=19t"></script>
+<script src="desenho.js?v=19t"></script>
+<script src="desenho3d.js?v=19t"></script>
 <script>window.APP_LINK = "https://klausdf.github.io/construa-seu-movel/";</script>
-<script src="seguranca.js?v=19s"></script>
-<script src="prova.js?v=19s"></script>
-<script src="ficha.js?v=19s"></script>
-<script src="preco.js?v=19s"></script>
-<script src="pdf.js?v=19s"></script>
-<script src="app.js?v=19s"></script>
-<script src="ajuda.js?v=19s"></script>
-<script src="tour.js?v=19s"></script>
+<script src="seguranca.js?v=19t"></script>
+<script src="prova.js?v=19t"></script>
+<script src="ficha.js?v=19t"></script>
+<script src="preco.js?v=19t"></script>
+<script src="pdf.js?v=19t"></script>
+<script src="app.js?v=19t"></script>
+<script src="ajuda.js?v=19t"></script>
+<script src="manual.js?v=19t"></script>
+<script src="tour.js?v=19t"></script>
 </body>
 </html>

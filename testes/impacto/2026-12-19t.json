@@ -1,0 +1,10 @@
+{
+ "versao": "2026-12-19t",
+ "pedido": "Manual do usuário dentro do app, com o plano de corte junto, a prova real e os recados para a loja explicados (Klaus, 25/12)",
+ "respostas": {
+  "celular": {
+   "n": "600bd55a",
+   "txt": "Manual aberto no celular (390 px) e no computador (1280 px): os 17 assuntos, os botões, a busca e a volta ao plano junto, sem erro e sem passar da tela. Link do cliente aberto nos dois tamanhos: o cliente não vê a Ajuda nem o manual. Achado e corrigido: no celular, se o aparelho tinha guardado a aba Documentos, o link do cliente abria sem o desenho."
+  }
+ }
+}
