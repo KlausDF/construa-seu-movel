@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 39 · 25/12/2026 (Brasília) · app 2026-12-19r**
+**Código REG-BIB · versão 40 · 25/12/2026 (Brasília) · app 2026-12-19s**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -43,7 +43,9 @@ Pedido do Klaus: provar, antes de cortar, que o que vai para a serra funciona. V
 - **P4. Modelo novo entra sozinho** no `teste-prova-real.js`, que faz parte da rotina. O teste também estraga o corte de cada peça (3 mm a mais, 3 mm a menos, peça esquecida) e a prova tem que ver todas. Peça de tipo novo ganha uma linha em `APOIO` (o que segura ela).
 - **P5. Dobradiça pelo que a porta cobre.** Mais de 11 mm da chapa: reta. Até 11 mm: curva. Porta embutida: supercurva (`dobTipo`). Conta do fabricante, com o caneco a 22 mm da borda: reta cobre 13 + 4,5 menos o calço; a curva, 9,5 mm a menos. Antes, a reta ia em toda porta de lateral, mesmo cobrindo só 6 mm.
 - **P6. Dobradiças na mesma divisória, uma de cada lado,** ficam em alturas diferentes, para os parafusos não se encontrarem. Porta com menos de 30 cm de altura leva as dobradiças a 1/4 da altura (mínimo 4,5 cm da ponta): a 10 cm, como nas outras, os furos ficavam um em cima do outro.
-- **P7. Corte com décimo de milímetro.** Se arredondar uma peça abrir ou prender uma junta, a tela e os pedidos dizem quais não podem ser arredondadas.
+- **P7. Corte com décimo de milímetro.** Se arredondar uma peça abrir ou prender uma junta, a tela e os pedidos dizem qual peça é (código, nome e módulo), o tamanho, o número inteiro que serve quando existe um e o motivo (`PROVA.recado`, 19s). Klaus, 25/12: todo aviso do app em português fácil, dizendo o que é, o que fazer e por quê. Aviso novo segue isso.
+- **P9. Folga da corrediça oculta (Klaus, 25/12, app 19s).** A caixa sai 1 mm mais estreita que o número do manual (`corredica.folgaMais`; de 0,5 a 1,5 mm com o arredondamento, dentro do que a Blum aceita). Projeto salvo antes não muda sozinho: a prova mostra "Dar 1 mm de folga". Em Corrediça > Editar dá para tirar.
+- **P10. Recados para a loja (Klaus, 25/12, app 19s).** O atendente cadastra as peças sozinho, pelo que recebe no WhatsApp. Tudo o que ele precisa saber além da lista sai de `PDFS.recados`, numa tabela vermelha no começo do pedido da loja, do pedido completo e do plano junto, na mensagem do WhatsApp e na tela de Documentos: peça, o que fazer, por quê. A peça na lista diz em que recado está, e a etiqueta traz "(EXATO)". Móvel ou opção nova que peça um cuidado da loja ganha uma linha em `recados`, nunca um aviso solto.
 - **P8. O que a prova não vê:** erro da serra da loja e medida digitada errada dentro do limite. Confira as peças ao receber.
 
 ## L. Ficha da loja (Klaus, 22/12, app 19j)

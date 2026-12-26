@@ -120,19 +120,21 @@ const BASE_DOB = 35, ZONA_BASE = 75, FOLGA_BRACO = 25;   // ZONA_BASE: a base da
 // fichas de corrediça: cada marca pede medidas diferentes. A do projeto fica em o.corredica e pode ser editada.
 const CORR_FICHAS = {
   tele: { tipo: 'telescopica', nome: 'Telescópica comum (qualquer marca)', folga: 12.7, alt: 45, linha: 40 },
-  oculta: { tipo: 'oculta', nome: 'Oculta (genérica)', intOc: 42, menosComp: 10, rebaixo: 13, alt: 13 },
-  blumT: { tipo: 'oculta', nome: 'Oculta Blum Tandem', intOc: 42, menosComp: 10, rebaixo: 13, alt: 13 }
+  oculta: { tipo: 'oculta', nome: 'Oculta (genérica)', intOc: 42, menosComp: 10, rebaixo: 13, alt: 13, folgaMais: 1 },
+  blumT: { tipo: 'oculta', nome: 'Oculta Blum Tandem', intOc: 42, menosComp: 10, rebaixo: 13, alt: 13, folgaMais: 1 }
 };
 // corrediça oculta (19h): os manuais mandam na largura POR DENTRO da gaveta (Blum Tandem: vão - 42 mm, +0/-1,5; comprimento da corrediça - 10 mm).
 // intOc = quanto a gaveta é menor que o vão, por dentro; a folga por fora (folgaOc) sai dela e da espessura da lateral. Até a 19g a folga por fora era fixa em 10 mm,
 // certa só para lateral de 16 mm. O projeto antigo (sem intOc) não muda sozinho: dá alerta com "corrigir para mim". Número digitado à mão (diferente de 10) é respeitado.
+// folgaMais (19s, Klaus 25/12): a caixa sai 1 mm mais estreita que o número do manual, para um erro pequeno da serra não prender a gaveta. A Blum aceita até 1,5 mm mais estreita,
+// por isso o arredondamento fica entre 0,5 e 1,5 mm. Projeto salvo antes não tem essa marca e não muda sozinho: a prova real mostra o botão "Dar 1 mm de folga".
 const INT_OC = 42, corrVelha = c => !!c && c.tipo === 'oculta' && c.intOc == null && (c.folgaOc == null || +c.folgaOc === 10);
-function corrNova(c) { if (!corrVelha(c)) return c; if (c.ficha === 'blumT' && !c.menosComp) c.menosComp = 10; delete c.folgaOc; c.intOc = INT_OC; return c; }
+function corrNova(c) { if (!corrVelha(c)) return c; if (c.ficha === 'blumT' && !c.menosComp) c.menosComp = 10; delete c.folgaOc; c.intOc = INT_OC; c.folgaMais = 1; return c; }
 // espessura medida com paquímetro (Klaus 22/12): o.reais = { 15: 14.8 }. A chapa continua se chamando 15 mm na loja; as contas usam a medida real
 const realEsp = (o, e) => { const v = o.reais && +o.reais[e]; return v > 0 && Math.abs(v - e) <= folgaEsp(e) + 0.001 ? v : e; };
 const folgaEsp = e => e <= 3 ? 0.5 : 1;   // mais longe que isso não é a chapa que está no projeto
 // junta a ficha do projeto com os padrões do tipo (projetos antigos só têm amort e folga)
-const corrDe = o => { const c = o.corredica || {}, base = CORR_FICHAS[c.tipo === 'oculta' ? 'oculta' : 'tele']; const f = Object.assign({}, base, c); if (f.tipo === 'oculta') { const t = realEsp(o, o.t || 15); f.linha = f.alt / 2; if (c.intOc == null) { f.folgaOc = c.folgaOc != null ? +c.folgaOc : 10; f.intOc = r1(f.folgaOc + 2 * t); } else f.folgaOc = r1(f.intOc - 2 * t); } return f; };
+const corrDe = o => { const c = o.corredica || {}, base = CORR_FICHAS[c.tipo === 'oculta' ? 'oculta' : 'tele']; const f = Object.assign({}, base, c); f.folgaMais = f.tipo === 'oculta' && +c.folgaMais === 1 ? 1 : 0; if (f.tipo === 'oculta') { const t = realEsp(o, o.t || 15); f.linha = f.alt / 2; if (c.intOc == null) { f.folgaOc = c.folgaOc != null ? +c.folgaOc : 10; f.intOc = r1(f.folgaOc + 2 * t); } else f.folgaOc = r1(f.intOc - 2 * t); } return f; };
 // fundo da gaveta (Klaus 23/12): o.fundoGav = { fix, esp }. Sem essa escolha vale o de sempre: telescópica com 6 mm parafusado por baixo; oculta com a chapa da caixa entre as laterais.
 // baixo: parafusado por baixo (só telescópica; na oculta o trilho passa ali). rasgo: canal aberto pela loja na face de dentro. entre: chapa grossa entre as laterais, parafusada pelos lados.
 // Rasgo: menos da metade da chapa (sobram 8 mm na de 15), 0,5 mm mais largo que o fundo, e o fundo fica 1 mm antes do fim dele. FG_DIST: borda de baixo até o rasgo (na oculta quem manda é o manual, 13 mm)
@@ -475,7 +477,7 @@ function calcular(p) {
         const fw = emb ? Math.floor(abre - 2 * f) : Math.floor(abre + t - 3);
         const fh0 = sem ? 0 : r1(fhTot - perf);
         const pv = sem ? 0 : cav ? -cav : pas && !a.interno ? (un || (pasBaixo ? i === 0 : i === nl - 1) ? pasBorda(a, emb) : -(pas - 3)) : 0, fh = sem ? 0 : r1(fh0 + pv);
-        const bw = CF.tipo === 'oculta' ? Math.floor(abre - CF.folgaOc) : Math.floor(abre - 2 * CF.folga - 0.5), bh0 = hc ? r1(Math.min(hr - 30, hc)) : r1(hr - 30), cl = cor ? r1(cor - (CF.tipo === 'oculta' ? CF.menosComp : 0)) : 0;
+        const bw = CF.tipo === 'oculta' ? (CF.folgaMais ? Math.round(r1(abre - CF.folgaOc - 1)) : Math.floor(abre - CF.folgaOc)) : Math.floor(abre - 2 * CF.folga - 0.5), bh0 = hc ? r1(Math.min(hr - 30, hc)) : r1(hr - 30), cl = cor ? r1(cor - (CF.tipo === 'oculta' ? CF.menosComp : 0)) : 0;
         // cava em L: a caixa da gaveta passa por baixo da tira deitada
         const lv = Ls[i], bh = lv ? Math.min(bh0, lv.bh) : bh0; let eL = null;
         if (lv) { const w = Math.floor(abre), x = r1(xo + (abre - w) / 2), wH = Math.max(2 * t, cv.tira);
@@ -708,7 +710,7 @@ function calcular(p) {
   Object.keys(porCor).forEach(c => porCor[c] = Math.ceil(porCor[c]));
   const CFo = corrDe(o), vf1 = v => String(v).replace('.', ',');
   Object.keys(porCor).forEach(c => F.push(CFo.tipo === 'oculta'
-    ? { item: 'Corrediça oculta (por baixo da gaveta)' + (o.corredica.amort ? ' com amortecedor' : '') + (CFo.marca ? ', ' + CFo.marca : ''), qtd: porCor[c], un: porCor[c] > 1 ? 'pares' : 'par', esp: `${c} mm, com as travas da frente. Ficha: gaveta ${vf1(CFo.intOc)} mm mais estreita que o vão por dentro, ${CFo.menosComp ? vf1(CFo.menosComp) + ' mm mais curta que a corrediça' : 'do comprimento da corrediça'}, fundo ${vf1(CFo.rebaixo)} mm acima da borda` }
+    ? { item: 'Corrediça oculta (por baixo da gaveta)' + (o.corredica.amort ? ' com amortecedor' : '') + (CFo.marca ? ', ' + CFo.marca : ''), qtd: porCor[c], un: porCor[c] > 1 ? 'pares' : 'par', esp: `${c} mm, com as travas da frente. Ficha: gaveta ${vf1(CFo.intOc)} mm mais estreita que o vão por dentro${CFo.folgaMais ? ' (o app já deixa mais 1 mm de folga)' : ''}, ${CFo.menosComp ? vf1(CFo.menosComp) + ' mm mais curta que a corrediça' : 'do comprimento da corrediça'}, fundo ${vf1(CFo.rebaixo)} mm acima da borda` }
     : { item: 'Corrediça telescópica' + (o.corredica.amort ? ' com amortecedor' : '') + (CFo.marca ? ', ' + CFo.marca : ''), qtd: porCor[c], un: porCor[c] > 1 ? 'pares' : 'par', esp: `${c} mm, ${vf1(CFo.folga)} mm por lado, ${vf1(CFo.alt)} mm de altura` }));
   const gUn = gav.filter(g => g.unica);
   if (gUn.length) {

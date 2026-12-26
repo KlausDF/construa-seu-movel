@@ -7,7 +7,7 @@ function carregar(troca) {   // troca: { arq, de, para }
   ARQS.forEach(f => { let s = fonte[f]; if (troca && troca.arq === f) { if (s.split(troca.de).length !== 2) throw new Error('o trecho para estragar não existe mais (ou aparece mais de uma vez) em ' + f + ': ' + troca.de); s = s.replace(troca.de, () => troca.para); } vm.runInContext(s, ctx, { filename: f }); });
   return { MOVEL: ctx.MOVEL || vm.runInContext('MOVEL', ctx), MODELOS: vm.runInContext('MODELOS', ctx), SEGURANCA: vm.runInContext('SEGURANCA', ctx), PROVA: vm.runInContext('PROVA', ctx) };
 }
-const OCULTA = { tipo: 'oculta', ficha: 'blumT', intOc: 42, menosComp: 10, rebaixo: 13, alt: 13, amort: true };
+const OCULTA = { tipo: 'oculta', ficha: 'blumT', intOc: 42, menosComp: 10, rebaixo: 13, alt: 13, folgaMais: 1, amort: true };
 const VARIANTES = {
   pronto: () => { },
   oculta: o => { o.corredica = Object.assign({}, OCULTA); },

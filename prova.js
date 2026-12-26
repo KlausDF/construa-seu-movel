@@ -34,7 +34,7 @@
     const ps = {}; R.pecas.forEach(x => ps[x.id] = { x, l: [] });
     R.chapas.forEach(E => E.chapas.forEach(c => c.pecas.forEach(q => { const g = ps[q.id]; if (!g) return; const x = g.x, o = (x._r || R).p.opt, f = +R.p.opt.fita, em = Math.abs(q.w - x.cL) + Math.abs(q.h - x.cC) <= Math.abs(q.w - x.cC) + Math.abs(q.h - x.cL);
       // no forro vale a espessura digitada nele
-      const a = em ? q.w : q.h, b = em ? q.h : q.w, s = serra || (v => v); g.l.push({ id: x.id, nome: x.nome, cod: x.cod, x, L: s(a) + f * x.menos, C: s(b) + f * x.mais, e: x.solto ? x.esp : /^fo/.test(x.cod) && o.forro && +o.forro.real > 0 && +o.forro.esp === E.esp ? +o.forro.real : real(o, E.esp) }); })));
+      const a = em ? q.w : q.h, b = em ? q.h : q.w, s = serra || (v => v); g.l.push({ id: x.id, nome: x.nome, cod: x.cod, x, L: s(a, x.id) + f * x.menos, C: s(b, x.id) + f * x.mais, e: x.solto ? x.esp : /^fo/.test(x.cod) && o.forro && +o.forro.real > 0 && +o.forro.esp === E.esp ? +o.forro.real : real(o, E.esp) }); })));
     return ps;
   }
   // lugares do móvel: onde vai cada peça (gavetas fechadas). As tiras da cava vão junto com a porta
@@ -126,10 +126,20 @@
   function arredonda(R) {
     const P = conferir(R, { serra: v => Math.round(v) }); if (P.ok) return []; const ids = new Set();
     P.falhas.forEach(f => (f.txt.match(/P\d+/g) || []).forEach(k => ids.add(k)));
-    return R.pecas.filter(x => !FERRAMENTA.test(x.cod) && [x.cL, x.cC].some(v => Math.abs(v - Math.round(v)) > 0.04) && (ids.has(x.id) || !ids.size));
+    const queb = v => Math.abs(v - Math.round(v)) > 0.04, l = R.pecas.filter(x => !FERRAMENTA.test(x.cod) && [x.cL, x.cC].some(queb) && (ids.has(x.id) || !ids.size));
+    // e se a máquina só aceita número inteiro? Procura o inteiro que ainda fecha o móvel (o do outro lado), com as outras peças arredondadas do jeito comum
+    const outro = v => !queb(v) ? Math.round(v) : Math.round(v) > v ? Math.floor(v) : Math.ceil(v), serve = troca => conferir(R, { serra: (v, id) => troca.includes(id) ? outro(v) : Math.round(v) }).ok;
+    const troca = [l.map(x => x.id)].concat(l.length > 1 && l.length < 7 ? l.map(x => [x.id]) : []).find(serve);
+    return l.map(x => ({ id: x.id, nome: x.nome, modulo: x.modulo, cL: x.cL, cC: x.cC, int: troca ? [x.cL, x.cC].map(troca.includes(x.id) ? outro : Math.round) : null }));
   }
+  // o recado para a loja, em português simples: o mesmo na tela e nos PDFs (Klaus 25/12: "não entendi o que você colocou aí")
+  function recado(x) {
+    const i = x.int && [[x.cL, x.int[0]], [x.cC, x.int[1]]].filter(([a, b]) => Math.abs(a - b) > 0.04).map(([a, b]) => `${b} no lugar de ${nf(a)} (${b < a ? `não ${b + 1}` : `não ${b - 1}`})`).join(' e ');
+    return { peca: `${x.id}, ${x.nome.charAt(0).toLowerCase() + x.nome.slice(1)}${x.modulo ? ` (${x.modulo})` : ''}`, medida: `${nf(x.cL)} × ${nf(x.cC)} mm`, inteiro: i ? `Se a máquina só aceita número inteiro, use ${i}.` : 'Se a máquina só aceita número inteiro, avise antes de cortar.' };
+  }
+  const PORQUE = 'Ela entra justa entre outras peças: maior, não entra; menor, fica uma fresta.';
   // gavetas: quanto a loja pode errar para mais, na soma das peças que dão a largura, antes de a gaveta prender
   function aperto(P) { return P.folgas.length ? Math.max(0, Math.min(...P.folgas.map(g => (g.v - g.pede) * (g.oc ? 1 : 2)))) : null; }
   function provar(R) { if (cacheT === R) return cacheV; const P = conferir(R); P.arredonda = P.ok ? arredonda(R) : []; P.aperto = aperto(P); cacheT = R; return cacheV = P; }
-  root.PROVA = { provar, arredonda, aperto, conferir, cortar, GRUPOS, REF };
+  root.PROVA = { provar, arredonda, recado, PORQUE, aperto, conferir, cortar, GRUPOS, REF };
 })(typeof window !== 'undefined' ? window : globalThis);
