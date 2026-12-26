@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 41 · 25/12/2026 (Brasília) · app 2026-12-19t**
+**Código REG-BIB · versão 42 · 25/12/2026 (Brasília) · app 2026-12-19t**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 

@@ -179,6 +179,8 @@ body.cliente .movn,body.janela .movn{display:none}body.cliente .appn{display:inl
 .passo{background:#fff;border:1px solid var(--az3);border-radius:12px;padding:10px 12px;margin-bottom:10px}.passo p{margin:8px 0 0;font-size:15px}.passo ol{display:flex;list-style:none;margin:0;padding:0;gap:4px}.passo li{flex:1;text-align:center;font-size:12px;color:var(--mut)}.passo li i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;margin:0 auto 3px;background:#e3eaf5;color:#41557a;font:700 13px Inter}.passo li.ok i{background:var(--ok);color:#fff}.passo li.on{color:var(--ink);font-weight:700}.passo li.on i{background:var(--acc);color:#fff}
 .faq summary{padding:10px 4px;font-weight:600;font-size:15px}.faq details{border-top:1px solid var(--az2)}.faq details>div{padding:0 4px 12px;font-size:15px}.faq details>div p{margin:0 0 8px}.faq ol,.faq ul{margin:4px 0 8px;padding-left:22px}.faq table{margin:4px 0 8px}.faq h4{margin:16px 0 4px}
 @media(max-width:900px){body[data-aba=docs] #draw{display:none}body[data-aba=docs] #res,body[data-aba=pecas] #res{display:flex;flex-direction:column}body[data-aba=docs] #alertas:not(:has(.erro)),body[data-aba=pecas] #alertas:not(:has(.erro)){order:2}}
+/* 19t: no link do cliente o desenho aparece sempre, mesmo se o aparelho guardou a aba Documentos */
+body.cliente #draw{display:block!important}
 /* 19t: manual do usuário */
 #dlg:has(.man){max-width:760px}.ajt{margin:0 0 10px;padding-right:0}.ajt button{flex:1}.man .mlista{margin-top:10px}
 .mcard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--az3);border-radius:12px;padding:10px 12px;margin:0 0 8px;font-weight:400}.mcard:hover{border-color:var(--az4);background:var(--az0)}
