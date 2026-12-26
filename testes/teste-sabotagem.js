@@ -25,7 +25,7 @@ const ERROS = [
   c('só 1 lateral de gaveta na lista', "peca('Lateral ' + nm + comR, cl, bh, t, 2,", "peca('Lateral ' + nm + comR, cl, bh, t, 1,"),
   c('frente de gaveta 5 mm mais larga', 'Math.floor(abre + t - 3)', 'Math.floor(abre + t + 2)'),
   c('gaveteiro interno com travessa 4 mm larga', "peca('Tampo e base do gaveteiro interno', wg - 2 * t, dg", "peca('Tampo e base do gaveteiro interno', wg - 2 * t + 4, dg"),
-  c('lateral da caixa sem descontar o tampo', "peca('Lateral', H - t - lb +", "peca('Lateral', H - lb +"),
+  c('lateral da caixa sem descontar o tampo', "peca('Lateral', H - tt - lb +", "peca('Lateral', H - lb +"),
   c('base sem descontar as laterais', "peca('Base', Wi, Dcx", "peca('Base', W, Dcx"),
   c('caixa mais larga que o pedido', 'const W = p.L - 2 * sob,', 'const W = p.L - 2 * sob + 6,'),
   c('caixa mais funda que o pedido', 'D = p.P - sob - pega,', 'D = p.P - pega + 3,'),
@@ -62,8 +62,11 @@ const ERROS = [
   c('caixote das gavetas perto demais da dobradiça', 'a.grec === 40 || a.gcal === 3 ? 40 : 30;', 'a.grec === 40 || a.gcal === 3 ? 40 : 18;'),
   c('caixote das gavetas mais largo que o vão entre os espelhos', 'const wg = r1(a.w - 2 * rl)', 'const wg = r1(a.w - 2 * rl + 6)', 'estanteSala'),
   c('encontro das caixas: base de ponta a ponta cortada na medida antiga', "embaixo das laterais)', W, Dcx", "embaixo das laterais)', Wi, Dcx", 'estanteSala'),
-  c('encontro das caixas: lateral sem descontar a base', "peca('Lateral', H - t - lb +", "peca('Lateral', H - t +", 'estanteSala'),
+  c('encontro das caixas: lateral sem descontar a base', "peca('Lateral', H - tt - lb +", "peca('Lateral', H - tt +", 'estanteSala'),
   c('encontro das caixas: uma caixa de cima com a base entre as laterais', 'o.baseFora && o._abaixo &&', 'o.baseFora && o._abaixo && !o._acima &&', 'estanteSala'),
+  c('caixa por dentro: tampo cortado na largura de fora', "'Tampo (entre as laterais)') + (ldO.tampo ? comL : ''), Wi,", "'Tampo (entre as laterais)') + (ldO.tampo ? comL : ''), W,", 'estanteSala'),
+  c('caixa por dentro: lateral ainda descontando o tampo', 'tt = td ? 0 : t;', 'tt = t;', 'estanteSala'),
+  c('caixa por dentro: uma caixa de cima ficou com o tampo por fora', 'const td = !!o.caixaDentro &&', 'const td = !!o.caixaDentro && !!o._acima &&', 'estanteSala'),
   c('estante: mais funda que o pedido, sem descontar a porta', 'P: r1(e.prof - fr)', 'P: r1(e.prof)', 'estanteSala'),
 ];
 const MOV = ['gaveteiro', 'buffet', 'temperos', 'bau', 'ilha2'];

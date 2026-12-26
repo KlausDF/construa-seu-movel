@@ -42,7 +42,7 @@ function nicho(p, nome, amb, L, A, P, andares, colL, parede) {
 // Estante da sala (Klaus 24/12, com as fotos dele): café, TV e cristaleira num projeto só. As medidas das caixas saem de p.estante (MOVEL.ajustarPilha)
 function estanteSala() {
   const cx = (grupo, parte, nome, andares, colL) => { const p = M.padrao(), o = p.opt;
-    Object.assign(o, { t: 18, costas: false, frentes: 'sobrepostas', portaCheia: true, puxador: { tipo: 'nenhum', h: 25 }, fundo: { tipo: 'sobreposto', esp: 6 }, cor: 'Amadeirado', cor2: { usa: true, cor: 'Fendi', marca: '', nome: '', tamp: false, rod: false }, rodCasa: { h: 90, e: 20 }, baseSolta: { usa: true, h: 100, recuo: 30 }, rodape: { usa: false, h: 100, recuo: 30 }, baseFora: true });   // baseFora: a base das caixas de cima igual ao tampo das de baixo (Klaus 26/12)
+    Object.assign(o, { t: 18, costas: false, frentes: 'sobrepostas', portaCheia: true, puxador: { tipo: 'nenhum', h: 25 }, fundo: { tipo: 'sobreposto', esp: 6 }, cor: 'Amadeirado', cor2: { usa: true, cor: 'Fendi', marca: '', nome: '', tamp: false, rod: false }, rodCasa: { h: 90, e: 20 }, baseSolta: { usa: true, h: 100, recuo: 30 }, rodape: { usa: false, h: 100, recuo: 30 }, caixaDentro: true });   // caixaDentro: todas as caixas fechadas por dentro, tampo e base entre as laterais (Klaus 26/12)
     o.rodizio.usa = false; o.tamp.usa = false; const m = { nome, grupo, parte, qtd: 1, L: 800, A: 800, P: 432, opt: o, andares }; if (colL) m.colL = colL; return m; };
   const mods = [
     cx('cafe', 'baixo', 'Café, embaixo', [{ tipo: 'portas', np: 2, pint: 1, h: 0 }]),

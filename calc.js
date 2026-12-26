@@ -250,7 +250,9 @@ function calcular(p) {
   const bs0 = o.baseSolta && o.baseSolta.usa && !o.rodizio.usa && !o.parede && !o._abaixo ? o.baseSolta : null;
   const rp = o.rodape && o.rodape.usa && !o.rodizio.usa && !o.parede && !bs0 ? o.rodape : null, rc = o.rodCasa || { h: 0, e: 0 };
   // base por fora (Klaus 26/12): na caixa que fica em cima de outra, a base vai de ponta a ponta, embaixo das laterais, igual ao tampo da caixa de baixo. O tamanho de fora e os vãos não mudam. lb: quanto a lateral perde embaixo
-  const lb = o.baseFora && o._abaixo && !bs0 && !rp && !o.rodizio.usa && !(o.bau && o.bau.usa) && !(o.forro && o.forro.usa) ? t : 0;
+  // caixa fechada por dentro (Klaus 26/12): tampo e base entre as laterais, que vão inteiras de cima a baixo. De lado só se vê a lateral. O tamanho de fora e os vãos não mudam. tt: quanto a lateral perde em cima (0 = inteira)
+  const td = !!o.caixaDentro && !o.travessas && !(o.bau && o.bau.usa) && !(o.forro && o.forro.usa), tt = td ? 0 : t;
+  const lb = o.baseFora && o._abaixo && !td && !bs0 && !rp && !o.rodizio.usa && !(o.bau && o.bau.usa) && !(o.forro && o.forro.usa) ? t : 0;
   const noChao = !o.rodizio.usa && !o.parede && !o._abaixo && !bs0 && !rp;   // a borda de baixo encosta no chão: leva fita (umidade, Klaus 19/12)
   // puxador passante (Klaus 18/12): a própria frente passa da caixa e vira o puxador. Aéreo: passa para baixo; no chão: para cima.
   // A altura do móvel não muda (A7): a caixa encolhe o que a frente passa. Com tamponamento, a frente sobe na altura dele e ele fica recuado.
@@ -350,13 +352,14 @@ function calcular(p) {
   const comL = ldR ? ' (com rasgo do LED)' : '';
   // ---------- peças ----------
   const pcs = [];
-  const fitaLat = [1 + (o.costas ? 1 : 0), !lb && (o.rodizio.usa || o.parede || bs0 || rp || noChao) ? 1 : 0];   // borda de baixo: aparece (rodízio, aéreo, base solta) ou encosta no chão
+  const fitaLat = [1 + (o.costas ? 1 : 0), (!lb && (o.rodizio.usa || o.parede || bs0 || rp || noChao) ? 1 : 0) + (td && !o._acima && !o.tamp.usa ? 1 : 0)];   // por dentro, a borda de cima da lateral aparece quando não há outra caixa nem tamponamento em cima
+    // borda de baixo: aparece (rodízio, aéreo, base solta) ou encosta no chão
   if (ldO.lat) {
-    const cp = r1(H - t - lb + (rp ? hRod : 0)), nmL = ldO.lat === 'esq' ? ['esquerda', 'direita'] : ['direita', 'esquerda'];
+    const cp = r1(H - tt - lb + (rp ? hRod : 0)), nmL = ldO.lat === 'esq' ? ['esquerda', 'direita'] : ['direita', 'esquerda'];
     pcs.push(peca(`Lateral ${nmL[0]}${comL}`, cp, Dcx, t, 1, fitaLat[0], fitaLat[1], Object.assign({ cod: 'lat' }, ledDe('a de dentro do móvel', 'de trás', cp))));
     pcs.push(peca(`Lateral ${nmL[1]}`, cp, Dcx, t, 1, fitaLat[0], fitaLat[1], { cod: 'lat' }));
     acende(`em pé, na lateral ${nmL[0]}`, Hi, 1, [{ x: ldO.lat === 'esq' ? -1 : Wi - 3, y: t, z: LED_Y, w: 4, h: Hi, d: +ld.larg }]);
-  } else pcs.push(peca('Lateral', H - t - lb + (rp ? hRod : 0), Dcx, t, 2, fitaLat[0], fitaLat[1], { cod: 'lat' }));
+  } else pcs.push(peca('Lateral', H - tt - lb + (rp ? hRod : 0), Dcx, t, 2, fitaLat[0], fitaLat[1], { cod: 'lat' }));
   // rodapé do móvel: laterais descem até o chão; uma tira na frente (recuada) e uma travessa atrás, entre as laterais
   const recorte = rc.h > 0 && rc.e > 0 && !o.parede && !o.costas ? { h: rc.h + 5, e: rc.e + 5 } : null;
   if (rp) {
@@ -386,6 +389,7 @@ function calcular(p) {
     pcs.push(peca('Frente fixa do baú (entre as laterais)', Wi, bauA.hh, t, 1, 1, 0, { cod: 'bauF' }));
   }
   else if (o.travessas) pcs.push(peca('Travessa do tampo (frente e trás)', W, 100, t, 2, 1, 0, { cod: 'tampo' }));
+  else if (td) pcs.push(peca((o.tamp.usa ? 'Tampo da caixa (entre as laterais)' : 'Tampo (entre as laterais)') + (ldO.tampo ? comL : ''), Wi, Dcx, t, 1, 1 + (o.costas ? 1 : 0), 0, Object.assign({ cod: 'tampo' }, ldO.tampo ? ledDe('a de baixo', 'de trás', Wi) : {})));
   else pcs.push(peca((o.tamp.usa ? 'Tampo da caixa (sobre as laterais)' : 'Tampo (sobre as laterais)') + (ldO.tampo ? comL : ''), W, Dcx, t, 1, 1 + (o.costas ? 1 : 0), 2, Object.assign({ cod: 'tampo' }, ldO.tampo ? ledDe('a de baixo', 'de trás', W) : {})));
   if (ldO.tampo && !bau && !o.travessas) acende('embaixo do tampo', Wi, 1, [{ x: 0, y: r1(H - t - 3), z: LED_Y, w: Wi, h: 4, d: +ld.larg }]);
   if (lb) pcs.push(peca('Base (de ponta a ponta, embaixo das laterais)', W, Dcx, t, 1, 1 + (o.costas ? 1 : 0), 2, { cod: 'base' }));   // aparece nas pontas: fita igual à do tampo
@@ -816,7 +820,7 @@ function calcular(p) {
     if (p14) { p14.qtd += q14; p14.esp = p14.esp.replace(', se não', ', ' + s14 + ', se não'); } else F.push({ item: 'Parafuso 3,5 × 14 mm', qtd: q14, un: '', esp: s14[0].toUpperCase() + s14.slice(1) + ', se não vierem com parafusos' });
     if (!pega) F.push({ item: 'Puxador (botão ou alça) para a tampa', qtd: 1, un: '', esp: 'Na borda da frente da tampa, com parafuso de 25 mm' });
   }
-  const tapa = nLatBase + nLatPrat + nNiTapa + (nDivP ? nDivP / 2 : 0) + (bau ? 2 * nPar(bauA.hh, esp) : 0) + nBsQ / 2 + nBsM;   // base solta: os parafusos de dentro do móvel levam tapa-furo
+  const tapa = (td ? nTampo : 0) + nLatBase + nLatPrat + nNiTapa + (nDivP ? nDivP / 2 : 0) + (bau ? 2 * nPar(bauA.hh, esp) : 0) + nBsQ / 2 + nBsM;   // base solta: os parafusos de dentro do móvel levam tapa-furo
   if (bs) F.push({ item: 'Calço plástico para nivelar', qtd: 8, un: '', esp: 'Embaixo da base solta, se o chão não for plano' });
   F.push({ item: 'Tapa-furo adesivo ' + o.cor.toLowerCase(), qtd: compra(tapa), un: '', esp: '' });
   F.push({ item: 'Cola branca para madeira', qtd: 1, un: '', esp: '' });
@@ -933,7 +937,7 @@ function calcular(p) {
   const vistos = new Set(), alertas = al.filter(x => { x.txt = x.txt.replace(/(\d)\.(\d)/g, '$1,$2'); if (vistos.has(x.txt)) return false; vistos.add(x.txt); return true; });
   av.forEach((x, i) => av[i] = x.replace(/(\d)\.(\d)/g, '$1,$2'));
   const avisos = av.filter((x, i) => av.indexOf(x) === i);
-  return { p, eFr, led: ledR, vidros, cava: cv, W, D, H, forro, nichos, WiF, HiF, bau: bauR, pas, pasE, hPasB, hPasC, tampP, Wi, Hi, Din, Dcx, t, tf, tfN, emb, portasExt, hRod, rp, bs, recorte: rp ? recorte : null, lb, paredeFix, mesaFix, tE, sob, andares, prats, colunas, nCol, divCol, cadDiv, cadFundo, cadPint, nGavInt, gis, pratsDiv, usin, portas, pints, suportes, cabs, nPor, eP, ePN: perfP ? 18 : o.t, pecas: lista, gav, gavs, ferragens: F, fita, fitaC, fix, cad, nTp, tGrid, kg: r1(kg), total, alertas, avisos, chapas, idDe, nGav, nDiv, forno };
+  return { p, eFr, led: ledR, vidros, cava: cv, W, D, H, forro, nichos, WiF, HiF, bau: bauR, pas, pasE, hPasB, hPasC, tampP, Wi, Hi, Din, Dcx, t, tf, tfN, emb, portasExt, hRod, rp, bs, recorte: rp ? recorte : null, lb, td, tt, paredeFix, mesaFix, tE, sob, andares, prats, colunas, nCol, divCol, cadDiv, cadFundo, cadPint, nGavInt, gis, pratsDiv, usin, portas, pints, suportes, cabs, nPor, eP, ePN: perfP ? 18 : o.t, pecas: lista, gav, gavs, ferragens: F, fita, fitaC, fix, cad, nTp, tGrid, kg: r1(kg), total, alertas, avisos, chapas, idDe, nGav, nDiv, forno };
 }
 
 function nomeAndar(a, g) { const nc = g ? g.nc : a.n, nl = g ? g.nl : (a.lin || 1); if (a.tipo === 'gavetas' && a.unica && !a.interno) return `porta-temperos (frente única com ${nl} cesto${nl > 1 ? 's' : ''})`; return a.tipo === 'gavetas' ? (nc * nl === 1 ? '1 gaveta' : nc > 1 && nl > 1 ? `${nc * nl} gavetas (${nc} lado a lado × ${nl} empilhadas)` : nl > 1 ? `${nl} gavetas empilhadas` : nc ? `${nc} gavetas lado a lado` : 'gavetas') : a.tipo === 'forno' ? 'nicho do forno' : (a.tipo === 'portas' ? ((a._np || a.np || 0) === 1 ? '1 porta' : (a._np || a.np) ? (a._np || a.np) + ' portas' : 'portas') : 'vão aberto') + (a.tipo === 'vao' && a.nv > 1 && !a.pint && !a.cab ? ` dividido em ${a.nv} nichos` : '') + (a.pint ? `, ${a.pint} prateleira${a.pint > 1 ? 's' : ''} dentro` : '') + (a.cab ? ', cabideiro' : ''); }
@@ -1416,7 +1420,7 @@ function verificar(R) {
   (R.mods || [R]).forEach(r => {
     const p = r.p, o = p.opt, t = r.t, nm = r.mod ? r.mod.nome + ': ' : '';
     const lat = r.pecas.find(x => x.cod === 'lat'); const latL = lat ? (perto(lat.L, r.Dcx) ? lat.C : lat.L) : 0;
-    ok(lat && perto(latL + t + r.lb + (r.rp ? 0 : r.hRod) + r.tE + (r.hPasC || 0), p.A), `${nm}altura: lateral ${latL} + tampo ${t}${r.lb ? ` + base ${r.lb}` : ''} + base/rodízio ${r.rp ? 0 : r.hRod} + tamponamento ${r.tE}${r.hPasC ? ' + porta passante ' + r.hPasC : ''} = ${r1(latL + t + r.lb + (r.rp ? 0 : r.hRod) + r.tE + (r.hPasC || 0))} (móvel ${p.A})`);
+    ok(lat && perto(latL + r.tt + r.lb + (r.rp ? 0 : r.hRod) + r.tE + (r.hPasC || 0), p.A), `${nm}altura: lateral ${latL}${r.tt ? ' + tampo ' + t : ''}${r.lb ? ` + base ${r.lb}` : ''} + base/rodízio ${r.rp ? 0 : r.hRod} + tamponamento ${r.tE}${r.hPasC ? ' + porta passante ' + r.hPasC : ''} = ${r1(latL + r.tt + r.lb + (r.rp ? 0 : r.hRod) + r.tE + (r.hPasC || 0))} (móvel ${p.A})`);
     ok(perto(r.Wi + 2 * t, r.W) && perto(r.W + 2 * r.sob, p.L), `${nm}largura: ${r.Wi} por dentro + 2 laterais de ${t} = ${r.W}${r.sob ? ' + sobras do tamponamento' : ''} (móvel ${p.L})`);
     const pg = r.bau ? r.bau.pega : 0;
     if (r.bs) {   // base solta (Klaus 19/12): cabe embaixo da caixa, recuada do rodapé da casa, toda fitada, e o móvel continua com a altura pedida
