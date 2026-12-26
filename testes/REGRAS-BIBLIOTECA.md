@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 45 · 26/12/2026 (Brasília) · app 2026-12-19w**
+**Código REG-BIB · versão 46 · 26/12/2026 (Brasília) · app 2026-12-19x**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -294,5 +294,6 @@ O teste roda para cada um dos 39 modelos, na chapa de 1850 e na de 1830, e em 15
 - **E10. Caixote e fios do LED.** O caixote fica a 30 mm de cada lateral (a dobradiça entra 25), a 15 mm do fundo, e o espelho de trás a 40 mm do fundo (`a.fios`, `EST_FIOS`), para os fios passarem. Na cristaleira toda de vidro, as gavetas aparecem pelo vidro e a parte de baixo fica sem LED.
 - **E11. Caixote no 3D (todo móvel).** As peças do caixote aparecem no 3D e a trava confere cada uma com a lista de corte.
 - **E12. Fechamento das caixas empilhadas (Klaus, 26/12, app 19w; troca a regra da 19u).** Na estante da sala, todas as caixas são fechadas por dentro: tampo e base entre as laterais, e as laterais inteiras, de cima a baixo (`opt.caixaDentro`, resultado `r.td`). De lado só se vê a lateral. O tampo tem a medida da base, com fita só na frente; a lateral leva fita em cima quando não há outra caixa nem tamponamento sobre ela. Os parafusos entram pela lateral, na ponta do tampo; no lado que aparece, tapa-furo ou cantoneira por dentro. O tamanho de fora, os vãos e o número de parafusos não mudam. Não vale com baú, forro ou travessas. Outros jeitos, na opção "Fechamento das caixas": de ponta a ponta (`opt.baseFora`, `r.lb`, o da 19u) e só a base por dentro. Os outros móveis continuam como estavam até a revisão de cada um. Projeto salvo não muda sozinho.
+- **E14. Fundo da estante por dentro (Klaus, 26/12, app 19x).** Nas 7 caixas o fundo é embutido, entre as laterais, o tampo e a base. Nas 4 de cima é sempre a chapa da caixa (18 mm), que segura na parede e leva o canal dos fios. Nas 3 de baixo são 3 jeitos (`MOVEL.estanteFundo`): 18 mm, o padrão (`fundo.auto`, segue a chapa da caixa), preso com parafuso e cantoneira; 9 mm, só cantoneira, porque o parafuso pela borda racha chapa fina; e 6 mm por trás, o de antes. Escolhido 18 e não 15: não obriga a comprar outra chapa. Os fios do LED entram na caixa de baixo por um entalhe na borda de cima do fundo. O caixote das gavetas guarda os 15 mm dos fios contados da frente do fundo. Projeto salvo não muda sozinho.
 - **E13. Plano de corte mais econômico (26/12, app 19u, todo móvel).** O app monta o plano de 4 jeitos (`planoCorte`: peça até 30, 45, 60 ou 100 cm mais curta que a faixa) e fica com o que gasta menos chapa. No empate, vale o de antes. As peças não mudam, só o lugar delas na chapa.
-- Testes: a trava confere rasgo, vidro, vão da TV, buffet, profundidade e caixote. O teste de sabotagem tem 14 erros de propósito sobre isso.
+- Testes: a trava confere rasgo, vidro, vão da TV, buffet, profundidade e caixote. O teste de sabotagem tem 16 erros de propósito sobre isso.

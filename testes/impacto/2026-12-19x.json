@@ -1,0 +1,70 @@
+{
+ "versao": "2026-12-19x",
+ "pedido": "Estante da sala: fundo das caixas de baixo por dentro, mais grosso, para prender com parafuso ou cantoneira (Klaus, 26/12)",
+ "respostas": {
+  "pecas": {
+   "n": "d80f4c7b",
+   "txt": "Só a estante mudou. As 3 caixas de baixo trocam o fundo de 6 mm por trás por um de 18 mm entre as laterais; laterais 6 mm mais fundas, tampo e base juntos à lateral, prateleiras, divisórias e caixote das gavetas 12 mm menos fundos. Lista lida em todas as combinações. Fundo segue sem fita, porque não aparece."
+  },
+  "plano": {
+   "n": "ac6c45fb",
+   "txt": "Só a estante mudou. As 3 caixas de baixo trocam o fundo de 6 mm por trás por um de 18 mm entre as laterais; laterais 6 mm mais fundas, tampo e base juntos à lateral, prateleiras, divisórias e caixote das gavetas 12 mm menos fundos. Lista lida em todas as combinações. Fundo segue sem fita, porque não aparece."
+  },
+  "fita": {
+   "n": "7c884aa6",
+   "txt": "Só a estante mudou. As 3 caixas de baixo trocam o fundo de 6 mm por trás por um de 18 mm entre as laterais; laterais 6 mm mais fundas, tampo e base juntos à lateral, prateleiras, divisórias e caixote das gavetas 12 mm menos fundos. Lista lida em todas as combinações. Fundo segue sem fita, porque não aparece."
+  },
+  "ferragens": {
+   "n": "969e84c8",
+   "txt": "Só a estante: parafusos 4 × 40 a mais, que entram na borda do fundo de 18 mm. O custo segue as chapas e os parafusos novos. Na primeira versão isto mexia em outros 10 móveis; foi corrigido e agora nenhum outro muda."
+  },
+  "custo": {
+   "n": "94ee3882",
+   "txt": "Só a estante: parafusos 4 × 40 a mais, que entram na borda do fundo de 18 mm. O custo segue as chapas e os parafusos novos. Na primeira versão isto mexia em outros 10 móveis; foi corrigido e agora nenhum outro muda."
+  },
+  "recados": {
+   "n": "a8747022",
+   "txt": "Documentos refeitos com as medidas novas e o fundo embutido. Passo do fundo lido no manual: linha a 9 mm da borda, parafusos e cadeirinhas; aviso de parafuso curto no fundo de 9 mm; entalhe no fundo para os fios do LED."
+  },
+  "loja": {
+   "n": "cf5f4334",
+   "txt": "Documentos refeitos com as medidas novas e o fundo embutido. Passo do fundo lido no manual: linha a 9 mm da borda, parafusos e cadeirinhas; aviso de parafuso curto no fundo de 9 mm; entalhe no fundo para os fios do LED."
+  },
+  "pedido": {
+   "n": "a3aa16f1",
+   "txt": "Documentos refeitos com as medidas novas e o fundo embutido. Passo do fundo lido no manual: linha a 9 mm da borda, parafusos e cadeirinhas; aviso de parafuso curto no fundo de 9 mm; entalhe no fundo para os fios do LED."
+  },
+  "manual": {
+   "n": "8b520e87",
+   "txt": "Documentos refeitos com as medidas novas e o fundo embutido. Passo do fundo lido no manual: linha a 9 mm da borda, parafusos e cadeirinhas; aviso de parafuso curto no fundo de 9 mm; entalhe no fundo para os fios do LED."
+  },
+  "roteiro": {
+   "n": "e51c6bb2",
+   "txt": "Documentos refeitos com as medidas novas e o fundo embutido. Passo do fundo lido no manual: linha a 9 mm da borda, parafusos e cadeirinhas; aviso de parafuso curto no fundo de 9 mm; entalhe no fundo para os fios do LED."
+  },
+  "etiquetas": {
+   "n": "0b45cdc9",
+   "txt": "Documentos refeitos com as medidas novas e o fundo embutido. Passo do fundo lido no manual: linha a 9 mm da borda, parafusos e cadeirinhas; aviso de parafuso curto no fundo de 9 mm; entalhe no fundo para os fios do LED."
+  },
+  "ficha": {
+   "n": "0b2fae0f",
+   "txt": "Documentos refeitos com as medidas novas e o fundo embutido. Passo do fundo lido no manual: linha a 9 mm da borda, parafusos e cadeirinhas; aviso de parafuso curto no fundo de 9 mm; entalhe no fundo para os fios do LED."
+  },
+  "junto": {
+   "n": "c24ddddd",
+   "txt": "Documentos refeitos com as medidas novas e o fundo embutido. Passo do fundo lido no manual: linha a 9 mm da borda, parafusos e cadeirinhas; aviso de parafuso curto no fundo de 9 mm; entalhe no fundo para os fios do LED."
+  },
+  "des2d": {
+   "n": "3cd0397b",
+   "txt": "Conferido na tela: fundo entre as laterais, tamanho de fora igual. Foto da biblioteca refeita."
+  },
+  "des3d": {
+   "n": "b85f5367",
+   "txt": "Conferido na tela: fundo entre as laterais, tamanho de fora igual. Foto da biblioteca refeita."
+  },
+  "celular": {
+   "n": "947f2db8",
+   "txt": "Aberto em celular e computador, nos 3 jeitos do fundo, sem erro nem sobra de largura, e no link do cliente."
+  }
+ }
+}

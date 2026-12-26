@@ -28,6 +28,8 @@ const VARIANTES = {
   chapaFina: o => { o.reais = { 15: 14.3, 18: 17.3, 6: 5.6, 9: 8.5, 3: 2.7, 25: 24.3 }; o.corredica = Object.assign({}, OCULTA); },   // medidas reais: chapa mais fina que o nome
   chapaGrossa: o => { o.reais = { 15: 15.7, 18: 18.7, 6: 6.4, 9: 9.5, 3: 3.3, 25: 25.7 }; },
   encontro: o => { o.caixaDentro = false; o.baseFora = true; },   // caixas empilhadas: tampo e base de ponta a ponta
+  fundoFino: o => { if (!o.parede && !(o.bau && o.bau.usa) && !(o.forro && o.forro.usa)) o.fundo = { tipo: 'embutido', esp: 9 }; },   // fundo de 9 mm por dentro
+  fundoFora: o => { if (!o.parede && !(o.bau && o.bau.usa) && !(o.forro && o.forro.usa)) o.fundo = { tipo: 'sobreposto', esp: 6 }; },   // fundo por trás: na estante, o jeito antigo
   porDentro: o => { o.caixaDentro = !o.caixaDentro; },   // tampo e base entre as laterais nos que não têm; na estante, o jeito antigo
   tampo: o => { if (!o.parede && !(o.bau && o.bau.usa)) o.tamp = { usa: true, esp: 18, sobra: 10, fr: true }; }
 };
