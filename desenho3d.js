@@ -20,8 +20,9 @@
     if (o.rodizio && o.rodizio.usa) [[sob + 60, 60], [sob + r.W - 60, 60], [sob + 60, Dcx - 60], [sob + r.W - 60, Dcx - 60]].forEach(([cx, cz]) => { B(cx - 35, hR - 8, cz - 35, 70, 8, 70, 0x555555); out.push({ roda: true, x: ox + cx, y: oy + (o.rodizio.roda || 50) / 2, z: cz, r: (o.rodizio.roda || 50) / 2 }); });
     // cod: a peça da lista que a caixa 3D mostra; o teste confere que a cor do 3D é a cor da peça (Klaus 19/12)
     const L = { cod: 'lat' };
-    if (r.rp) { B(sob, 0, 0, t, r.H - t + hR, Dcx, undefined, L); B(sob + r.W - t, 0, 0, t, r.H - t + hR, Dcx, undefined, L); B(X(0), 0, Dcx - (o.rodape && o.rodape.recuo != null ? +o.rodape.recuo : 30) - t, r.Wi, hR, t, CC.rod ? corF : cor, { cod: 'rodape' }); B(X(0), 0, r.recorte ? r.recorte.e : 0, r.Wi, hR, t, o.costas ? cor : corIn, { cod: 'rodapeT' }); }
-    else { const lb = r.lb || 0; B(sob, by + lb, 0, t, r.H - t - lb, Dcx, undefined, L); B(sob + r.W - t, by + lb, 0, t, r.H - t - lb, Dcx, undefined, L); }
+    const tt = r.td ? 0 : t;   // caixa fechada por dentro: a lateral vai até em cima
+    if (r.rp) { B(sob, 0, 0, t, r.H - tt + hR, Dcx, undefined, L); B(sob + r.W - t, 0, 0, t, r.H - tt + hR, Dcx, undefined, L); B(X(0), 0, Dcx - (o.rodape && o.rodape.recuo != null ? +o.rodape.recuo : 30) - t, r.Wi, hR, t, CC.rod ? corF : cor, { cod: 'rodape' }); B(X(0), 0, r.recorte ? r.recorte.e : 0, r.Wi, hR, t, o.costas ? cor : corIn, { cod: 'rodapeT' }); }
+    else { const lb = r.lb || 0; B(sob, by + lb, 0, t, r.H - tt - lb, Dcx, undefined, L); B(sob + r.W - t, by + lb, 0, t, r.H - tt - lb, Dcx, undefined, L); }
     if (r.bs) { const b = r.bs, cb = CC.rod ? corF : cor, x0 = sob + b.recL, z0 = (emb ? 0 : -tf) + b.recT;   // base solta: quadro recuado embaixo da caixa (frente, trás, lados e travessas)
       B(x0, 0, z0, b.Wb, b.h, t, cb, { cod: 'bsT' }); B(x0, 0, z0 + b.Db - t, b.Wb, b.h, t, cb, { cod: 'bsF' }); B(x0, 0, z0 + t, t, b.h, b.Ls, cb, { cod: 'bsLE' }); B(x0 + b.Wb - t, 0, z0 + t, t, b.h, b.Ls, cb, { cod: 'bsLD' });
       b.xTr.forEach(x => B(x0 + x - t / 2, 0, z0 + t, t, b.h, b.Ls, corIn, { cod: 'bsTr' })); }
@@ -34,7 +35,7 @@
       B(X(0), by + bz.a.y0, Dcx - t, r.Wi, bz.hF, t, undefined, { cod: 'bauF' });
     }
     else if (o.travessas) { B(sob, by + r.H - t, 0, r.W, t, 100, undefined, { cod: 'tampo' }); B(sob, by + r.H - t, Dcx - 100, r.W, t, 100, undefined, { cod: 'tampo' }); }
-    else B(sob, by + r.H - t, 0, r.W, t, Dcx, undefined, { cod: 'tampo' });
+    else B(r.td ? X(0) : sob, by + r.H - t, 0, r.td ? r.Wi : r.W, t, Dcx, undefined, { cod: 'tampo' });
     B(r.lb ? sob : X(0), by, 0, r.lb ? r.W : r.Wi, t, Dcx, undefined, { cod: 'base' });
     // fundo, com o recorte da grelha e o furo do plugue atrás do forno (mesmas medidas do desenho 2D)
     const furos = [], f = r.forno;

@@ -1,0 +1,86 @@
+{
+ "versao": "2026-12-19w",
+ "pedido": "Estante da sala: fechar todos os caixotes por dentro, com tampo e base entre as laterais inteiras (Klaus, 26/12)",
+ "respostas": {
+  "pecas": {
+   "n": "1b783782",
+   "txt": "Só a estante mudou como sai pronta: 7 caixas com tampo e base na largura de dentro e laterais inteiras; mesmas chapas (7 + 1 de 18 mm e 2 de 6 mm). Nos outros móveis a mudança aparece só no teste com a opção nova ligada; como saem hoje, as peças são iguais."
+  },
+  "plano": {
+   "n": "b5f573d8",
+   "txt": "Só a estante mudou como sai pronta: 7 caixas com tampo e base na largura de dentro e laterais inteiras; mesmas chapas (7 + 1 de 18 mm e 2 de 6 mm). Nos outros móveis a mudança aparece só no teste com a opção nova ligada; como saem hoje, as peças são iguais."
+  },
+  "fita": {
+   "n": "bec20ca5",
+   "txt": "Só a estante mudou como sai pronta: 7 caixas com tampo e base na largura de dentro e laterais inteiras; mesmas chapas (7 + 1 de 18 mm e 2 de 6 mm). Nos outros móveis a mudança aparece só no teste com a opção nova ligada; como saem hoje, as peças são iguais."
+  },
+  "ferragens": {
+   "n": "27d2a954",
+   "txt": "Só a estante mudou como sai pronta: 7 caixas com tampo e base na largura de dentro e laterais inteiras; mesmas chapas (7 + 1 de 18 mm e 2 de 6 mm). Nos outros móveis a mudança aparece só no teste com a opção nova ligada; como saem hoje, as peças são iguais."
+  },
+  "custo": {
+   "n": "60554aed",
+   "txt": "Só a estante mudou como sai pronta: 7 caixas com tampo e base na largura de dentro e laterais inteiras; mesmas chapas (7 + 1 de 18 mm e 2 de 6 mm). Nos outros móveis a mudança aparece só no teste com a opção nova ligada; como saem hoje, as peças são iguais."
+  },
+  "des2d": {
+   "n": "a5052db8",
+   "txt": "Conferido na tela, no 3D de lado e no desenho antes e depois: a lateral vai inteira e a emenda vira uma linha só. Etiquetas e plano junto com as medidas novas."
+  },
+  "des3d": {
+   "n": "1e5262b5",
+   "txt": "Conferido na tela, no 3D de lado e no desenho antes e depois: a lateral vai inteira e a emenda vira uma linha só. Etiquetas e plano junto com as medidas novas."
+  },
+  "junto": {
+   "n": "b73b7f24",
+   "txt": "Conferido na tela, no 3D de lado e no desenho antes e depois: a lateral vai inteira e a emenda vira uma linha só. Etiquetas e plano junto com as medidas novas."
+  },
+  "etiquetas": {
+   "n": "fb5d4a8d",
+   "txt": "Conferido na tela, no 3D de lado e no desenho antes e depois: a lateral vai inteira e a emenda vira uma linha só. Etiquetas e plano junto com as medidas novas."
+  },
+  "loja": {
+   "n": "93f7143e",
+   "txt": "O recado das bases mais largas saiu porque agora tampo e base têm a mesma medida e a mesma fita; não há exceção para a loja decorar. A lista diz Tampo (entre as laterais)."
+  },
+  "pedido": {
+   "n": "67091ab6",
+   "txt": "O recado das bases mais largas saiu porque agora tampo e base têm a mesma medida e a mesma fita; não há exceção para a loja decorar. A lista diz Tampo (entre as laterais)."
+  },
+  "recados": {
+   "n": "c3dadd1b",
+   "txt": "O recado das bases mais largas saiu porque agora tampo e base têm a mesma medida e a mesma fita; não há exceção para a loja decorar. A lista diz Tampo (entre as laterais)."
+  },
+  "lojista": {
+   "n": "cf15f999",
+   "txt": "O recado das bases mais largas saiu porque agora tampo e base têm a mesma medida e a mesma fita; não há exceção para a loja decorar. A lista diz Tampo (entre as laterais)."
+  },
+  "manual": {
+   "n": "b1eed134",
+   "txt": "Passo novo Tampo na lateral esquerda, faixa do tampo na figura e nas marcações da lateral, parafusos contados de novo, e como prender por dentro com cantoneira. De quebra, em todos os móveis: some o calço de 0 mm e a lista de medidas ganha o e antes da última."
+  },
+  "montador": {
+   "n": "cad52a75",
+   "txt": "Passo novo Tampo na lateral esquerda, faixa do tampo na figura e nas marcações da lateral, parafusos contados de novo, e como prender por dentro com cantoneira. De quebra, em todos os móveis: some o calço de 0 mm e a lista de medidas ganha o e antes da última."
+  },
+  "saiu": {
+   "n": "6ceb9c98",
+   "txt": "A opção Encontro das caixas virou Fechamento das caixas, com 3 jeitos; a pergunta da Ajuda foi trocada pela nova e o manual aponta para ela."
+  },
+  "ajuda": {
+   "n": "38ab2f9b",
+   "txt": "A pergunta da Ajuda explica os 3 jeitos, como prender por dentro e que projeto salvo não muda sozinho; o manual do usuário manda deixar Por dentro."
+  },
+  "todos": {
+   "n": "777a18f3",
+   "txt": "Klaus pediu só na estante. Nos guarda-roupas (caixas empilhadas) fica como opção, desligada. Os outros esperam a revisão dele. Testes: variantes porDentro e encontro nos 40 móveis, 3 sabotagens novas, todas pegas."
+  },
+  "ligada": {
+   "n": "2d44b2d4",
+   "txt": "Klaus pediu só na estante. Nos guarda-roupas (caixas empilhadas) fica como opção, desligada. Os outros esperam a revisão dele. Testes: variantes porDentro e encontro nos 40 móveis, 3 sabotagens novas, todas pegas."
+  },
+  "celular": {
+   "n": "4179a990",
+   "txt": "Aberto em 412 px e 1280 px, nos 3 jeitos, sem erro nem sobra de largura, e no link do cliente."
+  }
+ }
+}

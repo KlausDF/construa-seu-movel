@@ -27,7 +27,8 @@ const VARIANTES = {
   mdf18: o => { o.t = 18; },
   chapaFina: o => { o.reais = { 15: 14.3, 18: 17.3, 6: 5.6, 9: 8.5, 3: 2.7, 25: 24.3 }; o.corredica = Object.assign({}, OCULTA); },   // medidas reais: chapa mais fina que o nome
   chapaGrossa: o => { o.reais = { 15: 15.7, 18: 18.7, 6: 6.4, 9: 9.5, 3: 3.3, 25: 25.7 }; },
-  encontro: o => { o.baseFora = !o.baseFora; },   // caixas empilhadas: base de ponta a ponta nos que não têm, entre as laterais na estante
+  encontro: o => { o.caixaDentro = false; o.baseFora = true; },   // caixas empilhadas: tampo e base de ponta a ponta
+  porDentro: o => { o.caixaDentro = !o.caixaDentro; },   // tampo e base entre as laterais nos que não têm; na estante, o jeito antigo
   tampo: o => { if (!o.parede && !(o.bau && o.bau.usa)) o.tamp = { usa: true, esp: 18, sobra: 10, fr: true }; }
 };
 // estante da sala: nas variações de corrediça e fundo de gaveta, troca a prateleira de baixo por gavetas (3 no café, 4 na cristaleira). Sem isso elas não testariam nada nela
