@@ -67,6 +67,8 @@ const ERROS = [
   c('caixa por dentro: tampo cortado na largura de fora', "'Tampo (entre as laterais)') + (ldO.tampo ? comL : ''), Wi,", "'Tampo (entre as laterais)') + (ldO.tampo ? comL : ''), W,", 'estanteSala'),
   c('caixa por dentro: lateral ainda descontando o tampo', 'tt = td ? 0 : t;', 'tt = t;', 'estanteSala'),
   c('caixa por dentro: uma caixa de cima ficou com o tampo por fora', 'const td = !!o.caixaDentro &&', 'const td = !!o.caixaDentro && !!o._acima &&', 'estanteSala'),
+  c('estante: fundo por dentro cortado na largura de fora', "(com canal dos fios do LED nas costas)' : ''), Wi, Hi, tf", "(com canal dos fios do LED nas costas)' : ''), W, H, tf", 'estanteSala'),
+  c('estante: caixas de baixo com o fundo fino por trás de novo', "if (o.fundo.auto) o.fundo.esp = o.t >= 18 ? 18 : 15;", "if (o.fundo.auto) o.fundo = { tipo: 'sobreposto', esp: 6, auto: true };", 'estanteSala'),
   c('estante: mais funda que o pedido, sem descontar a porta', 'P: r1(e.prof - fr)', 'P: r1(e.prof)', 'estanteSala'),
 ];
 const MOV = ['gaveteiro', 'buffet', 'temperos', 'bau', 'ilha2'];

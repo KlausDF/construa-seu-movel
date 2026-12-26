@@ -170,6 +170,10 @@ if (!process.env.SO || process.env.SO.split(',').includes('zero')) { const med =
   ok(F.mods.filter(r => r.mod.parte !== 'baixo').every(r => r.lb === r.t && pc(r, 'base').L === pc(r, 'tampo').L) && F.mods.every(r => !r.td), 'caixas de ponta a ponta (projeto da 19u): mudou sozinho');
   ok(V.mods.every(r => !r.lb && !r.td && igual(pc(r, 'base').L, r.Wi) && igual(pc(r, 'tampo').L, r.W)), 'caixas do projeto antigo: mudou sozinho');
   ok(med(V) === med(R) && med(F) === med(R), 'fechamento das caixas: o tamanho ou o vão mudou');
+  // fundo por dentro nas 7 caixas (Klaus 26/12); 9 mm só com cantoneira; projeto salvo com o fundo de 6 mm não muda sozinho
+  ok(R.mods.every(r => r.emb && igual(pc(r, 'fundo').L * pc(r, 'fundo').C, r.Wi * r.Hi) && r.tfN === 18 && r.fix.nFundoP > 0), 'fundo da estante: não está por dentro nas 7 caixas');
+  const fd = v => { const q = JSON.parse(JSON.stringify(p)); MOVEL.estanteFundo(q, v); return MOVEL.calcProjeto(q); }, bx = Q => Q.mods.filter(r => r.mod.parte === 'baixo'), F9 = fd('fino'), F6 = fd('fora'), G = fd('grosso');
+  ok(bx(F9).every(r => r.emb && r.tfN === 9 && !r.fix.nFundoP && r.cadFundo > 0) && bx(F6).every(r => !r.emb && r.tfN === 6) && bx(G).every(r => r.emb && r.tfN === 18) && [F9, F6, G].every(Q => !Q.alertas.length && SEGURANCA.conferir(Q).ok && med(Q) === med(R)), 'fundo da estante: um dos 3 jeitos não fecha');
   ['roupeiro2', 'roupeiro4', 'roupeiro6'].forEach(id => { const g = MODELOS.criar(id), A = MOVEL.calcProjeto(g), B = jeito(g, 0, 1), C = jeito(g, 1, 0); ok(A.mods.every(r => !r.lb && !r.td) && B.mods.some(r => r.lb) && B.mods.every(r => !r.lb || r.p.opt._abaixo) && C.mods.every(r => r.td) && [B, C].every(Q => !Q.alertas.length && SEGURANCA.conferir(Q).ok), 'fechamento das caixas em ' + id); }); }
 console.log(resumo.join('\\n'));
 const vistos = {}; falhas.forEach(f => { const k = f.replace(/[0-9.,]+/g, '#').replace(/\\(variação #\\)/, ''); if (!vistos[k]) { vistos[k] = 1; console.log('  ✗ ' + f); } });
