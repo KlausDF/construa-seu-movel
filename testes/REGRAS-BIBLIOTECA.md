@@ -33,6 +33,28 @@ Pedido do Klaus: ao criar ou mudar um móvel, conferir se a mudança atrapalhou 
 
 **S6. 3D.** Raio-X: chapas de fora transparentes; caixa da gaveta laranja, corrediça vermelha, prateleira e divisória verdes. Peça nova de dentro precisa de `cod` para ganhar cor. O giro vai até ver o móvel por baixo.
 
+## G. Guardião de impacto (Klaus, 25/12)
+
+Pedido do Klaus: em tudo que for novo, verificar o impacto no app inteiro, apontar o que precisa atualizar, fazer, e sempre mostrar a ele o que o pedido impactou.
+
+**G1. Quando roda.** Em todo pedido que muda o app, antes de publicar: `node testes/guardiao.js`. A rotina (parte S) também roda e não libera com ponto em aberto. O GitHub roda de novo no pull request.
+
+**G2. O que ele mede sozinho.** Monta todos os móveis em todas as combinações de `VARIANTES`, na versão que está no ar e na nova, e compara: peças, plano de corte, fita, ferragens, avisos, prova real, recados para a loja, desenho 2D, 3D, custo, cada documento, o plano junto com móvel espelhado, e os projetos já salvos (feitos na versão antiga e abertos na nova).
+
+**G3. O que ele cobra.**
+- Só o conserto resolve: versão nova nos 3 lugares, arquivo novo no uso sem internet, Ajuda ou manual citando botão que não existe mais.
+- Precisa de resposta escrita: cada área que mudou; o que saiu do app; Ajuda e manual para cada novidade; dado novo na cópia entre aparelhos; regra e erro de propósito para conta nova; e, em opção, móvel ou documento novo, se vale para todos os móveis, se o lojista e o montador entendem, se os testes montam com a novidade ligada, e se a tela do celular foi aberta.
+
+**G4. Passo a passo.**
+1. Guardar o pedido: `node testes/guardiao.js --pedido "..."`.
+2. Fazer a mudança e rodar o guardião. Ler cada ponto e atualizar o que faltar.
+3. Responder: `node testes/guardiao.js --responder pecas,fita "o que foi feito, ou por que está certo assim"`. Nunca responder sem ter conferido. Se o ponto mudar depois, a resposta vence e ele pergunta de novo.
+4. Mandar ao Klaus o resumo, em português fácil, e pôr no pull request a saída de `node testes/guardiao.js --klaus`.
+
+As respostas ficam em `testes/impacto/<versão do app>.json` e vão junto no commit. Opção nova entra desligada: para ele medir com ela ligada, acrescentar uma linha em `VARIANTES` (`testes/comum.js`).
+
+**G5. O que ele não vê:** se a tela ficou bonita e fácil, e se a resposta escrita é verdadeira. Isso continua sendo conferido olhando o app.
+
 ## P. Prova real do corte (Klaus, 25/12, app 19r)
 
 Pedido do Klaus: provar, antes de cortar, que o que vai para a serra funciona. Vale para todos os móveis, para todo modelo novo e para todo móvel que o usuário criar.
