@@ -1,0 +1,10 @@
+{
+ "versao": "2026-12-19v",
+ "pedido": "Arrastar o móvel no 3D com dois dedos, para os lados e para cima e para baixo (Klaus, 26/12)",
+ "respostas": {
+  "celular": {
+   "n": "d9a6dbaa",
+   "txt": "Aberto em 412 px e 1280 px e no link do cliente: dois dedos arrastam para os lados, para cima e para baixo, a pinça aproxima junto, um dedo gira; no mouse, botão direito ou Shift. O limite não deixa o móvel sumir, e Enquadrar volta ao começo. Texto na tela, no manual (versão 3) e pergunta nova na Ajuda."
+  }
+ }
+}

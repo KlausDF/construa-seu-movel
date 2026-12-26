@@ -2,7 +2,7 @@
 // As peças saem das mesmas contas do desenho 2D: medidas em mm, x da esquerda, y do chão, z de trás para a frente.
 (function (root) {
   const CORES = { Branco: 0xf2f1ec, Preto: 0x2a2a2c, Cinza: 0x8d9096, Fendi: 0xb5a294, 'Cor lisa': 0x5f7f9c, Amadeirado: 0xb98552 };
-  const laco = {}; let zoom = false, THREE = null, tamMov = null, cena, cam, rend, grupo, alvo, esf = { th: -0.6, ph: 1.15, r: 3000 }, el = null, rodando = true, ultimo = null, aberto = false;
+  const laco = {}; let zoom = false, THREE = null, tamMov = null, cena, cam, rend, grupo, alvo, desl, esf = { th: -0.6, ph: 1.15, r: 3000 }, el = null, rodando = true, ultimo = null, aberto = false;
 
   function carregar() {
     if (root.THREE) { THREE = root.THREE; return Promise.resolve(); }
@@ -241,7 +241,7 @@
     });
     const eS = estE, aS = estA; estE = 0; pose();
     const caixaT = new THREE.Box3().setFromObject(grupo), tam = caixaT.getSize(new THREE.Vector3());
-    alvo = caixaT.getCenter(new THREE.Vector3());
+    alvo = caixaT.getCenter(new THREE.Vector3()); desl = new THREE.Vector3();
     // explodido: a peça mais baixa desce 0,55 × a distância ao centro; sobe tudo o bastante para ela ficar 4 cm acima do piso
     subE = mov.filter(q => !q.pistao).reduce((m, q) => Math.max(m, -(q.c.y + 0.55 * ((q.bloco ? q.bloco.c[1] : q.c.y) - alvo.y) - (q.hy || 0))), 0); if (subE > 0) subE += 40;
     estE = eS; estA = aS; pose();
@@ -253,7 +253,14 @@
   }
   let folgaK = 1;   // caixas soltas uma acima da outra ocupam altura e fundo: a câmera fica um pouco mais longe
   function distancia() { const a = Math.min(1.4, cam.aspect || 1); return Math.max(tamMov.y, Math.hypot(tamMov.x, tamMov.z) / a) * 2.1 * folgaK * (1 + 0.8 * alvoE); }
-  function posCam() { const s = Math.sin(esf.ph), d = esf.r * (1 + 0.35 * Math.max(0, Math.min(1, esf.ph - 1.5))); cam.position.set(alvo.x + d * s * Math.sin(esf.th), alvo.y + d * Math.cos(esf.ph), alvo.z + d * s * Math.cos(esf.th)); cam.lookAt(alvo); }
+  const distCam = () => esf.r * (1 + 0.35 * Math.max(0, Math.min(1, esf.ph - 1.5)));
+  function posCam() { const s = Math.sin(esf.ph), d = distCam(), c = alvo.clone().add(desl); cam.position.set(c.x + d * s * Math.sin(esf.th), c.y + d * Math.cos(esf.ph), c.z + d * s * Math.cos(esf.th)); cam.lookAt(c); }
+  // arrastar o móvel (Klaus 26/12): dois dedos, ou o botão direito do mouse (ou Shift). O móvel segue o dedo, de qualquer ângulo. O limite não deixa ele sumir da tela
+  function arrastar(dx, dy) {
+    const k = 2 * distCam() * Math.tan(cam.fov * Math.PI / 360) / (rend.domElement.clientHeight || 360), e = 1 + alvoE; cam.updateMatrix();
+    desl.addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrix, 0), -dx * k).addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrix, 1), dy * k);
+    ['x', 'y', 'z'].forEach(a => { const m = tamMov[a] / 2 * e; desl[a] = Math.max(-m, Math.min(m, desl[a])); }); zoom = true;
+  }
 
   function iniciar(box) {
     cena = new THREE.Scene(); cena.background = new THREE.Color(0xf7f8fa);
@@ -263,16 +270,18 @@
     const sol2 = new THREE.DirectionalLight(0xffffff, 0.25); sol2.position.set(-2000, 1000, -1000); cena.add(sol2);
     const sol3 = new THREE.DirectionalLight(0xffffff, 0.35); sol3.position.set(800, -3000, 1200); cena.add(sol3);   // clareia a parte de baixo
     rend = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); rend.setPixelRatio(Math.min(2, root.devicePixelRatio || 1));
-    // girar com o dedo ou o mouse; pinça ou roda para aproximar
-    const pts = new Map(); let d0 = 0;
+    // girar com um dedo ou o mouse; dois dedos arrastam e aproximam (pinça); no mouse, a roda aproxima e o botão direito arrasta
+    const pts = new Map(); let d0 = 0, m0 = null;
+    const pinca = () => { const [a, b] = [...pts.values()]; return [Math.hypot(a[0] - b[0], a[1] - b[1]), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]]; };
     const cv = rend.domElement; cv.style.touchAction = 'none';
-    cv.addEventListener('pointerdown', e => { rodando = false; pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointerdown', e => { rodando = false; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) [d0, m0] = pinca(); cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const [x, y] = pts.get(e.pointerId);
-      if (pts.size === 1) { esf.th -= (e.clientX - x) * 0.008; esf.ph = Math.max(0.2, Math.min(2.85, esf.ph - (e.clientY - y) * 0.006)); }
+      if (pts.size === 1 && (e.buttons & 6 || e.shiftKey)) arrastar(e.clientX - x, e.clientY - y);
+      else if (pts.size === 1) { esf.th -= (e.clientX - x) * 0.008; esf.ph = Math.max(0.2, Math.min(2.85, esf.ph - (e.clientY - y) * 0.006)); }
       pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0) { zoom = true; } if (d0) esf.r = Math.max(500, Math.min(30000, esf.r * d0 / d)); d0 = d; }
+      if (pts.size === 2) { const [d, m] = pinca(); if (d0) { zoom = true; } if (d0) esf.r = Math.max(500, Math.min(30000, esf.r * d0 / d)); d0 = d; if (m0) arrastar(m[0] - m0[0], m[1] - m0[1]); m0 = m; }
       posCam(); });
-    const solta = e => { pts.delete(e.pointerId); d0 = 0; }; cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', solta);
+    const solta = e => { pts.delete(e.pointerId); d0 = 0; m0 = null; }; cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', solta); cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('wheel', e => { e.preventDefault(); rodando = false; zoom = true; esf.r = Math.max(500, Math.min(30000, esf.r * (e.deltaY > 0 ? 1.1 : 0.9))); posCam(); }, { passive: false });
   }
 
@@ -287,11 +296,11 @@
     const chave = JSON.stringify([R.p.L, R.p.A, R.p.P, R.p.opt, R.p.andares, R.p.colL, R.p.modulos, R.p.estante]), mudaX = raioX !== !!rx; raioX = !!rx;
     alvoA = abertas ? 1 : 0; alvoE = explod ? 1 : 0;
     if (chave !== ultimo) { const novo = ultimo === null; if (novo) { estA = alvoA; estE = alvoE; } montar(R, abertas); ultimo = chave; aberto = abertas; zoom = false; }
-    else if (mudaX) { const e0 = Object.assign({}, esf); montar(R, abertas); Object.assign(esf, e0); posCam(); }   // liga ou desliga sem mexer no ângulo nem no zoom
+    else if (mudaX) { const e0 = Object.assign({}, esf), l0 = desl; montar(R, abertas); Object.assign(esf, e0); desl = l0; posCam(); }   // liga ou desliga sem mexer no ângulo nem no zoom
     else if (!zoom && tamMov) { esf.r = distancia(); posCam(); }
     if (alvoA !== estA || alvoE !== estE) rodando = false;
     if (!laco.ativo) { laco.ativo = true; requestAnimationFrame(function passo(t) { if (!el || !el.isConnected) { laco.ativo = false; return; } passoAnim(t); if (rodando) { esf.th += 0.003; posCam(); } rend.render(cena, cam); requestAnimationFrame(passo); }); }
   }
-  function enquadrar() { if (!grupo) return; esf.th = -0.6; esf.ph = 1.15; zoom = false; esf.r = distancia(); rodando = false; posCam(); }
-  root.DESENHO3D = { RX, CORES, mostrar, enquadrar, caixas: todas, girar: v => { rodando = v; } };
+  function enquadrar() { if (!grupo) return; esf.th = -0.6; esf.ph = 1.15; zoom = false; desl.set(0, 0, 0); esf.r = distancia(); rodando = false; posCam(); }
+  root.DESENHO3D = { RX, CORES, mostrar, enquadrar, camera: () => ({ x: desl.x, y: desl.y, z: desl.z, r: esf.r, th: esf.th }), caixas: todas, girar: v => { rodando = v; } };
 })(typeof window !== 'undefined' ? window : globalThis);

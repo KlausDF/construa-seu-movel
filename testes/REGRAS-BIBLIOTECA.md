@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 43 · 26/12/2026 (Brasília) · app 2026-12-19u**
+**Código REG-BIB · versão 44 · 26/12/2026 (Brasília) · app 2026-12-19v**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -31,7 +31,7 @@ Pedido do Klaus: ao criar ou mudar um móvel, conferir se a mudança atrapalhou 
 
 **S5. O que a trava não vê:** erro de corte da loja, chapa trocada depois da medição e medida digitada errada dentro do limite. Confira as peças com a trena ao receber.
 
-**S6. 3D.** Raio-X: chapas de fora transparentes; caixa da gaveta laranja, corrediça vermelha, prateleira e divisória verdes. Peça nova de dentro precisa de `cod` para ganhar cor. O giro vai até ver o móvel por baixo.
+**S6. 3D.** Raio-X: chapas de fora transparentes; caixa da gaveta laranja, corrediça vermelha, prateleira e divisória verdes. Peça nova de dentro precisa de `cod` para ganhar cor. O giro vai até ver o móvel por baixo. Dois dedos (ou o botão direito do mouse) arrastam o móvel nos dois eixos da tela, e Enquadrar volta ao começo (Klaus, 26/12, app 19v).
 
 ## G. Guardião de impacto (Klaus, 25/12)
 
