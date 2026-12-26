@@ -1,0 +1,82 @@
+{
+ "versao": "2026-12-19u",
+ "pedido": "Deixar iguais as emendas entre as caixas da estante: a base da caixa de cima vai de ponta a ponta, como o tampo da caixa de baixo. Atualizar documentos, testes e os de guarda (Klaus, 26/12)",
+ "respostas": {
+  "pecas": {
+   "n": "41472c17",
+   "txt": "Só mudam a base e as laterais das caixas de cima: base 36 mm mais larga, com fita nas 2 pontas; laterais 18 mm mais curtas, sem fita embaixo. Lista lida inteira, trava e prova real conferidas. Nos guarda-roupas, só quando a pessoa liga a opção."
+  },
+  "fita": {
+   "n": "23a8a995",
+   "txt": "Só mudam a base e as laterais das caixas de cima: base 36 mm mais larga, com fita nas 2 pontas; laterais 18 mm mais curtas, sem fita embaixo. Lista lida inteira, trava e prova real conferidas. Nos guarda-roupas, só quando a pessoa liga a opção."
+  },
+  "etiquetas": {
+   "n": "149e7bf2",
+   "txt": "Só mudam a base e as laterais das caixas de cima: base 36 mm mais larga, com fita nas 2 pontas; laterais 18 mm mais curtas, sem fita embaixo. Lista lida inteira, trava e prova real conferidas. Nos guarda-roupas, só quando a pessoa liga a opção."
+  },
+  "plano": {
+   "n": "ac23be4c",
+   "txt": "Com as peças novas, a estante do Klaus gastaria 1 chapa a mais por 18 tiras pequenas. O plano de corte passou a testar 4 arrumações e ficar com a que gasta menos chapa. Nenhuma peça muda nos outros móveis, e 800 combinações comparadas: nenhuma gasta mais, várias gastam menos."
+  },
+  "custo": {
+   "n": "766788fc",
+   "txt": "Com as peças novas, a estante do Klaus gastaria 1 chapa a mais por 18 tiras pequenas. O plano de corte passou a testar 4 arrumações e ficar com a que gasta menos chapa. Nenhuma peça muda nos outros móveis, e 800 combinações comparadas: nenhuma gasta mais, várias gastam menos."
+  },
+  "roteiro": {
+   "n": "d6392798",
+   "txt": "Com as peças novas, a estante do Klaus gastaria 1 chapa a mais por 18 tiras pequenas. O plano de corte passou a testar 4 arrumações e ficar com a que gasta menos chapa. Nenhuma peça muda nos outros móveis, e 800 combinações comparadas: nenhuma gasta mais, várias gastam menos."
+  },
+  "recados": {
+   "n": "29d416b4",
+   "txt": "Recado novo no pedido, no plano junto e no WhatsApp: a base das caixas de cima é mais larga que a das de baixo, não igualar, e leva fita nas 2 pontas. A lista e a coluna do lugar da peça também dizem. Nos outros móveis, só mudou o desenho das chapas, com menos gasto."
+  },
+  "lojista": {
+   "n": "a52d659c",
+   "txt": "Recado novo no pedido, no plano junto e no WhatsApp: a base das caixas de cima é mais larga que a das de baixo, não igualar, e leva fita nas 2 pontas. A lista e a coluna do lugar da peça também dizem. Nos outros móveis, só mudou o desenho das chapas, com menos gasto."
+  },
+  "loja": {
+   "n": "cc5ea2a1",
+   "txt": "Recado novo no pedido, no plano junto e no WhatsApp: a base das caixas de cima é mais larga que a das de baixo, não igualar, e leva fita nas 2 pontas. A lista e a coluna do lugar da peça também dizem. Nos outros móveis, só mudou o desenho das chapas, com menos gasto."
+  },
+  "pedido": {
+   "n": "a0c6aac9",
+   "txt": "Recado novo no pedido, no plano junto e no WhatsApp: a base das caixas de cima é mais larga que a das de baixo, não igualar, e leva fita nas 2 pontas. A lista e a coluna do lugar da peça também dizem. Nos outros móveis, só mudou o desenho das chapas, com menos gasto."
+  },
+  "des2d": {
+   "n": "4ca4816c",
+   "txt": "Desenho 2D, 3D, figura da lateral e foto da biblioteca refeitos e olhados: as duas chapas aparecem de ponta a ponta nas emendas."
+  },
+  "des3d": {
+   "n": "db9d3557",
+   "txt": "Desenho 2D, 3D, figura da lateral e foto da biblioteca refeitos e olhados: as duas chapas aparecem de ponta a ponta nas emendas."
+  },
+  "manual": {
+   "n": "ea08d5d2",
+   "txt": "Manual de montagem lido passo a passo nas caixas de cima: passo novo para furar a base, medidas da lateral contadas de cima da base, parafusos por baixo, e conferir as chapas rentes ao juntar as caixas."
+  },
+  "montador": {
+   "n": "f894e7dd",
+   "txt": "Manual de montagem lido passo a passo nas caixas de cima: passo novo para furar a base, medidas da lateral contadas de cima da base, parafusos por baixo, e conferir as chapas rentes ao juntar as caixas."
+  },
+  "junto": {
+   "n": "141b4b56",
+   "txt": "Plano junto com o recado novo, com os códigos do móvel na frente, e com o plano que gasta menos chapa."
+  },
+  "ajuda": {
+   "n": "c0a7e615",
+   "txt": "Pergunta nova sobre a emenda das caixas e linha nova no manual do usuário (versão 2), que também avisa que projeto salvo não muda sozinho."
+  },
+  "todos": {
+   "n": "53628dca",
+   "txt": "Vale para móvel com caixas empilhadas: estante da sala (já nasce assim) e guarda-roupas de 2, 4 e 6 portas (opção desligada, porque a porta cobre a emenda). Nos outros não há caixa em cima de caixa."
+  },
+  "ligada": {
+   "n": "dca9c0b9",
+   "txt": "Variação nova 'encontro' nos testes: 40 móveis sem falha na trava e na prova real, com vãos iguais. 3 erros de propósito novos, todos pegos."
+  },
+  "celular": {
+   "n": "b83c1677",
+   "txt": "Aberto em 412 px e 1280 px: botão na estante, opção no guarda-roupa, ajuda e link do cliente, sem erro e sem passar da tela."
+  }
+ }
+}

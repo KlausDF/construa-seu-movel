@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 42 · 25/12/2026 (Brasília) · app 2026-12-19t**
+**Código REG-BIB · versão 43 · 26/12/2026 (Brasília) · app 2026-12-19u**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -293,4 +293,6 @@ O teste roda para cada um dos 39 modelos, na chapa de 1850 e na de 1830, e em 15
 - **E9. Prateleira ou gavetas embaixo (Klaus, 24/12).** No café e na cristaleira, atrás das portas: prateleira, 3 ou 4 gavetas, com corrediça telescópica ou oculta. As gavetas vão no caixote que já existe (gaveteiro interno, `a.gi`), montado fora e encaixado.
 - **E10. Caixote e fios do LED.** O caixote fica a 30 mm de cada lateral (a dobradiça entra 25), a 15 mm do fundo, e o espelho de trás a 40 mm do fundo (`a.fios`, `EST_FIOS`), para os fios passarem. Na cristaleira toda de vidro, as gavetas aparecem pelo vidro e a parte de baixo fica sem LED.
 - **E11. Caixote no 3D (todo móvel).** As peças do caixote aparecem no 3D e a trava confere cada uma com a lista de corte.
+- **E12. Encontro das caixas empilhadas (Klaus, 26/12, app 19u).** O tampo da caixa de baixo e a base da caixa de cima têm que ser iguais: os dois de ponta a ponta (`opt.baseFora`, resultado `r.lb`). A base passa para baixo das laterais, com fita na frente e nas 2 pontas, e as laterais encurtam uma chapa. O tamanho de fora, os vãos e o número de parafusos não mudam: os parafusos entram por baixo da base, na ponta das laterais. Só vale para caixa apoiada em outra (`_abaixo`), sem rodapé, rodízio, base solta, baú ou forro. Móvel novo com caixas empilhadas e encontro à vista já nasce assim; onde a porta cobre o encontro (guarda-roupas), é opção. Projeto salvo não muda sozinho: a pessoa escolhe em "Encontro das caixas".
+- **E13. Plano de corte mais econômico (26/12, app 19u, todo móvel).** O app monta o plano de 4 jeitos (`planoCorte`: peça até 30, 45, 60 ou 100 cm mais curta que a faixa) e fica com o que gasta menos chapa. No empate, vale o de antes. As peças não mudam, só o lugar delas na chapa.
 - Testes: a trava confere rasgo, vidro, vão da TV, buffet, profundidade e caixote. O teste de sabotagem tem 11 erros de propósito sobre isso.

@@ -161,6 +161,13 @@ if (!process.env.SO || process.env.SO.split(',').includes('zero')) for (const co
   ok(!R.alertas.length && Math.abs(w - (com ? 3300 - F.lados : 3300)) < 1.1 && Math.abs(h - (com ? 2520 - F.teto : 2520)) < 0.1 && SEGURANCA.conferir(R).ok, 'estante ' + n + ': medida errada ou alerta (' + w + ' x ' + h + ')');
   const g = MODELOS.criar('roupeiro4'); Object.assign(g.parede, { L: 1800, folga: com ? F.lados : 0 }); Object.assign(g.pilha, { pe: 2500, folga: com ? F.teto : 0 }); MOVEL.ajustarPilha(g);
   const G = MOVEL.calcProjeto(g), ps = MOVEL.posicoes(G); ok(!G.alertas.length && ps.tot.L === (com ? 1760 : 1800) && ps.tot.A === (com ? 2480 : 2500), 'guarda-roupa ' + n + ': medida errada ou alerta (' + ps.tot.L + ' x ' + ps.tot.A + ')'); }
+// encontro das caixas (Klaus 26/12): na estante nova a base de cima é igual ao tampo de baixo; projeto salvo antes não muda sozinho; os vãos são os mesmos
+if (!process.env.SO || process.env.SO.split(',').includes('zero')) { const med = R => R.pos.map(q => [q.x, q.y, q.r.W, q.r.H, q.r.Wi, q.r.Hi].join()).join('|'), ls = r => ['base', 'tampo'].map(c => { const x = r.pecas.find(q => q.cod === c); return [x.L, x.C, x.mais, x.menos].join(); });
+  const p = MODELOS.criar('estanteSala'), R = MOVEL.calcProjeto(p), cima = R.mods.filter(r => r.mod.parte !== 'baixo'), baixo = R.mods.filter(r => r.mod.parte === 'baixo');
+  ok(cima.length === 4 && cima.every(r => r.lb === r.t && ls(r)[0] === ls(r)[1]) && baixo.every(r => !r.lb), 'encontro das caixas: base de cima diferente do tampo');
+  const v = JSON.parse(JSON.stringify(p)); [v.opt].concat(v.modulos.map(m => m.opt)).forEach(o => { if (o) delete o.baseFora; }); MOVEL.ajustarPilha(v); const V = MOVEL.calcProjeto(v);
+  ok(V.mods.every(r => !r.lb && Math.abs(r.pecas.find(q => q.cod === 'base').L - r.Wi) < 0.1) && med(V) === med(R), 'encontro das caixas: projeto antigo mudou sozinho, ou o vão mudou');
+  ['roupeiro2', 'roupeiro4', 'roupeiro6'].forEach(id => { const g = MODELOS.criar(id), A = MOVEL.calcProjeto(g); [g.opt].concat(g.modulos.map(m => m.opt)).forEach(o => { if (o) o.baseFora = true; }); const B = MOVEL.calcProjeto(g); ok(A.mods.every(r => !r.lb) && B.mods.some(r => r.lb) && B.mods.every(r => !r.lb || r.p.opt._abaixo) && !B.alertas.length && SEGURANCA.conferir(B).ok, 'encontro das caixas em ' + id); }); }
 console.log(resumo.join('\\n'));
 const vistos = {}; falhas.forEach(f => { const k = f.replace(/[0-9.,]+/g, '#').replace(/\\(variação #\\)/, ''); if (!vistos[k]) { vistos[k] = 1; console.log('  ✗ ' + f); } });
 console.log('\\nModelos: ' + MODELOS.lista.length + ' · variações testadas: ' + varTestadas + ' · bloqueadas por alerta (com conserto): ' + varBloq + ' · verificações: ' + checks + ' · falhas: ' + falhas.length);
