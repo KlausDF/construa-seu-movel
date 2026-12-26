@@ -5,6 +5,8 @@ const { carregar, montar, VARIANTES } = require('./comum.js');
 const c = (nome, de, para, so) => ({ nome, arq: 'calc.js', de, para, so });   // so: o único móvel que usa aquela conta
 const ERROS = [
   c('ERRO REAL de 22/12: gaveta da corrediça oculta 2 mm larga', 'else f.folgaOc = r1(f.intOc - 2 * t);', 'else f.folgaOc = 10;'),
+  c('folga extra da corrediça oculta de 3 mm no lugar de 1', 'Math.round(r1(abre - CF.folgaOc - 1))', 'Math.round(r1(abre - CF.folgaOc - 3))'),
+  c('folga extra da corrediça oculta somada em vez de tirada', 'Math.round(r1(abre - CF.folgaOc - 1))', 'Math.round(r1(abre - CF.folgaOc + 1))'),
   c('ERRO REAL de 22/12: gaveta com cava reta presa atrás da vizinha', 'CAVT_F = 2;', 'CAVT_F = -5;'),
   c('gaveta telescópica 3 mm larga', 'Math.floor(abre - 2 * CF.folga - 0.5)', 'Math.floor(abre - 2 * CF.folga + 2.5)'),
   c('gaveta telescópica 3 mm estreita', 'Math.floor(abre - 2 * CF.folga - 0.5)', 'Math.floor(abre - 2 * CF.folga - 3.5)'),
