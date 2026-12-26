@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 40 · 25/12/2026 (Brasília) · app 2026-12-19s**
+**Código REG-BIB · versão 41 · 25/12/2026 (Brasília) · app 2026-12-19t**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -255,6 +255,7 @@ O teste roda para cada um dos 39 modelos, na chapa de 1850 e na de 1830, e em 15
 - **Q4. O Plano de corte junto vale sozinho.** Ele leva também as usinagens (furos das dobradiças, recorte da grelha, rasgos) e as observações de cada móvel. Usinagem nova entra em `usinLoja`, que serve para os dois pedidos.
 - **Q6. Etiquetas em todo móvel (Klaus, 23/12).** Documento 7, uma por peça, também para móvel sozinho. Num plano junto sai com a letra do móvel, igual às do plano. Sem as medidas reais, sai "medida provisória".
 - **Q5. Ajuda.** Tela ou documento novo ganha uma pergunta em `ajuda.js` e, se puder confundir, um botão "Entenda" (`ajudaBt`).
+- **Q7. Manual do usuário (Klaus, 25/12, app 19t).** `manual.js`, código MAN: abre em Ajuda, por assunto, com busca no manual e nas perguntas. Curto e fácil, "não um livro". **Toda novidade do app entra nos dois:** um assunto (ou uma linha nele) em `TEMAS` e uma pergunta em `ajuda.js`, ligada ao assunto pelo campo `faq`. Mudou o texto: aumente `VERSAO` e `DATA`. Tela nova com algo difícil ganha `manualBt('assunto')`. O `teste-codigos.js` barra botão sem assunto, pergunta fora do manual e exemplo de chapas que não bate mais com a conta do app.
 - Teste: `testes/teste-codigos.js`, dentro da rotina.
 
 ## E. LED, porta de vidro e Estante da sala (Klaus, 24/12, app 19n)
