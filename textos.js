@@ -794,6 +794,7 @@ function conferenciaFinal(r) {
   if (r.nGav) c.push('As gavetas abrem e fecham sem raspar' + (r.p.opt.corredica.amort ? ' e fecham sozinhas no fim.' : '.'));
   if (r.nGav && r.p.opt.frentes === 'embutidas') c.push('As frentes estão rente às laterais, com 2 mm de folga igual em volta.');
   if (r.nPor) c.push('As portas abrem e fecham sem raspar, com a folga igual em volta.');
+  { const g = root.SEGURANCA && root.SEGURANCA.txtGiro(r); if (g) c.push(g); }
   if ((r.mods || [r]).some(m => m.led)) c.push('O LED acende inteiro, sem ponta apagada, e a fonte fica num lugar com ar em volta.');
   if ((r.vidros || []).length) c.push('As portas de vidro abrem sem raspar, e a fresta do meio está reta.');
   if (r.p.estante) c.push('As caixas de cima estão parafusadas na parede e não mexem.', 'O suporte da TV está preso na parede, não só no MDF.');

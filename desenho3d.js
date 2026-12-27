@@ -130,7 +130,12 @@
     return { cod: 'porta', x: x0 + x, y: y0 + d.y, z, w, h: d.h, d: eP, c, frente: true, porta: { lado: d.lado, ang: abertas ? 1.75 : 0, tiras: (d.cavS || []).map(q => ({ cod: q.cod, x: x0 + q.x, y: y0 + q.y, z: z - (q.k + 1) * t, w: q.w, h: q.h, d: t, c })) } };
   }
 
+  // portas de costas uma para a outra (Klaus 27/12): abertas juntas elas param antes de se cruzar, no ângulo que a trava calculou
   function todas(R, abertas) {
+    const l = montaTudo(R, abertas); if (!abertas || !root.SEGURANCA) return l;
+    const fr = l.filter(b => b.porta), pares = root.SEGURANCA.aberturas(R).costas; pares.forEach(q => [q.a, q.b].forEach(d => { const b = fr.find(k => k.x === d.x && k.y === d.y && k.z === d.z); if (b) b.porta.ang = Math.min(b.porta.ang, q.ang * Math.PI / 180); })); return l;
+  }
+  function montaTudo(R, abertas) {
     if (!R.mods) return caixas(R, 0, 0, abertas);
     const out = [];
     if (R.pos) {   // estante da sala: cada caixa no lugar dela. Fundo por trás (6 mm) encosta na parede igual ao embutido, então as frentes ficam todas no mesmo plano

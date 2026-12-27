@@ -1,0 +1,18 @@
+{
+ "versao": "2026-12-19y",
+ "pedido": "Testar se as portas vizinhas batem quando abrem juntas, no aéreo de 4 portas e em todos os móveis (Klaus, 27/12)",
+ "respostas": {
+  "pedido": {
+   "n": "3e91f6a2",
+   "txt": "O pedido completo ganhou a linha Portas abrindo na tabela da trava, em todo móvel com porta. O manual de montagem ganhou um item na conferência final nos 4 móveis com portas de costas uma para a outra. Textos lidos; nenhuma peça mudou."
+  },
+  "manual": {
+   "n": "e98441a3",
+   "txt": "O pedido completo ganhou a linha Portas abrindo na tabela da trava, em todo móvel com porta. O manual de montagem ganhou um item na conferência final nos 4 móveis com portas de costas uma para a outra. Textos lidos; nenhuma peça mudou."
+  },
+  "celular": {
+   "n": "b08d76ec",
+   "txt": "Aberto em celular e computador com o aéreo do Klaus em 1 peça e em 2 módulos: quadro Portas vizinhas legível, 3D aberto para as duas do meio em 90 graus, Ajuda e manual abrem, link do cliente abre, sem erro nem sobra de largura."
+  }
+ }
+}
