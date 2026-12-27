@@ -1,0 +1,18 @@
+{
+ "versao": "2026-12-19z",
+ "pedido": "Mostrar o nome do móvel ao tocar na peça do plano de corte e na lista impressa, para achar a peça quando a loja não etiqueta (Klaus, 27/12)",
+ "respostas": {
+  "junto": {
+   "n": "ae0e5f73",
+   "txt": "O plano de corte junto mostra o nome do móvel ao lado da letra: ao tocar na peça, embaixo de cada chapa, em Vai para e no alto da lista de peças de cada móvel. PDF lido com 7 móveis; nenhuma medida, quantidade ou chapa mudou."
+  },
+  "sabotagem": {
+   "n": "c9f0e781",
+   "txt": "O calc.js não ganhou conta nova: só passou a entregar o nome do móvel de cada letra. Nenhuma peça, chapa ou fita mudou. O teste dos códigos agora barra letra com nome trocado e PDF sem o nome."
+  },
+  "celular": {
+   "n": "cc89beee",
+   "txt": "Aberto no tamanho de celular e de computador com 7 móveis juntos: o quadro ao tocar mostra o nome do móvel, sem sobra de largura e sem erro. Também num móvel sozinho, na Ajuda, no manual e no link do cliente, que continua igual."
+  }
+ }
+}
