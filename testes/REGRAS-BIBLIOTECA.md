@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 46 · 26/12/2026 (Brasília) · app 2026-12-19x**
+**Código REG-BIB · versão 47 · 27/12/2026 (Brasília) · app 2026-12-19y**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -9,7 +9,7 @@ Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel s
 Pedido do Klaus: ao criar ou mudar um móvel, conferir se a mudança atrapalhou gaveta, porta ou outra peça, para nunca mandar cortar errado.
 
 **S1. No app, a cada mudança: a trava de segurança (`seguranca.js`).** Ela monta o móvel peça por peça, mede e compara com os manuais. Nunca usa as contas do `calc.js`: as medidas dos fabricantes ficam copiadas nela (`REF`), com a fonte.
-- São 9 conferências: medida de fora, nenhuma peça faltando, encaixe, gaveta e corrediça, gaveta abrindo, portas e frentes, ferragens, fita e medida de corte, plano de corte.
+- São 10 conferências: medida de fora, nenhuma peça faltando, encaixe, gaveta e corrediça, gaveta abrindo, portas e frentes, portas abrindo (S7), ferragens, fita e medida de corte, plano de corte.
 - Se uma não bate, os documentos ficam trancados, a tela diz o que não bateu e oferece voltar a última mudança. Vale também no "Juntar sobras".
 - "O que mudou" diz em que partes a mudança mexeu e quais ficaram iguais, no projeto inteiro (todos os módulos).
 - **Conferência nº:** código de 6 letras e números que muda se qualquer peça mudar. O do PDF tem que ser igual ao da tela. Se o móvel mudar depois do PDF, aparece "PDF vencido".
@@ -32,6 +32,13 @@ Pedido do Klaus: ao criar ou mudar um móvel, conferir se a mudança atrapalhou 
 **S5. O que a trava não vê:** erro de corte da loja, chapa trocada depois da medição e medida digitada errada dentro do limite. Confira as peças com a trena ao receber.
 
 **S6. 3D.** Raio-X: chapas de fora transparentes; caixa da gaveta laranja, corrediça vermelha, prateleira e divisória verdes. Peça nova de dentro precisa de `cod` para ganhar cor. O giro vai até ver o móvel por baixo. Dois dedos (ou o botão direito do mouse) arrastam o móvel nos dois eixos da tela, e Enquadrar volta ao começo (Klaus, 26/12, app 19v).
+
+**S7. Portas abrindo (Klaus, 27/12, app 19y).** Dúvida dele no aéreo de 4 portas: as duas do meio batem quando abrem juntas? Nenhum teste via isso. Agora a trava gira cada porta na dobradiça (`SEGURANCA.giro`) e compara com as vizinhas, também entre módulos encostados.
+- Perto da dobradiça, a beirada da porta anda para o lado: 1 mm em porta de até 16 mm, 1,3 em 18, 1,5 em 19 (tabela "minimum reveal" da Salice, a mais exigente; a Hettich pede menos). De costas uma para a outra, cada porta só tem metade da fresta de 3 mm. Se não couber, tranca os documentos.
+- As duas de costas abrem juntas até perto de 90°; com puxador comum (25 mm para fora), um pouco menos. Uma sozinha vai até 110°. Isso é informação, não erro: sai na trava, no manual de montagem e no 3D aberto, que para as duas antes de se cruzarem.
+- Limitador de abertura (85° ou 86°) é opcional e não entra na lista de compra. Nunca indicar em porta com gaveta por dentro.
+- Teste: `node testes/teste-abertura.js --lista`. Modelo novo entra sozinho.
+- Limite: a conta supõe a dobradiça comum de 110°. A porta de vidro usa a dobradiça da vidraçaria, então só o ângulo é conferido.
 
 ## G. Guardião de impacto (Klaus, 25/12)
 

@@ -12,6 +12,8 @@
     compr: [250, 300, 350, 400, 450, 500, 550, 600], serra: 4, livreDob: 35, fresta: 1.5,
     dobradica: { entra: 25, fonte: 'a dobradiça e o braço aberto entram cerca de 25 mm no vão (IKEA, Salice)' },
     led: { fio: 12, furoFio: 35, furo: 60, fim: 112, meia: 2, fonte: 'parafusos a 5 cm da borda de trás e o seguinte a partir de 11,6 cm; canal de no máximo metade da chapa' },   // rasgo do LED: onde começa e acaba, a partir da borda de trás
+    // abrir a porta: quanto a beirada da dobradiça anda para o lado, por espessura da porta. Tabela "minimum reveal" da Salice Silentia (furo a 3-5 mm da borda), a mais exigente; a Hettich Sensys e Intermat pedem menos
+    giro: { max: 110, anda: [[16, 1], [18, 1.3], [19, 1.5], [20, 1.8], [22, 2.6]], pega: 25, pegaBorda: 40, fonte: 'Salice (back to back, minimum reveal) e Hettich (Sensys 8645i, 110°)' },   // pega: quanto o puxador comum fica para fora
     dobradicas: h => h <= 900 ? 2 : h <= 1600 ? 3 : h <= 2000 ? 4 : 5
   };
   const EIXOS = [['x', 'w'], ['y', 'h'], ['z', 'd']], r1 = v => Math.round(v * 10) / 10, nf = v => String(r1(v)).replace('.', ',');
@@ -23,6 +25,7 @@
     ['gaveta', 'Gaveta e corrediça', 'A folga entre a gaveta e o vão é a que o fabricante da corrediça pede.'],
     ['abrir', 'Gaveta abrindo', 'Cada gaveta corre para fora, sozinha, sem bater em nada.'],
     ['porta', 'Portas e frentes', 'Há fresta em volta de cada uma, a quantidade de dobradiças está certa e nenhuma cai em cima de prateleira.'],
+    ['giro', 'Portas abrindo', 'Cada porta gira na dobradiça sem raspar na vizinha. Portas de costas uma para a outra também são abertas ao mesmo tempo.'],
     ['ferr', 'Ferragens', 'A lista de compra tem um par de corrediças para cada gaveta, no comprimento dela, e as dobradiças de todas as portas.'],
     ['fita', 'Fita e medida de corte', 'O corte é a medida final menos a fita, e portas e frentes têm fita nos 4 lados.'],
     ['chapa', 'Plano de corte', 'Todas as peças estão no plano, na medida certa, dentro da chapa e com o espaço da serra.']
@@ -44,6 +47,31 @@
     const f = a.cod === 'gfun' ? a : b.cod === 'gfun' ? b : null, l = f === a ? b : a; if (!f || !/^(glat|gfr|cavT)$/.test(l.cod)) return false;
     const pc = pecaDe(rm, l), r = pc && pc.rasgo; if (!r) return false;
     const y0 = l.y + r.y, dentro = Math.min(e[0], e[2]); return f.y >= y0 - 0.05 && f.y + f.h <= y0 + r.larg - REF.rasgo.folga + 0.05 && dentro <= r.prof - 0.5 && Math.min(l.w, l.d) - r.prof >= REF.rasgo.resto - 0.35;
+  }
+
+  // PORTAS ABRINDO (Klaus 27/12): gira cada porta na dobradiça e compara com as vizinhas, também entre módulos.
+  // costas: duas portas com as dobradiças lado a lado. Cada uma só pode usar metade da fresta, e as pontas se encontram perto de 90°. Se uma vai até o fim, a outra para antes.
+  const anda = e => { const q = REF.giro.anda; if (e <= q[0][0]) return q[0][1]; for (let i = 1; i < q.length; i++) if (e <= q[i][0]) { const [a, b] = [q[i - 1], q[i]]; return a[1] + (b[1] - a[1]) * (e - a[0]) / (b[0] - a[0]); } return Infinity; };
+  function giro(bx, puxador) {
+    const fr = bx.filter(b => b.frente && !b.tampa && !b.interno), costas = [], raspa = [], pega = puxador === 'botao' ? REF.giro.pega : 0;
+    const viz = (a, b) => entra(a, b, 'y', 'h') > 5 && Math.abs(a.z + a.d - b.z - b.d) < 60, livre = (a, b) => !fr.some(c => c !== a && c !== b && viz(a, c) && viz(b, c) && c.x + c.w / 2 > a.x + a.w && c.x + c.w / 2 < b.x);
+    fr.forEach(a => fr.forEach(b => { const vao = b.x - a.x - a.w; if (a === b || vao < -0.5 || !(a.porta || b.porta) || !viz(a, b) || !livre(a, b)) return;   // a à esquerda de b
+      const da = a.porta && a.porta.lado === 'dir', db = b.porta && b.porta.lado === 'esq', pede = q => q.porta && q.porta.vidro ? 0 : anda(q.d);   // porta de vidro: a dobradiça é a da vidraçaria
+      if (da && db) { const p = Math.max(pede(a), pede(b)), w = Math.min(a.w, b.w), pg = a.porta.vidro || b.porta.vidro ? 0 : pega, sen = (vao / 2 - p - pg) / (pg ? w - REF.giro.pegaBorda : w);
+        if (vao / 2 < p - 0.06) raspa.push({ a, b, vao, pede: 2 * p, juntas: true });
+        const ang = Math.floor(90 + Math.asin(Math.max(-1, Math.min(1, sen))) * 180 / Math.PI + 1e-6); if (ang < REF.giro.max) costas.push({ a, b, vao, ang, outra: Math.max(0, 2 * ang - REF.giro.max), gaveta: bx.some(g => g.interno && [a, b].some(q => entra(q, g, 'x', 'w') > 5 && entra(q, g, 'y', 'h') > 5)) }); return; }
+      if (da && vao < pede(a) - 0.06 || db && vao < pede(b) - 0.06) raspa.push({ a, b, vao, pede: da ? pede(a) : pede(b) });
+      // do lado que abre, o canto de dentro da porta passa um pouco da largura dela
+      [!da && a, !db && b].forEach(q => { if (!q || !q.porta) return; const c = Math.sqrt(q.w * q.w + q.d * q.d) - q.w; if (vao < c) raspa.push({ a, b, vao, pede: c }); }); }));
+    return { portas: fr.filter(b => b.porta).length, costas, raspa };
+  }
+  const aberturas = R => giro(root.DESENHO3D.caixas(R, false), ((R.p.opt || {}).puxador || {}).tipo);
+  // o que dizer a quem monta e usa o móvel, em português simples: o mesmo na tela e no manual de montagem. Vazio quando nenhuma porta fica de costas para outra
+  function txtGiro(R) {
+    const g = aberturas(R), n = g.costas.length; if (!n) return '';
+    const ps = root.DESENHO3D.caixas(R, false).filter(b => b.frente && b.porta).sort((a, b) => a.x - b.x), fila = ps.every((b, i) => !i || b.x >= ps[i - 1].x + ps[i - 1].w - 1), num = q => ps.findIndex(b => b.x === q.x && b.y === q.y) + 1, m = Math.min(...g.costas.map(q => q.ang)), gv = g.costas.some(q => q.gaveta);
+    const quais = fila ? g.costas.map(q => `${num(q.a)} e ${num(q.b)}`).join(', ') : '';
+    return `${quais ? `As portas ${quais} (contando da esquerda)` : `${n} ${n > 1 ? 'pares' : 'par'} de portas vizinhas`} ${n > 1 || quais ? 'ficam' : 'fica'} de costas uma para a outra. Abertas ao mesmo tempo, vão até ${m}°${m < 90 ? ', quando os puxadores se encostam' : ', retas para a frente'}. Uma sozinha abre até ${REF.giro.max}°. ${gv ? 'Para puxar a gaveta de dentro, deixe a porta vizinha fechada e abra a outra até o fim. Não use limitador de abertura nelas.' : 'Para elas nunca se tocarem, ponha um limitador de abertura (85° ou 86°, da marca da dobradiça) nessas portas. É opcional.'}`;
   }
 
   function plano(pecas, chapas, ok) {
@@ -159,6 +187,9 @@
     { const fr = root.DESENHO3D.caixas(R, false).filter(b => b.frente && !b.tampa), porta = ck('porta', ''); let menor = Infinity;
       fr.forEach((a, i) => fr.slice(i + 1).forEach(b => { if (entra(a, b, 'z', 'd') < 0.5) return; const v = Math.max(-entra(a, b, 'x', 'w'), -entra(a, b, 'y', 'h')); menor = Math.min(menor, v); porta(v >= REF.fresta, `duas portas ou frentes com só ${nf(v)} mm de fresta entre elas`); }));
       if (fr.length) G.porta.medi.push(`${fr.length} porta${fr.length > 1 ? 's e frentes' : ' ou frente'}${menor < Infinity ? `, separadas por pelo menos ${nf(menor)} mm (com o puxador)` : ''}`); }
+    { const g = aberturas(R), ok = ck('giro', ''); if (g.portas) { for (let i = 0; i < g.portas; i++) ok(true, ''); g.costas.forEach(() => ok(true, ''));
+      g.raspa.forEach(q => ok(false, `${q.juntas ? 'duas portas de costas uma para a outra raspam ao abrir juntas' : 'uma porta raspa na vizinha ao abrir'}: a fresta é de ${nf(q.vao)} mm e a dobradiça pede ${nf(q.pede)}`));
+      G.giro.medi.push(`${g.portas} porta${g.portas > 1 ? 's abertas' : ' aberta'} até ${REF.giro.max}°, uma de cada vez`); if (g.costas.length) { const m = Math.min(...g.costas.map(q => q.ang)); G.giro.medi.push(`${g.costas.length} par${g.costas.length > 1 ? 'es' : ''} de portas de costas uma para a outra: abertas juntas, vão até ${m}°`); } } }
     // estante da sala: as caixas ficam juntas, sem uma entrar na outra, dentro do espaço da sala, com o vão da TV e a altura do buffet que foram pedidos
     if (R.p.estante && R.pos) { const e = R.p.estante, fora = ck('fora', ''), enc = ck('encaixe', ''), v = R.pos.map(q => { const b = montar(q.r), a = k => Math.min(...b.map(x => x[k])), z = (k, d) => Math.max(...b.map(x => x[k] + x[d])); return { n: q.r.mod.nome, q, x: q.x + a('x'), w: z('x', 'w') - a('x'), y: q.y + a('y'), h: z('y', 'h') - a('y'), d: z('z', 'd') + (q.r.emb ? 0 : q.r.tf) }; });
       v.forEach((a, i) => { fora(a.x >= e.folgaL / 2 - 0.05 && a.x + a.w <= e.larg - e.folgaL / 2 + 0.05 && a.y >= -0.05 && a.y + a.h <= e.alt - e.folgaT + 0.05, `${a.n}: não cabe no espaço de ${nf(e.larg)} × ${nf(e.alt)} mm com a folga escolhida`); fora(a.d <= e.prof + 1.1, `${a.n}: ${nf(a.d)} mm de profundidade com a porta, e o pedido é ${nf(e.prof)}`);
@@ -198,5 +229,5 @@
     const q = R => { const g = {}; R.pecas.forEach(x => { const k = parteDe(x.cod); (g[k] = g[k] || []).push([x.L, x.C, x.esp, x.qtd].join('x')); }); Object.keys(g).forEach(k => g[k] = g[k].sort().join()); const c = R.ferragens.filter(f => /^(Corrediça|Dobradiça)/.test(f.item)).map(f => f.item + f.qtd + f.esp).sort().join(); if (c) g['Corrediças e dobradiças'] = c; return g; };
     const A = q(a), B = q(b), ks = [...new Set(Object.keys(A).concat(Object.keys(B)))]; return { mexeu: ks.filter(k => A[k] !== B[k]), igual: ks.filter(k => A[k] === B[k]) };
   }
-  root.SEGURANCA = { conferir, conferirPlano, numero, foto, impacto, REF, GRUPOS };
+  root.SEGURANCA = { txtGiro, aberturas, giro, conferir, conferirPlano, numero, foto, impacto, REF, GRUPOS };
 })(typeof window !== 'undefined' ? window : globalThis);
