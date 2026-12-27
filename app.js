@@ -26,7 +26,7 @@ function carregar() {
   if (id && t[id]) return t[id];
   const x = MOVEL.padrao(); x.id = novoId(); x.historico = []; return x;
 }
-function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2600); }
+function toast(m, ms) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms || 2600); }
 
 // ---------- formulário ----------
 function preencher() {
@@ -508,7 +508,9 @@ function codSvg(q, base) {
   return `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-weight="bold"${emPe ? ` transform="rotate(-90 ${x} ${y})"` : ''}>${q.id}</text>`;
 }
 // legenda do plano: código, nome e quantidade, na mesma cor do desenho
-function legPlano(ps) { return `<details class="legp" open><summary><b>Qual peça é qual</b> (toque numa peça do desenho para ver a medida)</summary><div>${ps.map(x => `<span><i style="background:${corPeca(x.id)}"></i><b>${x.id}</b> ${esc(x.nome)} <small>× ${x.qtd}</small></span>`).join('')}</div></details>`; }
+// nomes = { A: nome do móvel }: no plano junto, a lista vem separada por móvel, com o nome (Klaus 27/12)
+function legPlano(ps, nomes) { const it = l => `<div>${l.map(x => `<span><i style="background:${corPeca(x.id)}"></i><b>${x.id}</b> ${esc(x.nome)} <small>× ${x.qtd}</small></span>`).join('')}</div>`; return `<details class="legp" open><summary><b>Qual peça é qual</b> (toque numa peça do desenho para ver a medida)</summary>${nomes ? Object.keys(nomes).map(k => `<h4 class="legm">${movNome(k, nomes)}</h4>${it(ps.filter(x => x.movel === k))}`).join('') : it(ps)}</details>`; }
+const movNome = (k, nomes) => `<span class="jl">${k}</span> ${esc(nomes[k])}`;
 function svgChapa(c, veio, ch) {
   ch = ch || MOVEL.CHAPA; const L = ch.L, C = ch.C, W = c.meia ? L / 2 : L;
   let g = `<rect x="0" y="0" width="${W}" height="${C}" fill="#e3e5e8" stroke="#555" stroke-width="6"/>`;
@@ -667,8 +669,10 @@ function htmlDocJunto() {
 document.addEventListener('click', e => {
   const it = e.target.closest('[data-int]'); if (it) { inteiro = it.dataset.int === '1'; renderTab(); return; }
   const g = e.target.closest('[data-pc]'); if (!g) return; const id = g.dataset.pc, x = ($('#dlg').open && JC ? JC.C.pecas : multi() && inteiro ? R.pecas : r.pecas).find(y => y.id === id); if (!x) return;
-  const t = `${id} · ${x.nome}: corte ${nf(x.cL)} × ${nf(x.cC)} mm, ${x.qtd} ${x.qtd > 1 ? 'peças' : 'peça'}`;
-  if ($('#dlg').open) { let d = $('#pcInfo'); if (!d) { d = document.createElement('div'); d.id = 'pcInfo'; $('#dlgBody').append(d); } d.textContent = t; } else toast(t);
+  // de qual móvel é (Klaus 27/12): para achar a peça na chegada, se a loja não colar etiqueta. A medida pronta é a que a trena mostra
+  const J = $('#dlg').open && JC, mv = J ? `Móvel ${x.movel}: ${JC.C.nomes[x.movel]}` : `Móvel: ${p.nome || 'sem nome'}`, md = x.modulo || (J || r.mods || !multi() ? '' : (p.modulos[p.mi || 0] || {}).nome);
+  const t = `<b>${id} · ${esc(x.nome)}</b><br><span class="pcm">${esc(mv)}</span>${md ? `<br>Parte: ${esc(md)}` : ''}<br>Corte: ${nf(x.cL)} × ${nf(x.cC)} mm · ${x.qtd} ${x.qtd > 1 ? 'peças' : 'peça'}<br>Pronta, com a fita: ${nf(x.L)} × ${nf(x.C)} mm · chapa de ${x.esp} mm`;
+  if ($('#dlg').open) { let d = $('#pcInfo'); if (!d) { d = document.createElement('div'); d.id = 'pcInfo'; $('#dlgBody').append(d); } d.innerHTML = t; } else { toast('', 9000); $('#toast').innerHTML = t; }
 });
 let inteiro = true;   // conjunto de módulos: as abas mostram o móvel inteiro, igual aos PDFs, ou só o módulo aberto
 function renderTab() { tabDe(multi() && (inteiro || aba === 'custo') && aba !== 'conta' ? R : r); }
@@ -1334,14 +1338,13 @@ function juntarSobras(nome) {
     h += htmlGrupoCusto(C);
     const etq = etqLiga(), qM = l => C.pecas.reduce((t, x) => t + (x.movel === l ? x.qtd : 0), 0);
     h += `<div class="al junto"><b>Quantidade final: ${nPecas(C)} peças</b> (${C.projs.map(x => `${x.letra}: ${qM(x.letra)}`).join(' + ')})<p class="segp">${C.economia < 0 ? 'Se mesmo assim quiser cortar tudo junto, este' : 'Este'} PDF é o único que vai para a loja: peças, fita e ferragens dos ${C.projs.length} móveis já estão somadas nele. Não mande junto o "Pedido para a loja" de cada móvel, senão a loja pode cortar em dobro.</p></div>`;
-    h += `<details class="jsep"><summary><b>🔢 Conferir a quantidade final de cada peça</b> (${C.separa.length} medidas diferentes)</summary><p class="hint">Qtd já é a soma dos móveis. Na chegada, separe pela espessura, depois pela medida maior, e faça as pilhas de cada móvel. Peças com a mesma medida servem em qualquer um.</p><table><thead><tr><th>Peça</th><th>Corte (mm)</th><th>Qtd</th><th>Vai para</th></tr></thead><tbody>${C.separa.map(g => `<tr><td><b>${g.ids.join(', ')}</b><br><small>${esc(g.nomes.join(', '))}</small></td><td><b>${nf(g.a)} × ${nf(g.b)}</b><br><small>${g.esp} mm ${esc(g.cor)}</small></td><td><b>${g.qtd}</b></td><td>${Object.keys(g.por).sort().map(k => `<b>${k}</b>: ${g.por[k]}`).join('<br>')}</td></tr>`).join('')}<tr><td><b>Total</b></td><td></td><td><b>${nPecas(C)}</b></td><td></td></tr></tbody></table></details>`;
+    h += `<details class="jsep"><summary><b>🔢 Conferir a quantidade final de cada peça</b> (${C.separa.length} medidas diferentes)</summary><p class="hint">Qtd já é a soma dos móveis. Na chegada, separe pela espessura, depois pela medida maior, e faça as pilhas de cada móvel. Peças com a mesma medida servem em qualquer um.</p><table><thead><tr><th>Peça</th><th>Corte (mm)</th><th>Qtd</th><th>Vai para</th></tr></thead><tbody>${C.separa.map(g => `<tr><td><b>${g.ids.join(', ')}</b><br><small>${esc(g.nomes.join(', '))}</small></td><td><b>${nf(g.a)} × ${nf(g.b)}</b><br><small>${g.esp} mm ${esc(g.cor)}</small></td><td><b>${g.qtd}</b></td><td>${Object.keys(g.por).sort().map(k => `<div class="jvai"><b>${g.por[k]}</b> para ${movNome(k, C.nomes)}</div>`).join('')}</td></tr>`).join('')}<tr><td><b>Total</b></td><td></td><td><b>${nPecas(C)}</b></td><td></td></tr></tbody></table></details>`;
     h += `<label class="jchk" style="margin-top:8px!important"><input type="checkbox" data-jetq ${etq ? 'checked' : ''}> Incluir folha de etiquetas no PDF (1 por peça, para colar na hora de separar)</label><p class="hint" style="margin:2px 0 0 28px">Desmarque se a madeireira imprimir e colar as etiquetas. Pergunte: muitas fazem isso no programa de corte delas.</p>`;
     h += `<div class="acts" style="margin:10px 0"><button class="pri" data-jpdf="env" ${JC.trava ? 'disabled' : ''}>Enviar o PDF para a loja</button><button data-jpdf="bx" ${JC.trava ? 'disabled' : ''}>Baixar o PDF</button></div>${JC.trava ? '<p class="hint">O PDF fica trancado até todos os móveis marcados passarem na trava de segurança. Você também pode desmarcar o móvel com problema.</p>' : ''}`;
-    h += legPlano(C.pecas).replace(' open>', '>');
-    h += `<p class="hint"><b>Móveis:</b> ${C.projs.map(x => `<b>${x.letra}</b> = ${esc(x.p.nome)}`).join(' · ')}</p>`;
+    h += legPlano(C.pecas, C.nomes).replace(' open>', '>');
     let s = 0; C.chapas.forEach(e => e.chapas.forEach(c => { (c.sobras || []).forEach(q => delete q.letra); sobrasUteis(c).forEach(q => q.letra = 'S' + (++s)); }));
-    C.chapas.forEach(e => e.chapas.forEach((c, i) => { const ms = [...new Set(c.pecas.map(q => q.id[0]))].sort().join(' + ');
-      h += `<p style="margin:10px 0 4px"><b>MDF ${e.esp} mm ${esc(e.cor || '')}, ${c.meia ? 'meia chapa' : 'chapa ' + (i + 1)}</b> · aproveitamento de ${c.aprov}% · peças ${ms.length > 1 ? 'dos móveis ' : 'do móvel '}${ms}</p>` + svgChapa(c, e.veio, C.chapas.ch) + sobrasHtml(c); }));
+    C.chapas.forEach(e => e.chapas.forEach((c, i) => { const ms = [...new Set(c.pecas.map(q => q.id[0]))].sort();
+      h += `<p style="margin:10px 0 4px"><b>MDF ${e.esp} mm ${esc(e.cor || '')}, ${c.meia ? 'meia chapa' : 'chapa ' + (i + 1)}</b> · aproveitamento de ${c.aprov}% · peças ${ms.length > 1 ? 'destes móveis' : 'deste móvel'}:</p><div class="jmov">${ms.map(k => `<span>${movNome(k, C.nomes)}</span>`).join('')}</div>` + svgChapa(c, e.veio, C.chapas.ch) + sobrasHtml(c); }));
     h += '<p class="hint">A letra na frente do código é o móvel, e o resto é o mesmo código do app: A-P11 é a peça P11 do móvel A. As sobras (S1, S2...) ainda dá para aproveitar. A loja faz o plano final no programa dela; este serve para saber quantas chapas comprar.</p>';
   }
   $('#dlg').classList.add('largo'); dialogo(h);

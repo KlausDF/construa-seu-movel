@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 47 · 27/12/2026 (Brasília) · app 2026-12-19y**
+**Código REG-BIB · versão 48 · 27/12/2026 (Brasília) · app 2026-12-19z**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -283,6 +283,7 @@ O teste roda para cada um dos 39 modelos, na chapa de 1850 e na de 1830, e em 15
 - **Q3. Quantidade final.** Com 2 ou mais móveis do cliente no plano junto, ou com par espelhado, a tela e os PDFs de um móvel dizem que a conta é de 1 móvel só e onde está a soma: parte 3 do Plano de corte junto. A loja recebe esse PDF ou o pedido de cada móvel, nunca os dois.
 - **Q4. O Plano de corte junto vale sozinho.** Ele leva também as usinagens (furos das dobradiças, recorte da grelha, rasgos) e as observações de cada móvel. Usinagem nova entra em `usinLoja`, que serve para os dois pedidos.
 - **Q6. Etiquetas em todo móvel (Klaus, 23/12).** Documento 7, uma por peça, também para móvel sozinho. Num plano junto sai com a letra do móvel, igual às do plano. Sem as medidas reais, sai "medida provisória".
+- **Q8. Nome do móvel junto do código (Klaus, 27/12, app 19z).** A letra sozinha não basta quando a loja não cola etiqueta. No Plano de corte junto, o nome do móvel aparece ao tocar na peça, na lista "Qual peça é qual", em "Vai para", embaixo de cada chapa e no alto da lista de peças de cada móvel (repetido em toda página). O nome vem sempre de `C.nomes` (`calcCliente`). Ao tocar, aparece também a medida pronta, que é a que a trena mostra.
 - **Q5. Ajuda.** Tela ou documento novo ganha uma pergunta em `ajuda.js` e, se puder confundir, um botão "Entenda" (`ajudaBt`).
 - **Q7. Manual do usuário (Klaus, 25/12, app 19t).** `manual.js`, código MAN: abre em Ajuda, por assunto, com busca no manual e nas perguntas. Curto e fácil, "não um livro". **Toda novidade do app entra nos dois:** um assunto (ou uma linha nele) em `TEMAS` e uma pergunta em `ajuda.js`, ligada ao assunto pelo campo `faq`. Mudou o texto: aumente `VERSAO` e `DATA`. Tela nova com algo difícil ganha `manualBt('assunto')`. O `teste-codigos.js` barra botão sem assunto, pergunta fora do manual e exemplo de chapas que não bate mais com a conta do app.
 - Teste: `testes/teste-codigos.js`, dentro da rotina.

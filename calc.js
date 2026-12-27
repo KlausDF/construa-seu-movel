@@ -1663,7 +1663,8 @@ function calcCliente(lista) {
   separa.sort((p, q) => q.esp - p.esp || String(p.cor).localeCompare(String(q.cor)) || q.a - p.a || q.b - p.b);
   // a mesma cor com nome ou marca diferente não junta: avisa, porque pode ser só digitação diferente
   const quase = []; cores.forEach((c, i) => cores.slice(i + 1).forEach(d => { if (c.tipo === 'Branco' && d.tipo === 'Branco' && c.txt !== d.txt) quase.push([c.txt, d.txt]); }));
-  return { separa, quase, projs, pecas, ferragens: F, fita, chapas, sep, jun, tSep, tJun, nSep: soma(sep), nJun: soma(jun), economia: soma(sep) - soma(jun), chapaDiferente: difCh, cores: cores.map(c => ({ txt: c.txt, tipo: c.tipo })) };
+  const nomes = {}; projs.forEach(x => { nomes[x.letra] = String(x.p.nome || '').trim() || 'Móvel sem nome'; });   // nome do móvel de cada letra (Klaus 27/12): vai ao lado do código na tela e nos PDFs
+  return { nomes, separa, quase, projs, pecas, ferragens: F, fita, chapas, sep, jun, tSep, tJun, nSep: soma(sep), nJun: soma(jun), economia: soma(sep) - soma(jun), chapaDiferente: difCh, cores: cores.map(c => ({ txt: c.txt, tipo: c.tipo })) };
 }
 // Medidas de dentro (Klaus 22/12): cada espaço aberto ou atrás de porta, separado por prateleira e por divisória, com a altura livre
 function vaosDe(r) {
