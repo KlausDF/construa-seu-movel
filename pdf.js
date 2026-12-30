@@ -3,7 +3,7 @@
 'use strict';
 const NAVY = [31, 42, 68], RED = [180, 35, 24], GRAY = [110, 110, 110];
 // APP.ver = versão do app: trocar junto com V do sw.js
-const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-19z', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
+const APP = { nome: 'Construa seu Móvel em MDF', ver: '2026-12-20a', link: (root.APP_LINK || location.origin + location.pathname).replace(/\/index\.html$/, '/') };
 const san = s => String(s == null ? '' : s).replace(/−/g, '-').replace(/→/g, '>').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[“”]/g, '"').replace(/<\/?b>/g, '');
 const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const mmcm = (a, b) => `${n(a)} × ${n(b)} mm\n(${n(a / 10)} × ${n(b / 10)} cm)`;
@@ -559,7 +559,7 @@ function ficha(r) {
   const caixa = (x, y) => { doc.setDrawColor(50, 50, 50); doc.setLineWidth(0.35); doc.rect(x, y, 3.6, 3.6); }, risco = (x, y, w) => { doc.setDrawColor(130, 130, 130); doc.setLineWidth(0.2); doc.line(x, y, x + w, y); };
   const cab = () => { doc.setFillColor(...NAVY); doc.rect(0, 0, 210, 21, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(san('Folha para levar à loja'), 14, 10); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(san(`${r ? p.nome + ' · código ' + cod + ' · ' : ''}gerada em ${GERADO} · app ${APP.ver}`), 14, 16.5); doc.setTextColor(0, 0, 0); };
   cab(); c.y = 24;
-  c.box('Como usar:', 'marque com X o que a loja responder. O que está escrito em "Hoje" é o que o app usa. Em casa ou ali mesmo, abra o app, toque em Documentos > Preencher a ficha da loja e responda com os mesmos números. Você faz isso uma vez por loja: depois é só escolher a loja e todos os móveis se ajustam. Não sabe ou não perguntou? Deixe em branco.', [234, 241, 251], [21, 101, 192]);
+  c.box('Como usar:', 'marque com X o que a loja responder. O que está escrito em "Hoje" é o que o app usa. Em casa ou ali mesmo, abra o app, toque em Documentos > Preencher a ficha da loja e responda com os mesmos números. Também dá para responder tudo direto no celular, sem papel. Leve uma folha para cada loja e compare depois no app. Não sabe ou não perguntou? Deixe em branco.', [234, 241, 251], [21, 101, 192]);
   c.p('Leve: esta folha, caneta, trena, paquímetro (ou peça o da loja), celular com o app' + (r ? ', o "Pedido para a loja" e o "Pedido completo" impressos.' : ' e o pedido do seu móvel.'), { fs: 9 });
   const linha = (rot, ws) => { c.need(8); let x = X0; doc.setFontSize(9); doc.setFont('helvetica', 'normal'); rot.forEach((t, i) => { doc.text(san(t), x, c.y + 4.5); const a = doc.getTextWidth(san(t)) + 1.5; risco(x + a, c.y + 5.2, ws[i] - a - 4); x += ws[i]; }); c.y += 7.5; };
   linha([L ? `Loja (no projeto: ${L.nome}):` : 'Loja das chapas:', 'WhatsApp:'], [112, 70]); linha(['Quem atendeu:', 'Data:', 'Prazo de corte:'], [80, 42, 60]);
@@ -587,7 +587,13 @@ function ficha(r) {
   ['Mostruário de cores de cada marca de MDF, com os nomes legíveis (Arauco, Berneck, Duratex, Guararapes).', 'Etiqueta da chapa que vai ser cortada, com marca, cor e espessura.', 'Manual ou embalagem da corrediça, da dobradiça, do rodízio e do perfil.'].forEach(c.check);
   c.need(60); c.h2('F. Só mande cortar depois de marcar tudo isto', RED);
   ['As respostas desta folha estão no app, na Ficha da loja, e a loja está escolhida no móvel.', 'As medidas reais estão preenchidas no app e aparece "Trava de segurança: pode cortar".', 'O pedido foi gerado de novo e não tem a faixa vermelha "não cortar".', 'O código e a conferência nº do papel são iguais aos da tela.', 'A loja jogou fora o pedido antigo e confirmou cor, espessura, fita, quantidade de chapas e prazo.'].forEach(c.check);
-  c.h2('G. Anotações'); const nL = Math.max(5, Math.min(9, Math.floor((280 - c.y) / 8))); c.need(nL * 8); for (let k = 0; k < nL; k++) { c.y += 8; risco(X0, c.y, W); }
+  c.need(90); c.h2('G. Preços e condições desta loja'); c.p('Para comparar com as outras lojas. No app: Documentos > Comparar lojas e preços. Se a loja der um valor fechado, não precisa do preço de cada item.', { fs: 9 });
+  linha(['Valor fechado deste móvel: R$', 'Frete: R$'], [112, 70]); linha(['Prazo de entrega (dias):', 'Preço vale até:'], [112, 70]); linha(['Forma de pagamento:'], [182]);
+  c.y += 1; c.check('As ferragens estão no valor fechado.'); c.check('Esta loja não vende as ferragens.');
+  let its = []; if (r && root.PRECO && !r.alertas.length) try { its = root.PRECO.itens(r); } catch (e) { }
+  c.tab(['Item', 'Precisa', 'Preço (R$)', 'Vem quantos'], its.length ? its.map(i => [i.nome, i.txt, '', i.pac ? '' : 'por ' + (i.un === 'm' ? 'metro' : root.PRECO.UN[i.un][0])]) : ['Chapa de MDF ____ mm, cor:', 'Chapa de MDF ____ mm, cor:', 'Chapa de MDF ____ mm, cor:', 'Corte de cada chapa', 'Colagem da fita, por metro', 'Fita de borda', 'Corrediça, o par', 'Dobradiça', 'Puxador ou perfil', 'Parafusos, a caixa', ''].map(x => [x, '', '', '']), [84, 34, 34, 30], { styles: { font: 'helvetica', fontSize: 9, cellPadding: 2, valign: 'middle' } });
+  c.p('Sua nota de 1 a 5:   corte ____   fita ____   atendimento ____', { fs: 10 });
+  c.h2('H. Anotações'); const nL = Math.max(5, Math.min(9, Math.floor((280 - c.y) / 8))); c.need(nL * 8); for (let k = 0; k < nL; k++) { c.y += 8; risco(X0, c.y, W); }
   faixas(doc, 'folha para levar à loja', r ? p.nome : 'Para qualquer móvel', r ? cod : ''); return doc;
 }
 
@@ -599,12 +605,14 @@ function custo(r, K, G) {
   c.p(`Código ${cod} · versão v${p.versao} · gerado em ${GERADO} · app ${APP.ver}`, { fs: 8.5 });
   c.box('SÓ PARA VOCÊ.', 'Tem os seus custos e o seu lucro: não mande ao cliente nem à loja. É uma estimativa com os preços que você digitou no app.', [253, 241, 240], RED);
   if (K.faltam) c.box(`PRÉVIA PARCIAL: ${K.faltam > 1 ? `faltam ${K.faltam} preços` : 'falta 1 preço'}.`, 'O valor ainda vai subir. Os itens sem preço estão marcados na lista.', [255, 243, 205], [224, 168, 0]);
-  c.tab(['Resumo', 'Valor'], K.grupos.map(g => [g.t + (g.faltam ? ` (${g.faltam > 1 ? `faltam ${g.faltam} preços` : 'falta 1 preço'})` : ''), d(g.total)]).concat([['Mão de obra', d(K.mao)], ['Outros custos', d(K.outros)], ['Total do custo' + (K.faltam ? ' até agora' : ''), d(K.custo)], [`Lucro (${nf(K.pct)}% sobre o custo)`, d(K.lucro)], [K.faltam ? 'Total: preço parcial' : 'Total: preço sugerido', d(K.preco)]]), [132, 50], NEGTOT);
+  if (K.loja) c.box(`Fechado com a loja ${K.loja}.`, `${K.fech ? 'Vale o valor fechado que ela passou.' : 'Valem os preços dela.'}${K.semFrete ? ' FALTA dizer o frete.' : ''}${K.velho && K.velho.length ? ' ATENÇÃO: o móvel mudou depois do orçamento. Peça o valor de novo.' : ''}`, [234, 241, 251], [21, 101, 192]);
+  c.tab(['Resumo', 'Valor'], (K.fech ? [['Valor fechado da loja', d(K.fech.v)]] : []).concat(K.grupos.filter(g => !g.cob).map(g => [g.t + (g.faltam ? ` (${g.faltam > 1 ? `faltam ${g.faltam} preços` : 'falta 1 preço'})` : ''), d(g.total)]), K.loja ? [['Frete da loja', K.semFrete ? '-' : d(K.frete)]] : [], [['Mão de obra', d(K.mao)], ['Outros custos', d(K.outros)], ['Total do custo' + (K.faltam ? ' até agora' : ''), d(K.custo)], [`Lucro (${nf(K.pct)}% sobre o custo)`, d(K.lucro)], [K.faltam ? 'Total: preço parcial' : 'Total: preço sugerido', d(K.preco)]]), [132, 50], NEGTOT);
   if (G) { c.h3(`Valor de cada móvel (${G.ls.length} móveis)`);
-    c.tab(['Móvel', 'Material', 'Mão de obra e outros', 'Lucro', 'Preço'], G.ls.map(l => [`${l.letra}: ${l.nome}`, d(l.k.material), d(l.k.mao + l.k.outros), d(l.k.lucro), d(l.k.preco)]).concat([['Total', d(G.material), d(G.extra), d(G.lucro), d(G.preco)]]), [62, 30, 32, 28, 30], NEGTOT);
-    c.p(`Comprando tudo junto, o material dos ${G.ls.length} móveis custa ${d(G.junto)}.${G.faltam ? ` ${G.faltam > 1 ? `Faltam ${G.faltam} preços` : 'Falta 1 preço'} nesta conta.` : ''}`, { fs: 9 }); }
+    c.tab(['Móvel', 'Material', 'Mão de obra e outros', 'Lucro', 'Preço'], G.ls.map(l => [`${l.letra}: ${l.nome}`, d(l.k.material), d(l.k.mao + l.k.outros + l.k.frete), d(l.k.lucro), d(l.k.preco)]).concat([['Total', d(G.material), d(G.extra), d(G.lucro), d(G.preco)]]), [62, 30, 32, 28, 30], NEGTOT);
+    if (G.frete) c.p('O frete está somado em cada móvel. Se a loja entregar tudo de uma vez, conte um frete só.', { fs: 9 });
+    if (G.junto === null) c.p('Os móveis estão em lojas diferentes ou com valor fechado. Por isso, o app não calcula o preço da compra toda junta.', { fs: 9 }); else c.p(`Comprando tudo junto, o material dos ${G.ls.length} móveis custa ${d(G.junto)}.${G.faltam ? ` ${G.faltam > 1 ? `Faltam ${G.faltam} preços` : 'Falta 1 preço'} nesta conta.` : ''}`, { fs: 9 }); }
   c.h2('Lista com preços deste móvel');
-  K.grupos.forEach(g => { c.need(24); c.h3(g.t); c.tab(['Item', 'Precisa', 'Preço', 'Subtotal'], g.linhas.map(l => [l.nome, l.txt, pr(l), l.falta ? l.falta.toUpperCase() : d(l.sub)]), [84, 32, 36, 30]); });
+  K.grupos.forEach(g => { c.need(24); c.h3(g.t); c.tab(['Item', 'Precisa', 'Preço', 'Subtotal'], g.linhas.map(l => [l.nome, l.txt, l.cob ? '-' : pr(l), l.cob ? 'no valor fechado' : l.falta ? l.falta.toUpperCase() : d(l.sub)]), [84, 32, 36, 30]); });
   c.p('Itens vendidos em caixa, rolo ou cartela contam a embalagem inteira. Meia chapa conta metade do preço da chapa.', { fs: 8.5 });
   faixas(doc, 'prévia de custo · só para você', p.nome, cod); return doc;
 }

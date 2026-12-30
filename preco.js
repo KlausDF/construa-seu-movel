@@ -44,10 +44,11 @@ function linha(i, tab) {
   return Object.assign({}, i, { v, q, emb, sub: cent(emb * v) });
 }
 // ex = { mao, outros, lucro }: mão de obra e outros custos em R$, lucro em % sobre o custo
+// ex.fech = { v, ferr }: valor fechado que a loja passou, no lugar dos preços de chapa, serviço e fita (e das ferragens, se ferr). ex.frete: frete da loja (Klaus 30/12)
 function conta(its, tab, ex) {
-  ex = ex || {}; const ls = its.map(i => linha(i, tab)), soma = l => cent(l.reduce((s, x) => s + (x.sub || 0), 0)), material = soma(ls), faltam = ls.filter(l => l.falta).length;
-  const mao = ex.mao || 0, outros = ex.outros || 0, custo = cent(material + mao + outros), lucro = cent(custo * (ex.lucro || 0) / 100);
-  return { linhas: ls, grupos: GRUPOS.map(([g, t]) => { const l = ls.filter(x => x.g === g); return { g, t, linhas: l, total: soma(l), faltam: l.filter(x => x.falta).length }; }).filter(x => x.linhas.length), material, faltam, nada: faltam === ls.length, mao, outros, custo, pct: ex.lucro || 0, lucro, preco: cent(custo + lucro) };
+  ex = ex || {}; const F = ex.fech || null, cob = i => F && (i.g !== 'ferr' || F.ferr), ls = its.map(i => cob(i) ? Object.assign({}, i, { v: null, q: null, cob: true }) : linha(i, tab)), soma = l => cent(l.reduce((s, x) => s + (x.sub || 0), 0)), material = cent(soma(ls) + (F ? F.v : 0)), frete = ex.frete || 0, faltam = ls.filter(l => l.falta).length;
+  const mao = ex.mao || 0, outros = ex.outros || 0, custo = cent(material + mao + outros + frete), lucro = cent(custo * (ex.lucro || 0) / 100);
+  return { linhas: ls, grupos: GRUPOS.map(([g, t]) => { const l = ls.filter(x => x.g === g); return { g, t, linhas: l, total: soma(l), faltam: l.filter(x => x.falta).length, cob: l.length > 0 && l.every(x => x.cob) }; }).filter(x => x.linhas.length), material, faltam, nada: faltam === ls.length, fech: F, frete, mao, outros, custo, pct: ex.lucro || 0, lucro, preco: cent(custo + lucro) };
 }
 root.PRECO = { GRUPOS, itens, linha, conta, ler, din, nf, UN };
 })(typeof window !== 'undefined' ? window : globalThis);

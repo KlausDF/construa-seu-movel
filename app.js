@@ -284,17 +284,20 @@ const LKEY = 'csm_lojas_v1';
 function lojas() { let l = []; try { l = JSON.parse(localStorage.getItem(LKEY)) || []; } catch (e) { } ['chapas', 'ferragens'].forEach(k => { const x = p.lojas && p.lojas[k]; if (x && x.id && !l.some(y => y.id === x.id)) l.push(x); }); return l; }
 function lojasSalvar(l) { try { localStorage.setItem(LKEY, JSON.stringify(l.filter(x => !x.soProjeto))); } catch (e) { } }
 const temGavFora = () => !p.opt.parede && p.andares.some(a => a.tipo === 'gavetas');   // a cava em L só vale para gaveta à vista, fora do aéreo
-function optsTodos() { return [p.opt].concat((p.modulos || []).map(m => m.opt).filter(Boolean)); }
+function optsTodos(q = p) { return [q.opt].concat((q.modulos || []).map(m => m.opt).filter(Boolean)); }
 function lojaFoto(nome, id, q = p) { const o = q.opt, c = MOVEL.chapaDe(q); return { corte: q.corte ? JSON.parse(JSON.stringify(q.corte)) : undefined, id: id || 'l' + Date.now().toString(36), nome, chapa: { L: c.L, C: c.C }, fita: o.fita, fitaLarg: o.fitaLarg, fitaMin: MOVEL.fitaMinDe(o), corredica: JSON.parse(JSON.stringify(o.corredica)), rodizio: { h: o.rodizio.h, roda: o.rodizio.roda, cap: o.rodizio.cap }, puxadorH: o.puxador.h, atualizado: Date.now() }; }
 function lojaResumo(l) { const cf = MOVEL.corrDe({ corredica: l.corredica }); return `chapa ${l.chapa.L} × ${l.chapa.C}, fita ${l.fitaLarg} × ${nf(l.fita)} mm em chapa a partir de ${l.fitaMin || 6} mm, ${cf.marca || cf.nome}, rodízio ${nf(l.rodizio.h / 10)} cm, perfil ${l.puxadorH} mm`; }
-function lojaAplicar(k, l) {
+const PROJ = () => p;
+function lojaAplicar(k, l, alvo) {
+  const p = alvo || PROJ();   // o móvel aberto, ou uma cópia dele na comparação de lojas
   p.lojas = p.lojas || {};
   if (!l) { delete p.lojas[k]; return; }
+  if (!alvo && k === 'chapas' && p.medidas && p.lojas.chapas && p.lojas.chapas.id !== l.id) { MOVEL.limparMedidas(p); toast('A chapa medida era da outra loja. Meça de novo na loja nova antes de cortar.', 5000); }
   p.lojas[k] = JSON.parse(JSON.stringify(l));
   if (k === 'chapas') { delete p.corte; if (l.corte && !l.ficha) p.corte = JSON.parse(JSON.stringify(l.corte)); }
   if (l.ficha) { FICHA.aplicar(p, FICHA.doGrupo(l.ficha, k === 'chapas' ? 'corte' : 'ferr')); return; }   // Ficha da loja (19j): só muda o que a loja respondeu
-  if (k === 'chapas') { p.chapa = { L: l.chapa.L, C: l.chapa.C, outra: !MOVEL.CHAPAS.some(([a, b]) => a === l.chapa.L && b === l.chapa.C) }; optsTodos().forEach(o => { o.fita = l.fita; o.fitaLarg = l.fitaLarg; if (l.fitaMin) MOVEL.ajustaFita(o, l.fitaMin); }); }
-  else optsTodos().forEach(o => { o.corredica = Object.assign(MOVEL.corrNova(JSON.parse(JSON.stringify(l.corredica))), { amort: o.corredica.amort }, l.corredica.tipo === 'oculta' && l.corredica.folgaMais === undefined ? { folgaMais: 1 } : {}); Object.assign(o.rodizio, l.rodizio); o.puxador.h = l.puxadorH; });
+  if (k === 'chapas') { p.chapa = { L: l.chapa.L, C: l.chapa.C, outra: !MOVEL.CHAPAS.some(([a, b]) => a === l.chapa.L && b === l.chapa.C) }; optsTodos(p).forEach(o => { o.fita = l.fita; o.fitaLarg = l.fitaLarg; if (l.fitaMin) MOVEL.ajustaFita(o, l.fitaMin); }); }
+  else optsTodos(p).forEach(o => { o.corredica = Object.assign(MOVEL.corrNova(JSON.parse(JSON.stringify(l.corredica))), { amort: o.corredica.amort }, l.corredica.tipo === 'oculta' && l.corredica.folgaMais === undefined ? { folgaMais: 1 } : {}); Object.assign(o.rodizio, l.rodizio); o.puxador.h = l.puxadorH; });
 }
 // a loja escolhida ainda bate com as medidas do projeto? (se alguém mudou uma medida à mão depois)
 function lojaMudou(k) { const l = p.lojas && p.lojas[k]; if (!l) return false;
@@ -307,8 +310,8 @@ function lojasEd() {
   const L = lojas(), cur = k => p.lojas && p.lojas[k] ? p.lojas[k].id : '';
   const sel = (k, lbl) => `<label>${lbl}</label><select data-loja="${k}"><option value="">Nenhuma (medidas padrão do app)</option>${L.map(l => `<option value="${esc(l.id)}" ${cur(k) === l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}</select>`;
   return sel('chapas', 'Loja das chapas, do corte e da fita') + sel('ferragens', 'Loja das ferragens (corrediça, perfil, rodízio)')
-    + `<div class="seg"><button data-ir="ficha">🛒 Preencher a ficha de uma loja nova</button><button data-lojanova="1">+ Salvar as medidas de agora como uma loja</button><button data-provatodos="1">🪚 Prova real em todos os móveis</button></div>`
-    + (L.length ? `<p class="hint">${L.map(l => `<b>${esc(l.nome)}</b>: ${esc(lojaResumo(l))}. ${l.ficha ? `<button class="lnk" data-ir="ficha" data-l="${esc(l.id)}">Abrir a ficha</button>` : `<button class="lnk" data-lojaupd="${esc(l.id)}">Atualizar com as medidas de agora</button>`} <button class="lnk" data-lojadel="${esc(l.id)}">Apagar</button>`).join('<br>')}</p>` : '<p class="hint">Nenhuma loja salva ainda. Ajuste as medidas das peças que a loja vende (Tamanho da chapa, Fita, Corrediça, Puxador, Base) e salve com o nome da loja.</p>');
+    + `<div class="seg"><button data-ir="ficha">🛒 Preencher a ficha de uma loja nova</button><button data-lojanova="1">+ Salvar as medidas de agora como uma loja</button><button data-provatodos="1">🪚 Prova real em todos os móveis</button><button data-cmp="abrir">⚖️ Comparar lojas</button></div>`
+    + (L.length ? `<p class="hint">${L.map(l => `<b>${esc(l.nome)}</b>: ${esc(lojaResumo(l))}. ${l.ficha ? `<button class="lnk" data-ir="ficha" data-l="${esc(l.id)}">Abrir a ficha</button>` : `<button class="lnk" data-lojaupd="${esc(l.id)}">Atualizar com as medidas de agora</button>`} <button class="lnk" data-cmp="precos|${esc(l.id)}">Preços e condições</button> <button class="lnk" data-lojadel="${esc(l.id)}">Apagar</button>`).join('<br>')}</p>` : '<p class="hint">Nenhuma loja salva ainda. Ajuste as medidas das peças que a loja vende (Tamanho da chapa, Fita, Corrediça, Puxador, Base) e salve com o nome da loja.</p>');
 }
 // sobra do tamponamento (Klaus 17/12): mudar a sobra só aumenta o tamponamento; a caixa fica igual e a medida de fora cresce
 const sobEf = () => p.opt.tamp.usa ? p.opt.tamp.sobra : 0;
@@ -555,8 +558,13 @@ function precosSalvar(t) { t.em = Date.now(); try { localStorage.setItem(PKEY, J
 // mão de obra, outros custos e lucro: cada móvel tem os seus; a cópia e o espelhado começam com os do original
 function extras(x, T) { let e = T.proj[x.id] || (x.par && T.proj[x.par.id]) || (x.copiaDe && T.proj[x.copiaDe]);
   if (!e) { const raiz = x.copiaDe || x.id, y = Object.values(todos()).find(y => T.proj[y.id] && (y.copiaDe === raiz || y.par && y.par.id === x.id)); e = y ? T.proj[y.id] : {}; }
-  return { mao: e.mao, outros: e.outros, lucro: e.lucro === undefined ? T.lucro : e.lucro }; }
-const contaDe = (x, rr, T) => PRECO.conta(PRECO.itens(rr), T.itens, extras(x, T));
+  return { mao: e.mao, outros: e.outros, lucro: e.lucro === undefined ? T.lucro : e.lucro, loja: e.loja }; }
+// o móvel fechado com uma loja usa os preços, o valor fechado e o frete dela, enquanto as chapas dele forem dessa loja. Sem loja fechada, vale a tabela geral
+function precosDe(x, T) {
+  const o = x.par && x.par.papel === 'espelho' && T.proj[x.par.id], id = (o || extras(x, T)).loja, l = id && x.lojas && x.lojas.chapas && x.lojas.chapas.id === id && lojas().find(y => y.id === id), O = l && orcs(); if (!l || !O.lojas[id]) return { itens: T.itens, ex: {} };
+  const d = COMPARAR.de(O, id), ferr = COMPARAR.vendeFerr(d, l), mv = [x.id, x.par && x.par.id, x.copiaDe].find(k => k && COMPARAR.fechado(d, k)); return { id, nome: l.nome, ferr, itens: COMPARAR.tabela(d, T.itens, ferr), ex: COMPARAR.extras(d, mv), foto: mv && d.cot[mv].foto, semFrete: typeof d.cond.frete !== 'number' };
+}
+function contaDe(x, rr, T) { const t = precosDe(x, T), K = PRECO.conta(PRECO.itens(rr), t.itens, Object.assign(extras(x, T), t.ex)); if (t.id) Object.assign(K, { loja: t.nome, lojaId: t.id, ferrLoja: t.ferr, semFrete: t.semFrete, velho: t.foto ? COMPARAR.mudou(t.foto, rr) : [] }); return K; }
 // móveis que entram na soma: os do cliente que estão juntos; sem nome de cliente, o par espelhado e as cópias
 function grupoCusto() {
   if (CLIENTE || JANELA) return []; const t = Object.assign(todos(), { [p.id]: p }), cn = nomeCli(p); let ls;
@@ -566,21 +574,23 @@ function grupoCusto() {
 }
 const faltaTxt = n => n ? `${n > 1 ? `faltam ${n} preços` : 'falta 1 preço'}` : '';
 function resumoGrupo(C, T) {
-  const ls = C.projs.map(({ p: x, R: rr, letra }) => ({ letra, nome: x.nome, k: contaDe(x, rr, T) })), s = f => ls.reduce((a, l) => a + f(l.k), 0), junto = PRECO.conta(PRECO.itens(C), T.itens, {});
-  return { ls, material: s(k => k.material), extra: s(k => k.mao + k.outros), lucro: s(k => k.lucro), preco: s(k => k.preco), junto: junto.material, faltam: junto.faltam, nada: junto.nada };
+  const ls = C.projs.map(({ p: x, R: rr, letra }) => ({ letra, nome: x.nome, k: contaDe(x, rr, T) })), s = f => ls.reduce((a, l) => a + f(l.k), 0), umaSo = ls.every(l => l.k.lojaId === ls[0].k.lojaId && !l.k.fech), junto = umaSo ? PRECO.conta(PRECO.itens(C), precosDe(C.projs[0].p, T).itens, {}) : null;
+  // lojas diferentes ou valor fechado: não dá para saber quanto custaria tudo numa compra só
+  return { ls, material: s(k => k.material), extra: s(k => k.mao + k.outros + k.frete), frete: s(k => k.frete), lucro: s(k => k.lucro), preco: s(k => k.preco), junto: junto ? junto.material : null, faltam: junto ? junto.faltam : s(k => k.faltam), nada: junto ? junto.nada : ls.every(l => l.k.nada) };
 }
 function htmlGrupoCusto(C) {
   const T = precos(), G = resumoGrupo(C, T), d = PRECO.din, n = G.ls.length; if (G.nada) return `<div class="al chp"><b>💰 Custo dos ${n} móveis</b><p class="segp">Digite os preços da madeireira na aba Custo. O app mostra o valor de cada móvel e o total dos ${n}.</p></div>`;
   const dif = Math.round((G.material - G.junto) * 100) / 100;
   return `<div class="al chp cst"><b>💰 Custo dos ${n} móveis${G.faltam ? ' (parcial)' : ''}</b>${G.faltam ? `<p class="segp falta">⚠️ ${faltaTxt(G.faltam)}: os valores ainda vão subir.</p>` : ''}
-    <table><thead><tr><th>Móvel</th><th>Material</th><th>Mão de obra e outros</th><th>Preço ${G.faltam ? 'parcial' : 'sugerido'}</th></tr></thead><tbody>${G.ls.map(l => `<tr><td><span class="jl">${l.letra}</span> ${esc(l.nome)}</td><td>${d(l.k.material)}</td><td>${d(l.k.mao + l.k.outros)}</td><td><b>${d(l.k.preco)}</b></td></tr>`).join('')}<tr class="tt"><td><b>Total dos ${n}</b></td><td><b>${d(G.material)}</b></td><td><b>${d(G.extra)}</b></td><td><b>${d(G.preco)}</b></td></tr></tbody></table>
-    <p class="segp">${dif > 0 ? `<b>Comprando tudo junto</b>, o material dos ${n} custa ${d(G.junto)}: ${d(dif)} a menos, porque os móveis dividem as chapas e as caixas de parafuso.` : dif < 0 ? `Comprando tudo junto, o material custaria ${d(G.junto)}: aqui não compensa juntar.` : 'Comprando junto ou separado, o material custa o mesmo.'}</p></div>`;
+    <table><thead><tr><th>Móvel</th><th>Material</th><th>Mão de obra e outros</th><th>Preço ${G.faltam ? 'parcial' : 'sugerido'}</th></tr></thead><tbody>${G.ls.map(l => `<tr><td><span class="jl">${l.letra}</span> ${esc(l.nome)}</td><td>${d(l.k.material)}</td><td>${d(l.k.mao + l.k.outros + l.k.frete)}</td><td><b>${d(l.k.preco)}</b></td></tr>`).join('')}<tr class="tt"><td><b>Total dos ${n}</b></td><td><b>${d(G.material)}</b></td><td><b>${d(G.extra)}</b></td><td><b>${d(G.preco)}</b></td></tr></tbody></table>
+    ${G.frete ? '<p class="segp">O frete está somado em cada móvel. Se a loja entregar tudo de uma vez, conte um frete só.</p>' : ''}<p class="segp">${G.junto === null ? 'Os móveis estão em lojas diferentes ou com valor fechado. Por isso, o app não calcula o preço da compra toda junta.' : dif > 0 ? `<b>Comprando tudo junto</b>, o material dos ${n} custa ${d(G.junto)}: ${d(dif)} a menos, porque os móveis dividem as chapas e as caixas de parafuso.` : dif < 0 ? `Comprando tudo junto, o material custaria ${d(G.junto)}: aqui não compensa juntar.` : 'Comprando junto ou separado, o material custa o mesmo.'}</p></div>`;
 }
 function cstTopo(K) {
   const d = PRECO.din, q = K.linhas.length;
   if (K.nada && !K.custo) return `<b>💰 Prévia de custo deste móvel</b><p class="segp">Digite os preços da madeireira aqui embaixo, aos poucos. Comece pelas chapas: a prévia já aparece. O preço fica guardado e vale para todos os móveis.</p>`;
-  return `<b>💰 ${K.faltam ? 'Prévia parcial' : 'Custo deste móvel'}: ${d(K.custo)}</b>${K.faltam ? `<p class="segp falta">⚠️ ${faltaTxt(K.faltam)[0].toUpperCase() + faltaTxt(K.faltam).slice(1)} de ${q}. O valor ainda vai subir: não passe este preço ao cliente.</p>` : `<p class="segp">✔ Todos os ${q} preços estão preenchidos.</p>`}
-    <table><tbody>${K.grupos.map(g => `<tr><td>${g.t}</td><td>${g.faltam ? `<small class="falta">${faltaTxt(g.faltam)}</small>` : ''}</td><td>${g.faltam === g.linhas.length ? '-' : d(g.total)}</td></tr>`).join('')}<tr><td>Mão de obra e outros</td><td></td><td>${d(K.mao + K.outros)}</td></tr><tr class="tt"><td colspan="2"><b>Custo${K.faltam ? ' até agora' : ''}</b></td><td><b>${d(K.custo)}</b></td></tr><tr><td>Lucro</td><td>${PRECO.nf(K.pct)}%</td><td>${d(K.lucro)}</td></tr><tr class="tt"><td colspan="2"><b>Preço ${K.faltam ? 'parcial' : 'sugerido'}</b></td><td><b>${d(K.preco)}</b></td></tr></tbody></table>`;
+  const lj = K.loja ? `<p class="segp">🤝 Fechado com a loja <b>${esc(K.loja)}</b>: ${K.fech ? 'vale o valor que ela passou' : 'valem os preços dela'}.${K.semFrete ? ' <span class="falta">Falta dizer o frete.</span>' : ''} <button class="lnk" data-cmp="precos|${esc(K.lojaId)}">Ver os preços dela</button></p>${K.velho.length ? `<p class="segp falta">⚠️ O móvel mudou depois do orçamento (${esc(K.velho.slice(0, 3).join('; '))}). Peça o valor de novo à loja.</p>` : ''}` : '';
+  return `<b>💰 ${K.faltam ? 'Prévia parcial' : 'Custo deste móvel'}: ${d(K.custo)}</b>${K.faltam ? `<p class="segp falta">⚠️ ${faltaTxt(K.faltam)[0].toUpperCase() + faltaTxt(K.faltam).slice(1)} de ${q}. O valor ainda vai subir: não passe este preço ao cliente.</p>` : K.fech ? '' : `<p class="segp">✔ Todos os ${q} preços estão preenchidos.</p>`}${lj}
+    <table><tbody>${K.fech ? `<tr><td>Valor fechado da loja</td><td></td><td>${d(K.fech.v)}</td></tr>` : ''}${K.grupos.filter(g => !g.cob).map(g => `<tr><td>${g.t}</td><td>${g.faltam ? `<small class="falta">${faltaTxt(g.faltam)}</small>` : ''}</td><td>${g.faltam === g.linhas.length ? '-' : d(g.total)}</td></tr>`).join('')}<tr><td>Mão de obra e outros</td><td></td><td>${d(K.mao + K.outros)}</td></tr>${K.loja ? `<tr><td>Frete da loja</td><td></td><td>${K.semFrete ? '-' : d(K.frete)}</td></tr>` : ''}<tr class="tt"><td colspan="2"><b>Custo${K.faltam ? ' até agora' : ''}</b></td><td><b>${d(K.custo)}</b></td></tr><tr><td>Lucro</td><td>${PRECO.nf(K.pct)}%</td><td>${d(K.lucro)}</td></tr><tr class="tt"><td colspan="2"><b>Preço ${K.faltam ? 'parcial' : 'sugerido'}</b></td><td><b>${d(K.preco)}</b></td></tr></tbody></table>`;
 }
 const cstVal = v => typeof v === 'number' ? v.toFixed(2).replace('.', ',') : '';
 function cstLinha(i, t, so) {   // so = tabela geral, sem a quantidade deste móvel
@@ -590,17 +600,18 @@ function cstLinha(i, t, so) {   // so = tabela geral, sem a quantidade deste mó
 }
 let CSTI = {};   // itens que estão na tela, pela chave: o preço guarda o nome para aparecer na tabela geral
 function htmlCusto() {
-  const T = precos(), its = PRECO.itens(R), ex = extras(p, T), esp = p.par && p.par.papel === 'espelho'; CSTI = Object.fromEntries(its.map(i => [i.k, i]));
+  const T = precos(), its = PRECO.itens(R), ex = extras(p, T), pd = precosDe(p, T), esp = p.par && p.par.papel === 'espelho'; CSTI = Object.fromEntries(its.map(i => [i.k, i]));
   const f = (id, l, ph) => `<div><label>${l}</label><input inputmode="decimal" data-px="${id}" placeholder="${ph}" value="${id === 'lucro' ? (ex.lucro ? PRECO.nf(ex.lucro) : '') : cstVal(ex[id] || undefined)}"></div>`;
   return `<div class="al chp cst" id="cstTopo"></div><p class="hint">🔒 Só você vê: os preços ficam neste aparelho e não saem no link do cliente nem no pedido para a loja. Se a loja não cobra ou você já tem o item, digite 0. ${ajudaBt('custo')}</p>
-    ${PRECO.GRUPOS.map(([g, t]) => { const l = its.filter(i => i.g === g); return l.length ? `<h3 class="tmed">${t}</h3>${g === 'fita' ? '<p class="hint">Se a loja vende por metro, escreva "por 1 m". Se vende o rolo, escreva quantos metros vêm nele.</p>' : ''}${l.map(i => cstLinha(i, T.itens[i.k])).join('')}` : ''; }).join('')}
-    <h3 class="tmed">Mão de obra, outros custos e lucro</h3><div class="row2">${f('mao', 'Mão de obra (R$)', '0,00')}${f('outros', 'Frete, furos, rasgos, vidro... (R$)', '0,00')}${f('lucro', 'Lucro sobre o custo (%)', 'Ex.: 40')}</div>${esp ? '<p class="hint">Este é o espelhado: se você não mexer aqui, ele usa os valores do original.</p>' : ''}
+    <div class="acts"><button data-cmp="abrir">⚖️ Comparar lojas</button>${pd.id ? '<button data-cmp="soltar">Voltar para a tabela geral</button>' : ''}</div>
+    ${PRECO.GRUPOS.map(([g, t]) => { const l = its.filter(i => i.g === g); return l.length ? `<h3 class="tmed">${t}</h3>${g === 'fita' ? '<p class="hint">Se a loja vende por metro, escreva "por 1 m". Se vende o rolo, escreva quantos metros vêm nele.</p>' : ''}<div${pd.id && (g !== 'ferr' || pd.ferr) ? ` data-tabl="${esc(pd.id)}"` : ''}>${l.map(i => cstLinha(i, pd.itens[i.k])).join('')}</div>` : ''; }).join('')}
+    <h3 class="tmed">Mão de obra, outros custos e lucro</h3><div class="row2">${f('mao', 'Mão de obra (R$)', '0,00')}${f('outros', pd.id ? 'Furos, rasgos, vidro... (R$)' : 'Frete, furos, rasgos, vidro... (R$)', '0,00')}${f('lucro', 'Lucro sobre o custo (%)', 'Ex.: 40')}</div>${esp ? '<p class="hint">Este é o espelhado: se você não mexer aqui, ele usa os valores do original.</p>' : ''}
     <div class="acts"><button class="pri" data-cst="contrato">Usar este preço no contrato</button><button data-cst="pdf">Baixar a prévia em PDF</button><button data-cst="tabela">Ver a tabela de preços toda</button></div><div id="cstGrupo"></div>`;
 }
 let cstEsp = 0;
 function cstPinta() {
   if (!$('#cstTopo')) return; const K = contaDe(p, R, precos());
-  $('#cstTopo').innerHTML = cstTopo(K); K.linhas.forEach(l => { const e = document.querySelector(`#tab [data-ps="${CSS.escape(l.k)}"]`); if (e) { e.textContent = l.falta || (l.emb && !l.meia && l.pac && l.q !== 1 ? `${PRECO.nf(l.emb)} × = ` : '') + PRECO.din(l.sub); e.classList.toggle('falta', !!l.falta); } });
+  $('#cstTopo').innerHTML = cstTopo(K); K.linhas.forEach(l => { const e = document.querySelector(`#tab [data-ps="${CSS.escape(l.k)}"]`); if (e) { e.textContent = l.cob ? 'no valor fechado' : l.falta || (l.emb && !l.meia && l.pac && l.q !== 1 ? `${PRECO.nf(l.emb)} × = ` : '') + PRECO.din(l.sub); e.classList.toggle('falta', !!l.falta); } });
   clearTimeout(cstEsp); cstEsp = setTimeout(() => { const el = $('#cstGrupo'), ls = grupoCusto(); if (!el) return; if (!ls.length) { el.innerHTML = ''; return; } try { el.innerHTML = htmlGrupoCusto(MOVEL.calcCliente(ls)); } catch (er) { console.error(er); el.innerHTML = ''; } }, 250);
 }
 function cstLinhaChapas() {   // resumo embaixo do total de chapas
@@ -616,10 +627,10 @@ function cstTabela() {
 document.addEventListener('input', e => {
   const d = e.target.dataset || {}, s = e.target.value; if (d.pv === undefined && d.pq === undefined && d.px === undefined) return;
   const v = PRECO.ler(s), ruim = s.trim() !== '' && (v === null || d.pq !== undefined && !(v > 0) || d.px === 'lucro' && v > 1000); e.target.classList.toggle('ruim', ruim);
-  const T = precos();
+  const T = precos(), GER = T;
   if (d.px) { const ex = Object.assign({}, extras(p, T)); if (s.trim() === '' || ruim) ex[d.px] = 0; else ex[d.px] = v; T.proj[p.id] = ex; if (d.px === 'lucro') T.lucro = ex.lucro; }
-  else { const k = d.pv !== undefined ? d.pv : d.pq, i = CSTI[k] || {}, t = T.itens[k] = Object.assign({}, T.itens[k], { nome: i.nome, g: i.g, un: i.un, pac: i.pac, dica: i.dica, em: Date.now() }), c = d.pv !== undefined ? 'v' : 'q'; if (s.trim() === '' || ruim) delete t[c]; else t[c] = v; if (t.v === undefined && !t.q) delete T.itens[k]; }
-  precosSalvar(T); cstPinta();
+  else { const tl = e.target.closest('[data-tabl]'), O = tl && orcs(), D = tl && (O.lojas[tl.dataset.tabl] = COMPARAR.de(O, tl.dataset.tabl)), T = D || GER, k = d.pv !== undefined ? d.pv : d.pq, i = CSTI[k] || {}, t = T.itens[k] = Object.assign({}, T.itens[k], { nome: i.nome, g: i.g, un: i.un, pac: i.pac, dica: i.dica, em: Date.now() }), c = d.pv !== undefined ? 'v' : 'q'; if (s.trim() === '' || ruim) delete t[c]; else t[c] = v; if (t.v === undefined && !t.q) delete T.itens[k]; if (D) { orcSalvar(O); cstPinta(); cmpTopo(); return; } }
+  precosSalvar(T); cstPinta(); cmpTopo();
 });
 $('#dlg').addEventListener('close', () => { if (aba === 'custo') renderTab(); });
 document.addEventListener('click', e => {
@@ -630,6 +641,7 @@ document.addEventListener('click', e => {
   if (K.nada) { toast('Digite pelo menos o preço das chapas.'); return; }
   if (a === 'pdf') return void seguro(() => { const ls = grupoCusto(), G = ls.length ? resumoGrupo(MOVEL.calcCliente(ls), precos()) : null; PDFS.custo(R, K, G).save(`so-para-mim-custo-${arq(p.nome)}.pdf`); });
   if (K.faltam) { toast(`Ainda ${faltaTxt(K.faltam)}. Preencha tudo (0 se não paga) para o contrato não sair com valor menor.`); return; }
+  if (K.semFrete || K.velho && K.velho.length) { toast(K.semFrete ? `Falta dizer o frete da loja ${K.loja}. Escreva 0 se ela não cobra.` : 'O móvel mudou depois do orçamento da loja. Atualize o valor antes de passar ao cliente.', 5000); return; }
   p.contrato = Object.assign({}, p.contrato, { valor: PRECO.din(K.preco).slice(3) }); const en = PRECO.ler(p.contrato.entrada); p.contrato.resto = en !== null && en <= K.preco ? PRECO.din(K.preco - en).slice(3) : ''; salvar(); formContrato(); toast('Valor colocado no contrato. Você ainda pode mudar.');
 });
 // total de chapas por cor e no geral (Klaus 24/12)
@@ -943,7 +955,7 @@ $('#form').addEventListener('click', e => {
   if (d.sg2) { const x = OPCOES().find(x => x.id === d.sg2); mudar(() => x.set2(d.v)); return; }
   if (d.ed) { mudar(() => ({ cavh: () => o.puxador.cav = +d.v, cavt: () => o.puxador.tira = +d.v, cavpos: () => o.puxador.pos = d.v, rodh: () => { o.rodizio.h = +d.v; o.rodizio.roda = { 55: 40, 70: 50, 100: 75 }[d.v] || o.rodizio.roda; }, rodcap: () => o.rodizio.cap = +d.v, rprec: () => o.rodape.recuo = +d.v, bsrec: () => o.baseSolta.recuo = +d.v, bsPar: () => o.encParede = d.v, bauPega: () => o.bau.pega = +d.v, bauPar: () => o.bau.parede = d.v === '1', tsob: () => { const a = sobEf(); o.tamp.sobra = +d.v; ajustaSob(a); }, tesp: () => o.tamp.esp = +d.v, tfr: () => o.tamp.fr = d.v === '1', corrFo: () => o.corredica.folgaMais = +d.v, corrT: () => { o.corredica = Object.assign(JSON.parse(JSON.stringify(MOVEL.CORR_FICHAS[d.v])), { ficha: d.v, amort: o.corredica.amort, marca: o.corredica.marca }, o.corredica.tem ? { tem: o.corredica.tem } : {}); } })[d.ed]()); return; }
   if (d.lojanova || d.lojaupd) { const L = lojas(), velho = L.find(x => x.id === d.lojaupd); const nome = velho ? velho.nome : (prompt('Nome da loja (ex.: Madeireira Centro):') || '').trim(); if (!nome) return; const nova = lojaFoto(nome, velho && velho.id); const l2 = L.filter(x => x.id !== nova.id).concat([nova]); lojasSalvar(l2); p.lojas = p.lojas || {}; ['chapas', 'ferragens'].forEach(k => { if (velho ? (p.lojas[k] && p.lojas[k].id === nova.id) : !p.lojas[k]) p.lojas[k] = JSON.parse(JSON.stringify(nova)); }); salvar(); abertos.add('lojas'); htmlOpcoes(); toast(velho ? `Loja ${nome} atualizada com as medidas de agora.` : `Loja ${nome} salva. Ela fica neste aparelho para os próximos projetos.`); return; }
-  if (d.lojadel) { const L = lojas(), l = L.find(x => x.id === d.lojadel); if (!l || !confirm(`Apagar a loja ${l.nome}? Os projetos que já usam ficam como estão.`)) return; lojasSalvar(L.filter(x => x.id !== l.id)); abertos.add('lojas'); htmlOpcoes(); return; }
+  if (d.lojadel) { const L = lojas(), l = L.find(x => x.id === d.lojadel); if (!l || !confirm(`Apagar a loja ${l.nome}? Os preços, as notas e o histórico dela saem junto. Os projetos que já usam ficam como estão.`)) return; lojasSalvar(L.filter(x => x.id !== l.id)); { const O = orcs(); delete O.lojas[l.id]; orcSalvar(O); } abertos.add('lojas'); htmlOpcoes(); return; }
   const colDe = i => p.andares[i].col || 0;
   if (d.rm !== undefined) { const c = colDe(+d.rm); if (p.andares.filter(a => (a.col || 0) === c).length > 1) mudar(() => p.andares.splice(+d.rm, 1)); else toast('Cada coluna precisa de pelo menos um andar.'); return; }
   if (d.arr) { const [c, k, v] = d.arr.split('|'); mudar(() => MOVEL.arranjar(p, +c, { [k]: /^(n|nn|pos)$/.test(k) ? +v : v })); return; }
@@ -1093,21 +1105,137 @@ $('#docs').addEventListener('click', e => {
 });
 $('#rotOn').addEventListener('change', e => { localStorage.setItem(ROTK, e.target.checked ? '1' : '0'); rotUI(); toast(e.target.checked ? 'O roteiro de produção vai junto com os documentos.' : 'Roteiro desligado. Você ainda pode baixar só ele quando quiser.'); });
 rotUI();
+// ---------- Comparar lojas (Klaus 30/12) ----------
+// O mesmo móvel, refeito com a chapa e as peças de cada loja e somado com os preços dela (comparar.js). Só fica neste aparelho.
+const OKEY = 'csm_orcam_v1';
+function orcs() { let o = null; try { o = JSON.parse(localStorage.getItem(OKEY)); } catch (e) { } return o && o.lojas ? o : { lojas: {} }; }
+function orcSalvar(o) { try { localStorage.setItem(OKEY, JSON.stringify(o)); } catch (e) { toast('Não coube no aparelho. Apague projetos antigos e tente de novo.'); } }
+const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, dataBR = s => s ? s.split('-').reverse().join('/') : '';
+const movCot = d => p.par && p.par.papel === 'espelho' && !COMPARAR.fechado(d, p.id) && COMPARAR.fechado(d, p.par.id) ? p.par.id : p.id;
+// o móvel aberto como ele ficaria em cada loja. As medidas da chapa saem da conta: foram tiradas numa loja só
+function naLoja(l) {
+  guardarMod(); const q = MOVEL.limparMedidas(JSON.parse(JSON.stringify(p))); try { lojaAplicar('chapas', l, q); if (l.ferr) lojaAplicar('ferragens', l, q); return { R: calcTudo(q) }; } catch (e) { console.error(e); return { erro: 'não consegui montar o móvel com as medidas desta loja' }; }
+}
+function avaliarLoja(l, O) { const d = COMPARAR.de(O, l.id), x = naLoja(l); return COMPARAR.avaliar({ loja: l, dados: d, R: x.R, erro: x.erro, geral: precos().itens, movel: movCot(d), hoje: hojeISO() }); }
+let CMPL = null;   // loja que está com a tela de preços aberta
+const LOJAK = id => { const T = precos(), t = precosDe(p, T); return t.id === id; };
+function cmpFrase(x) {   // o que impede a loja de entrar na disputa
+  if (x.erro) return `O móvel precisa de um ajuste nesta loja: ${x.erro}`; const l = [];
+  if (x.falta.length) l.push(`Falta: ${x.falta.join(' e ')}.`); if (x.velha) l.push(`O móvel mudou depois do orçamento (${x.mudou.slice(0, 2).join('; ')}). Peça o valor de novo.`); if (x.vencida) l.push(`O orçamento venceu em ${dataBR(x.cond.validade)}. Confirme os preços.`); return l.join(' ');
+}
+function cmpHist(d) { const h = COMPARAR.compras(d), at = h.filter(x => x.entrega === 'atraso').length, er = h.filter(x => x.corte === 'erro').length; return h.length ? `${h.length} compra${h.length > 1 ? 's' : ''}, ${at} com atraso, ${er} com erro de corte` : 'Nenhuma compra anotada'; }
+function cmpAbrir() {
+  CMPL = null; const L = lojas(), O = orcs(), d = PRECO.din, xs = L.map(l => avaliarLoja(l, O)), C = COMPARAR.comparar(xs), J = juntoDe(p), nm = x => `<b>${esc(x.nome)}</b>`; let h = `<h3 style="margin-top:0">⚖️ Comparar lojas: ${esc(p.nome || 'móvel')}</h3>`;
+  if (!L.length) h += `<p>Cadastre a primeira loja. Pode ser só o nome: depois você completa a ficha e os preços.</p>`;
+  else {
+    h += `<p class="hint">O app monta este mesmo móvel com a chapa e as peças de cada loja e soma com os preços dela. 🔒 Só você vê. ${manualBt('comparar', 'Como usar')}</p>`;
+    if (J) h += `<p class="hint">A conta é só deste móvel, e não dos ${J.n} do plano junto.</p>`;
+    const b = C.baratas, li = [];
+    if (b) { li.push(b.length > 1 ? `<b>Preço:</b> empate entre ${b.map(nm).join(' e ')}, com ${d(b[0].total)}.` : `<b>Mais barata:</b> ${nm(b[0])}, com ${d(b[0].total)}. São ${d(C.dif)} a menos que ${nm(C.dep)}.`); }
+    else li.push(L.length < 2 ? '<b>Mais barata:</b> cadastre mais uma loja para comparar.' : '<b>Mais barata:</b> ainda não dá para dizer. A conta precisa estar completa em pelo menos 2 lojas.');
+    if (C.pref) li.push(`<b>Sua ${C.pref.pref}ª escolha:</b> ${nm(C.pref)}${C.pref.nota ? `, nota ${nf(C.pref.nota)} de 5` : ''}. ${C.mais === undefined ? C.pref.vale ? '' : 'A conta dela ainda não está completa.' : C.mais > 0 ? `Custa ${d(C.mais)} a mais que a mais barata.` : 'Ela também tem o menor preço.'}`); else li.push('<b>Sua preferida:</b> marque a 1ª, a 2ª e a 3ª na tabela.');
+    if (C.chapasDif) li.push(`<b>Chapas:</b> a quantidade muda de loja para loja (${xs.filter(x => x.chapas).map(x => `${esc(x.nome)}: ${x.chapas}`).join('; ')}), porque a chapa e o corte são diferentes. Chapa mais barata pode sair mais cara no total.`);
+    h += `<div class="al chp cmpr"><ul class="segl">${li.map(x => `<li>${x}</li>`).join('')}</ul><p class="segp">Quem decide é você: preço, qualidade ou os dois.</p></div>`;
+    const D = xs.map(x => COMPARAR.de(O, x.id)), lin = (t, f, cls) => `<div class="cmpt">${t}</div>${xs.map((x, i) => `<div class="cmpc ${cls || ''}">${f(x, D[i], L[i])}</div>`).join('')}`, falta = '<small class="falta">falta</small>', nao = '<small>não informado</small>';
+    const grp = g => x => { if (x.erro) return '-'; const q = x.K.grupos.find(y => y.g === g); if (!q) return '-'; if (q.cob) return '<small>no valor fechado</small>'; return `${q.faltam === q.linhas.length ? falta : d(q.total)}${q.faltam && q.faltam < q.linhas.length ? `<br><small class="falta">${faltaTxt(q.faltam)}</small>` : ''}`; };
+    h += `<div class="cmpw"><div class="cmpg" style="--n:${xs.length}">
+      ${xs.map((x, i) => `<div class="cmpc cmph">${esc(x.nome)}${LOJAK(x.id) ? '<small>🤝 Fechada</small>' : ''}${b && b.some(y => y.id === x.id) ? '<small class="cmpb">Mais barata</small>' : ''}</div>`).join('')}
+      ${lin('Total deste móvel', x => x.erro || x.nada ? '<b>-</b>' : `<b class="cmpv">${d(x.total)}</b>${x.falta.length ? '<br><small class="falta">parcial, vai subir</small>' : ''}`, 'cmptt')}
+      ${xs.some(x => cmpFrase(x)) ? lin('O que falta conferir', x => { const f = cmpFrase(x); return f ? `<small class="falta">${esc(f)}</small>` : '<small class="cmpok">✔ Conta completa</small>'; }) : ''}
+      ${xs.some(x => x.fech) ? lin('Valor fechado que a loja passou', x => x.fech ? d(x.fech.v) : '-') : ''}
+      ${lin('Chapas de MDF', x => grp('chapa')(x) + (x.chapas ? `<br><small>${x.chapas}</small>` : ''))}${lin('Corte e colagem da fita', grp('loja'))}${lin('Fita de borda', grp('fita'))}${lin('Ferragens', x => grp('ferr')(x) + (x.erro || x.ferr || x.fech && x.fech.ferr ? '' : '<br><small>da tabela geral</small>'))}
+      ${lin('Frete', x => x.erro ? '-' : x.frete === null ? falta : d(x.frete))}
+      ${lin('Prazo de entrega', x => x.cond.prazo ? `${esc(x.cond.prazo)} dias` : nao)}${lin('Pagamento', x => x.cond.pag ? esc(x.cond.pag) : nao)}${lin('Preço vale até', x => x.cond.validade ? dataBR(x.cond.validade) : nao)}
+      ${COMPARAR.NOTAS.map(([k, t]) => lin(`Sua nota: ${t.toLowerCase()}`, (x, q) => `<select data-cnota="${esc(x.id)}|${k}" aria-label="Nota de ${t.toLowerCase()} da ${esc(x.nome)}"><option value="0">Sem nota</option>${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${q.notas[k] === n ? 'selected' : ''}>${n} ★</option>`).join('')}</select>`)).join('')}
+      ${lin('Sua preferência', x => `<select data-cpref="${esc(x.id)}" aria-label="Preferência da ${esc(x.nome)}"><option value="0">-</option>${[1, 2, 3].map(n => `<option value="${n}" ${x.pref === n ? 'selected' : ''}>${n}ª</option>`).join('')}</select>`)}
+      ${lin('Histórico', (x, q) => `<small>${cmpHist(q)}</small><br><button class="lnk" data-cmp="hist|${esc(x.id)}">Ver e anotar</button>`)}
+      ${lin('O que fazer', (x, q, l) => `<button data-cmp="precos|${esc(x.id)}">Preços e condições</button>${l.ficha ? `<button data-cmp="ficha|${esc(x.id)}">${Object.keys(l.ficha).length ? 'Abrir a ficha' : 'Preencher a ficha'}</button>` : ''}${LOJAK(x.id) ? '<button data-cmp="soltar">Desfazer: não fechei</button>' : `<button class="pri" data-cmp="fechar|${esc(x.id)}">Fechar com esta loja</button>`}`, 'cmpa')}
+    </div></div>`;
+    const sf = L.filter(l => !(l.ficha ? l.ficha.chapa : true)); if (sf.length) h += `<p class="hint">Sem o tamanho da chapa na ficha: ${sf.map(l => esc(l.nome)).join(', ')}. Usei a chapa que o móvel tem agora, ${MOVEL.mmChapa(MOVEL.chapaDe(p))}. Pergunte na loja, porque isso muda a conta.</p>`;
+  }
+  h += `<div class="acts" style="margin-top:10px"><button ${L.length < 2 ? 'class="pri" ' : ''}data-cmp="nova">+ Cadastrar ${L.length ? 'outra' : 'uma'} loja</button></div>`;
+  const s = $('#dlg').classList.contains('cmpd') ? $('#dlg').scrollTop : 0; $('#dlg').classList.toggle('largo', xs.length > 1); $('#dlg').classList.add('cmpd'); dialogo(h); $('#dlg').scrollTop = s;
+}
+$('#dlg').addEventListener('close', () => { if ($('#dlg').open) return; if ($('#dlg').classList.contains('cmpd')) $('#dlg').classList.remove('largo', 'cmpd'); CMPL = null; });
+// preços e condições de uma loja, para o móvel aberto. Cada tecla já fica salva
+function cmpPrecos(id) {
+  const l = lojas().find(x => x.id === id); if (!l) return cmpAbrir(); CMPL = id; const O = orcs(), d = COMPARAR.de(O, id), x = naLoja(l), ferr = COMPARAR.vendeFerr(d, l), G = precos().itens; $('#dlg').classList.remove('largo', 'cmpd');
+  let its = []; try { its = x.R ? PRECO.itens(x.R) : []; } catch (e) { } CSTI = Object.fromEntries(its.map(i => [i.k, i])); const c = COMPARAR.fechado(d, movCot(d)), tab = COMPARAR.tabela(d, G, ferr), cop = its.filter(i => (i.g !== 'ferr' || ferr) && G[i.k] && !d.itens[i.k]);
+  dialogo(`<h3 style="margin-top:0">💰 Preços da loja ${esc(l.nome)}</h3><div class="al chp cst" id="cmpTopo"></div><p class="hint">Tudo o que você digita já fica salvo nesta loja, sem misturar com as outras. Deu 0? Escreva 0. Campo vazio quer dizer "não sei ainda".</p>
+    <h4 class="medh">1. Condições da loja</h4><div class="row2"><div><label>Frete (R$)</label><input inputmode="decimal" data-cc="frete" placeholder="0 se não cobra" value="${cstVal(d.cond.frete)}"></div><div><label>Prazo de entrega (dias)</label><input inputmode="numeric" data-cc="prazo" placeholder="Ex.: 7" value="${esc(d.cond.prazo || '')}"></div>
+    <div><label>Forma de pagamento</label><input data-cc="pag" placeholder="Ex.: Pix com 5%, 3x no cartão" value="${esc(d.cond.pag || '')}"></div><div><label>Os preços valem até</label><input type="date" data-cc="validade" value="${esc(d.cond.validade || '')}"></div></div>
+    <h4 class="medh">2. A loja deu um valor fechado para este móvel?</h4><p class="hint">Se deu, digite aqui e pule os preços de chapa, corte e fita. Se ela passou preço por item, deixe vazio.</p>
+    <div class="row2"><div><label>Valor fechado (R$)</label><input inputmode="decimal" data-cc="valor" placeholder="Deixe vazio se não deu" value="${cstVal(c ? c.valor : undefined)}"></div></div><label class="chk"><input type="checkbox" data-cc="ferr" ${c && c.ferr ? 'checked' : ''} ${c ? '' : 'disabled'}> As ferragens estão nesse valor</label>
+    <h4 class="medh">3. Preço de cada item</h4><label class="chk"><input type="checkbox" data-cc="semFerr" ${ferr ? '' : 'checked'}> Esta loja não vende as ferragens (uso o preço da minha tabela geral, da aba Custo)</label>
+    ${cop.length ? `<p><button data-cmp="copiar|${esc(id)}">Copiar ${cop.length > 1 ? `os ${cop.length} preços` : 'o preço'} da tabela geral</button> <small>Só preenche o que está vazio. Use se a tabela da aba Custo é desta loja.</small></p>` : ''}
+    ${x.erro || !its.length ? `<div class="al aviso">${esc(x.erro || 'Corrija os avisos em vermelho do móvel para ver a lista de preços.')}</div>` : PRECO.GRUPOS.map(([g, t]) => { const a = its.filter(i => i.g === g); return a.length ? `<h3 class="tmed">${t}</h3>${g === 'fita' ? '<p class="hint">Se a loja vende por metro, escreva "por 1 m". Se vende o rolo, escreva quantos metros vêm nele.</p>' : ''}${g === 'ferr' && !ferr ? '<p class="hint">Preços da tabela geral. Mudar aqui muda para todas as lojas que não vendem ferragens.</p>' : ''}<div${g !== 'ferr' || ferr ? ` data-tabl="${esc(id)}"` : ''}>${a.map(i => cstLinha(i, tab[i.k], false)).join('')}</div>` : ''; }).join('')}
+    <div class="acts" style="margin-top:10px"><button class="pri" data-cmp="abrir">Ver a comparação</button></div>`);
+  $('#dlg').scrollTop = 0; cmpTopo();
+}
+function cmpTopo() {
+  const el = $('#cmpTopo'), l = CMPL && lojas().find(x => x.id === CMPL); if (!el || !l) return; const x = avaliarLoja(l, orcs()), f = cmpFrase(x);
+  el.innerHTML = `<b>${x.erro || x.nada ? 'Ainda sem total' : `Total deste móvel nesta loja: ${PRECO.din(x.total).replace(' ', '&nbsp;')}`}</b>${f ? `<p class="segp falta">⚠️ ${esc(f)}</p>${x.velha ? '<p class="segp"><button class="lnk" data-cmp="vale">A loja confirmou: o valor é o mesmo</button></p>' : ''}` : '<p class="segp">✔ Conta completa.</p>'}`;
+  if (x.K) x.K.linhas.forEach(q => { const e = document.querySelector(`#dlgBody [data-ps="${CSS.escape(q.k)}"]`); if (e) { e.textContent = q.cob ? 'no valor fechado' : q.falta || PRECO.din(q.sub); e.classList.toggle('falta', !!q.falta); } });
+}
+let cmpEsp = 0;
+document.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.cc; if (!k || !CMPL) return; const s = e.target.value.trim(), em = Date.now(), O = orcs(), d = O.lojas[CMPL] = COMPARAR.de(O, CMPL), mv = movCot(d); let ruim = false;
+  if (k === 'semFerr') { d.semFerr = e.target.checked; d.ferrEm = em; orcSalvar(O); const y = $('#dlg').scrollTop; cmpPrecos(CMPL); $('#dlg').scrollTop = y; return; }
+  if (k === 'ferr') { if (d.cot[mv]) d.cot[mv] = Object.assign({}, d.cot[mv], { ferr: e.target.checked, em }); }
+  else if (k === 'valor') { const v = PRECO.ler(s); ruim = s !== '' && !(v > 0); const x = naLoja(lojas().find(l => l.id === CMPL)), f = document.querySelector('[data-cc="ferr"]'); d.cot[mv] = s === '' || ruim ? { em } : { valor: v, ferr: !!(d.cot[mv] || {}).ferr, foto: x.R ? COMPARAR.foto(x.R) : null, em }; f.disabled = s === '' || ruim; if (f.disabled) f.checked = false; }
+  else { const c = d.cond = Object.assign({}, d.cond, { em }); if (k === 'frete') { const v = PRECO.ler(s); ruim = s !== '' && v === null; if (v === null) delete c.frete; else c.frete = v; } else if (k === 'prazo') { ruim = s !== '' && !/^\d{1,3}$/.test(s); if (s === '' || ruim) delete c.prazo; else c.prazo = +s; } else if (s) c[k] = s; else delete c[k]; }
+  e.target.classList.toggle('ruim', ruim); orcSalvar(O); clearTimeout(cmpEsp); cmpEsp = setTimeout(cmpTopo, 250);
+});
+document.addEventListener('change', e => {
+  const n = e.target.dataset || {}; if (!n.cnota && !n.cpref && !n.ch) return; const O = orcs(), v = +e.target.value;
+  if (n.cnota) { const [id, k] = n.cnota.split('|'), d = O.lojas[id] = COMPARAR.de(O, id); d.notas = Object.assign({}, d.notas, { [k]: v, em: Date.now() }); orcSalvar(O); cmpAbrir(); }
+  else if (n.cpref) { COMPARAR.preferir(O, n.cpref, v); orcSalvar(O); cmpAbrir(); }
+  else { const [id, hid, k] = n.ch.split('|'), d = O.lojas[id] = COMPARAR.de(O, id), h = d.hist.find(y => y.id === hid); if (!h) return; const s = e.target.value.trim(); h.em = Date.now();
+    if (k === 'valor') { const q = PRECO.ler(s); e.target.classList.toggle('ruim', s !== '' && q === null); if (q === null) delete h.valor; else h.valor = q; } else if (k === 'dias') { if (/^\d{1,3}$/.test(s)) h.dias = +s; else delete h.dias; } else if (s) h[k] = s; else delete h[k];
+    if (k === 'entrega' && s !== 'atraso') delete h.dias; orcSalvar(O); if (k === 'entrega') { const y = $('#dlg').scrollTop; cmpHistAbrir(id); $('#dlg').scrollTop = y; } }
+});
+function cmpHistAbrir(id) {
+  const l = lojas().find(x => x.id === id); if (!l) return; const d = COMPARAR.de(orcs(), id), hs = COMPARAR.compras(d); $('#dlg').classList.remove('largo', 'cmpd'); CMPL = null;
+  const sel = (h, k, ops) => `<select data-ch="${esc(id)}|${h.id}|${k}">${ops.map(([v, t]) => `<option value="${v}" ${(h[k] || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  dialogo(`<h3 style="margin-top:0">🧾 Histórico da loja ${esc(l.nome)}</h3><p class="hint">Anote quando a compra chegar. Na próxima vez, isso ajuda a escolher.</p>${hs.length ? hs.map(h => `<div class="fici ${h.entrega && h.corte ? 'bom' : ''}"><b>${esc(h.nome || 'Compra')}</b> <small>${new Date(h.data || h.em).toLocaleDateString('pt-BR')}${typeof h.prev === 'number' ? `, orçado em ${PRECO.din(h.prev)}` : ''}${h.prazo ? `, prazo de ${esc(h.prazo)} dias` : ''}</small>
+    <div class="row2"><div><label>Quanto a loja cobrou (R$)</label><input inputmode="decimal" data-ch="${esc(id)}|${h.id}|valor" value="${cstVal(h.valor)}"></div><div><label>Entrega</label>${sel(h, 'entrega', [['', 'Ainda não chegou'], ['ok', 'No prazo'], ['atraso', 'Atrasou']])}</div>${h.entrega === 'atraso' ? `<div><label>Atrasou quantos dias?</label><input inputmode="numeric" data-ch="${esc(id)}|${h.id}|dias" value="${h.dias || ''}"></div>` : ''}<div><label>Corte</label>${sel(h, 'corte', [['', 'Ainda não conferi'], ['ok', 'Certo'], ['erro', 'Veio com erro']])}</div></div>
+    <label>Anotação</label><input data-ch="${esc(id)}|${h.id}|obs" placeholder="Ex.: trocaram 2 portas sem cobrar" value="${esc(h.obs || '')}"><p><button class="lnk" data-cmp="hdel|${esc(id)}|${h.id}">Apagar esta anotação</button></p></div>`).join('') : '<p>Nenhuma compra ainda. Quando você fecha um móvel com a loja, ele aparece aqui.</p>'}
+    <div class="acts" style="margin-top:10px"><button data-cmp="hnova|${esc(id)}">+ Anotar uma compra antiga</button><button class="pri" data-cmp="abrir">Ver a comparação</button></div>`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cmp]'); if (!b) return; const [a, id, hid] = b.dataset.cmp.split('|'), l = id && lojas().find(x => x.id === id), T = precos();
+  if (a === 'abrir') return cmpAbrir(); if (a === 'precos') return cmpPrecos(id); if (a === 'hist') return cmpHistAbrir(id);
+  if (a === 'nova' || a === 'ficha') { $('#dlg').classList.remove('largo', 'cmpd'); CMPL = null; fichaAbrir(id, true); $('#dlg').scrollTop = 0; return; }
+  if (a === 'copiar') { const O = orcs(), d = O.lojas[id] = COMPARAR.de(O, id), f = COMPARAR.vendeFerr(d, l); Object.keys(CSTI).forEach(k => { if (T.itens[k] && !d.itens[k] && (f || !/^fe\|/.test(k))) d.itens[k] = Object.assign({}, T.itens[k], { em: Date.now() }); }); orcSalvar(O); cmpPrecos(id); toast('Preços copiados. Confira se são desta loja.'); return; }
+  if (a === 'vale') { const O = orcs(), d = O.lojas[CMPL] = COMPARAR.de(O, CMPL), mv = movCot(d), x = naLoja(lojas().find(y => y.id === CMPL)); if (x.R) { d.cot[mv] = Object.assign({}, d.cot[mv], { foto: COMPARAR.foto(x.R), em: Date.now() }); orcSalvar(O); cmpTopo(); } return; }
+  if (a === 'hnova' || a === 'hdel') { const O = orcs(), d = O.lojas[id] = COMPARAR.de(O, id), em = Date.now(); if (a === 'hnova') { const n = (prompt('Qual móvel ou compra foi?') || '').trim(); if (!n) return; d.hist.push({ id: 'h' + em.toString(36), nome: n, data: em, em }); } else { const h = d.hist.find(y => y.id === hid); if (!h || !confirm('Apagar esta anotação?')) return; h.x = true; h.em = em; } orcSalvar(O); cmpHistAbrir(id); return; }
+  if (a === 'soltar') {
+    const x = Object.assign({}, extras(p, T)), O = orcs(), k = x.loja; if (p.par && p.par.papel === 'espelho') { toast('Este é o espelho: mude no móvel original.'); return; } x.loja = null; T.proj[p.id] = x; precosSalvar(T);
+    if (O.lojas[k]) { O.lojas[k] = COMPARAR.de(O, k); O.lojas[k].hist.forEach(h => { if (h.movel === p.id && !h.x && typeof h.valor !== 'number' && !h.entrega && !h.corte) { h.x = true; h.em = Date.now(); } }); orcSalvar(O); } render(); if ($('#dlg').open) cmpAbrir(); toast('O custo voltou para a tabela geral. As medidas do móvel não mudaram.', 4000); return;
+  }
+  if (a !== 'fechar' || !l) return;
+  const usa = p.lojas && p.lojas.chapas && p.lojas.chapas.id === id; if (p.par && p.par.papel === 'espelho') { toast('Este é o espelho: feche a loja no móvel original.'); return; } if (LOCK() && !usa) { toast('Este móvel já foi aprovado. Crie uma nova versão para mudar a loja.'); return; }
+  const O = orcs(), x = avaliarLoja(l, O), av = cmpFrase(x); if (av && !confirm(`${av}\n\nFechar com a loja ${l.nome} mesmo assim?`)) return;
+  const ex = Object.assign({}, extras(p, T), { loja: id }); T.proj[p.id] = ex; precosSalvar(T); COMPARAR.fechar(O, id, p.id, { nome: p.nome || 'Móvel', prev: x.total && !x.falta.length ? x.total : undefined, prazo: x.cond.prazo }); orcSalvar(O);
+  const med = !!p.medidas, outra = p.lojas && p.lojas.chapas && !usa; if (!LOCK()) usarLoja(l); else render(); cmpAbrir();
+  toast(`Fechado com ${l.nome}: as medidas e os preços dela estão neste móvel.${med && outra ? ' Meça a chapa de novo nesta loja antes de cortar.' : ''}${ex.outros ? ' Confira se o frete não está também em "Outros custos".' : ''}`, 6000);
+});
 // ---------- Vou à loja e Ficha da loja (Klaus 22/12) ----------
 // A folha impressa e esta tela têm as mesmas perguntas e os mesmos números (ficha.js). A resposta fica na loja; o móvel só muda quando a pessoa salva a ficha ou escolhe a loja.
 const FICK = 'csm_ficha_rasc_v1'; let FIC = null;
 function htmlIrLoja() {
   const el = $('#docIr'); if (!el) return; const L = lojas().filter(l => l.ficha), lc = p.lojas && p.lojas.chapas, sv = lc && L.find(l => l.id === lc.id), pad = L.find(l => l.padrao) || L[0], velha = sv && (sv.atualizado !== lc.atualizado || lojaMudou('chapas') || sv.ferr && lojaMudou('ferragens')), alvo = velha ? sv : !lc && pad;
-  el.innerHTML = `<h3>🛒 Vou à loja</h3><p>Imprima, marque tudo na loja e depois passe as respostas para o app.</p>
-    <div class="irb"><button class="pri" data-ir="baixar">1. Baixar tudo para imprimir</button><button class="pri" data-ir="ficha"${sv ? ` data-l="${esc(sv.id)}"` : ''}>2. Preencher a ficha da loja</button></div>
+  el.innerHTML = `<h3>🛒 Vou à loja</h3><p>Imprima e marque no papel, ou responda direto no celular, na loja. São as mesmas perguntas. ${manualBt('comparar', 'Como comparar lojas')}</p>
+    <div class="irb"><button class="pri" data-ir="baixar">1. Baixar tudo para imprimir</button><button class="pri" data-ir="ficha"${sv ? ` data-l="${esc(sv.id)}"` : ''}>2. Preencher a ficha da loja</button><button class="pri" data-cmp="abrir">3. Comparar lojas e preços</button></div>
     <p class="hint">Vêm ${R.alertas.length ? 'só a folha de marcar, porque há avisos em vermelho para corrigir antes dos pedidos' : '3 PDFs: a folha de marcar, o pedido para a loja e o pedido completo'}.${!R.alertas.length && juntoDe(p) ? ' Os dois pedidos são só deste móvel: para a compra de todos juntos, leve também o Plano de corte junto.' : ''} <button class="lnk" data-ir="enviar">Enviar para o computador ou WhatsApp</button> <button class="lnk" data-ir="branco">Só a folha em branco</button></p>
     ${alvo ? `<div class="al aviso">${velha ? `Este móvel não está igual à ficha da loja <b>${esc(alvo.nome)}</b>.` : `Você já tem a ficha da loja <b>${esc(alvo.nome)}</b>, mas este móvel ainda não usa.`} <button class="pri" data-ir="usar" data-l="${esc(alvo.id)}">Ajustar este móvel</button></div>` : sv ? `<p class="hint">✔ Este móvel está ajustado à loja <b>${esc(sv.nome)}</b>.</p>` : ''}`;
 }
 const usarLoja = l => mudar(() => { lojaAplicar('chapas', l); if (l.ferr) lojaAplicar('ferragens', l); });
 const LOCK = () => TRAVA.includes(p.status) || p.par && p.par.papel === 'espelho';
-function fichaAbrir(id) {
+function fichaAbrir(id, cmp) {   // cmp = veio da comparação: só salva a loja, sem mexer no móvel aberto
   const l = id && lojas().find(x => x.id === id); let r = null; if (!l) try { r = JSON.parse(localStorage.getItem(FICK)); } catch (e) { }
-  FIC = l ? { id: l.id, nome: l.nome, contato: l.contato || '', v: JSON.parse(JSON.stringify(l.ficha || {})), t: {}, ferr: !!l.ferr, padrao: !!l.padrao } : r && r.v ? r : { nome: '', contato: '', v: {}, t: {}, ferr: true, padrao: true };
+  FIC = l ? { id: l.id, nome: l.nome, contato: l.contato || '', v: JSON.parse(JSON.stringify(l.ficha || {})), t: {}, ferr: l.vende === undefined ? !!l.ferr : l.vende, padrao: !!l.padrao } : r && r.v ? r : { nome: '', contato: '', v: {}, t: {}, ferr: true, padrao: !lojas().some(x => x.padrao) };
+  FIC.cmp = !!cmp;
   fichaTela();
 }
 function fichaTela() {
@@ -1123,7 +1251,8 @@ function fichaTela() {
     <h4 class="medh">A. Chapas, corte e fita</h4>${g('corte')}
     <h4 class="medh">B. Ferragens que mudam as medidas</h4><label class="chk"><input type="checkbox" data-ficc="ferr" ${FIC.ferr ? 'checked' : ''}> As ferragens também são desta loja</label>${FIC.ferr ? g('ferr') : '<p class="hint">As ferragens ficam como estão no projeto. Se forem de outra loja, faça outra ficha para ela.</p>'}
     <label class="chk"><input type="checkbox" data-ficc="padrao" ${FIC.padrao ? 'checked' : ''}> Usar esta loja em todo móvel novo</label>
-    <div id="ficPrev"></div><div class="acts" style="margin-top:10px"><button class="pri" data-ficok="1">${LOCK() ? 'Salvar a loja' : 'Salvar e ajustar este móvel'}</button></div>`);
+    <h4 class="medh">C. Preços e condições</h4><p class="hint">Preço, frete, prazo, pagamento e validade ficam guardados nesta loja, para comparar com as outras. Salve e digite na próxima tela.</p>
+    <div id="ficPrev"></div><div class="acts" style="margin-top:10px">${FIC.cmp ? '' : `<button class="pri" data-ficok="1">${LOCK() ? 'Salvar a loja' : 'Salvar e ajustar este móvel'}</button>`}<button ${FIC.cmp ? 'class="pri" ' : ''}data-ficok="precos">${FIC.cmp ? 'Salvar a loja e ir para os preços' : 'Salvar e ir para os preços'}</button></div>`);
   fichaPrever();
 }
 const fichaResp = () => { const v = {}; FICHA.ITENS.forEach(x => { const y = FIC.v[x.k]; if (y !== undefined && y !== '' && !(Array.isArray(y) && !y.length) && (x.g === 'corte' || FIC.ferr)) v[x.k] = y; }); return v; };
@@ -1136,16 +1265,17 @@ function fichaPrever() {
     delete q.corte; FICHA.aplicar(q, v); const r = calcTudo(q), dif = MOVEL.diferencas(R, r), av = r.avisos.filter(a => !R.avisos.includes(a));
     h = `<div class="al ${r.alertas.length ? 'erro' : 'ok'}"><b>${dif.length ? `${dif.length} ${dif.length > 1 ? 'itens mudam' : 'item muda'} neste móvel com esta loja.` : 'Nenhuma peça muda neste móvel.'}</b>${r.alertas.length ? ' Um ponto vai precisar de correção: ' + esc(r.alertas[0].txt) + ' Salve e toque em "Corrigir para mim".' : ''}${dif.length ? `<details><summary>Ver o que muda</summary><ul class="segl">${dif.map(d => `<li>${esc(d)}</li>`).join('')}</ul></details>` : ''}</div>${av.map(a => `<div class="al aviso">${esc(a)}</div>`).join('')}`; }
   else if (LOCK()) h = `<div class="al aviso">${p.par && p.par.papel === 'espelho' ? 'Este é o espelho: a loja fica salva, e você escolhe ela no móvel original.' : 'Este móvel já foi aprovado e não muda sozinho. A loja fica salva: crie uma nova versão do móvel e escolha a loja.'}</div>`;
+  if (FIC.cmp) h = '<p class="hint">Salvar aqui guarda só a loja. O móvel aberto não muda.</p>';
   $('#ficPrev').innerHTML = h;
 }
-function fichaSalvar() {
+function fichaSalvar(precos) {
   const er = fichaErros(), nome = FIC.nome.trim(), v = fichaResp(); fichaPrever();
   if (er.length) { document.querySelector(`[data-fici="${er[0].k}"]`).scrollIntoView({ block: 'center' }); return; }
   if (!nome) { const i = document.querySelector('[data-ficn="nome"]'); i.scrollIntoView({ block: 'center' }); i.focus(); toast('Escreva o nome da loja.'); return; }
-  if (!Object.keys(v).length) { toast('Marque pelo menos uma resposta.'); return; }
-  const q = FICHA.aplicar(JSON.parse(JSON.stringify(p)), v), l = Object.assign(lojaFoto(nome, FIC.id, q), { ficha: v, contato: FIC.contato.trim(), ferr: FIC.ferr && FICHA.ITENS.some(x => x.g === 'ferr' && v[x.k] !== undefined), padrao: FIC.padrao }), lock = LOCK();
+  if (!Object.keys(v).length && !FIC.cmp) { toast('Marque pelo menos uma resposta.'); return; }
+  const q = FICHA.aplicar(JSON.parse(JSON.stringify(p)), v), l = Object.assign(lojaFoto(nome, FIC.id, q), { ficha: v, contato: FIC.contato.trim(), vende: !!FIC.ferr, ferr: FIC.ferr && FICHA.ITENS.some(x => x.g === 'ferr' && v[x.k] !== undefined), padrao: FIC.padrao }), lock = LOCK(), cmp = FIC.cmp;
   lojasSalvar(lojas().filter(x => x.id !== l.id).map(x => l.padrao ? Object.assign(x, { padrao: false }) : x).concat([l]));
-  try { localStorage.removeItem(FICK); } catch (e) { } FIC = null; $('#dlg').close(); if (lock) { render(); toast(`Loja ${nome} salva. Este móvel não mudou.`); return; }
+  try { localStorage.removeItem(FICK); } catch (e) { } FIC = null; if (cmp) { toast(`Loja ${nome} salva.`); return cmpPrecos(l.id); } $('#dlg').close(); if (precos) { if (!lock) usarLoja(l); else render(); toast(`Loja ${nome} salva.`); setTimeout(() => cmpPrecos(l.id), 60); return; } if (lock) { render(); toast(`Loja ${nome} salva. Este móvel não mudou.`); return; }
   usarLoja(l); toast(`Loja ${nome} salva e este móvel ajustado. Veja em "O que mudou".`);
 }
 document.addEventListener('click', e => {
@@ -1159,7 +1289,7 @@ document.addEventListener('click', e => {
   const o = e.target.closest('[data-fico]'); if (o) { const [k, i] = o.dataset.fico.split('|'), x = FICHA.it(k), val = x.ops[+i][0]; delete FIC.t[k];
     if (x.multi) { const a = FIC.v[k] || []; FIC.v[k] = (a.includes(val) ? a.filter(y => y !== val) : a.concat(val)).sort((m, n) => m - n); if (!FIC.v[k].length) delete FIC.v[k]; } else if (FIC.v[k] === val) delete FIC.v[k]; else FIC.v[k] = val;
     const s = $('#dlg').scrollTop; fichaTela(); $('#dlg').scrollTop = s; return; }
-  if (e.target.closest('[data-ficok]')) fichaSalvar();
+  { const s = e.target.closest('[data-ficok]'); if (s) fichaSalvar(s.dataset.ficok === 'precos'); }
 });
 let ficEsp = 0;
 $('#dlg').addEventListener('input', e => { if (!FIC) return; const d = e.target.dataset || {};
@@ -1471,7 +1601,7 @@ document.addEventListener('change', e => { const i = e.target.closest('select[da
 function lojasLocais() { try { return JSON.parse(localStorage.getItem(LKEY)) || []; } catch (e) { return []; } }
 function copiaTudo() {
   salvar(); const sx = sinc();
-  return { app: 'construa-seu-movel', tipo: 'copia', ver: 1, de: aparelho(), em: Date.now(), projetos: todos(), lojas: lojasLocais(), precos: precos(), prof: profSalvo(), apagados: sx.apagados || {} };
+  return { app: 'construa-seu-movel', tipo: 'copia', ver: 1, de: aparelho(), em: Date.now(), projetos: todos(), lojas: lojasLocais(), precos: precos(), orcam: orcs(), prof: profSalvo(), apagados: sx.apagados || {} };
 }
 async function enviarCopia() {
   const c = copiaTudo(), n = Object.keys(c.projetos).length, d = new Date(), dt = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1508,6 +1638,7 @@ function receberCopia(c) {
   const L = lojasLocais(); (c.lojas || []).forEach(l => { const k = L.findIndex(y => y.id === l.id); if (k < 0) L.push(l); else if ((l.atualizado || 0) > (L[k].atualizado || 0)) L[k] = l; }); lojasSalvar(L);
   // preços: junta item por item, o mais novo vence
   if (c.precos && c.precos.itens) { const T = precos(), novo = (c.precos.em || 0) > T.em, em = Math.max(T.em, c.precos.em || 0); Object.entries(c.precos.itens).forEach(([k, i]) => { if (!T.itens[k] || (i.em || 0) > (T.itens[k].em || 0)) T.itens[k] = i; }); T.proj = novo ? Object.assign({}, T.proj, c.precos.proj) : Object.assign({}, c.precos.proj, T.proj); if (novo) T.lucro = c.precos.lucro || 0; T.em = em; try { localStorage.setItem(PKEY, JSON.stringify(T)); } catch (e) { } }
+  if (c.orcam && c.orcam.lojas) orcSalvar(COMPARAR.juntar(orcs(), c.orcam));   // preços, notas e histórico de cada loja: em cada parte, vale a mais nova
   if (c.prof && c.prof.nome && !(profSalvo() || {}).nome) try { localStorage.setItem('csm_prof_v1', JSON.stringify(c.prof)); } catch (e) { }
   sx.base = Date.now(); sx.ultimaReceb = Date.now(); sx.apagados = Object.assign({}, c.apagados || {}, sx.apagados || {}); sincSalvar(sx);
   if (t[p.id]) { p = t[p.id]; pilha = []; anterior = null; mudou = []; preencher(); atualizar(false); }
@@ -1660,6 +1791,6 @@ p = carregar(); preencher(); atualizar(false);
 if (!lerHash() && primeira) escolherModelo(true);
 else setTimeout(lembrarCopia, 1500);
 }
-window.APPUI = { dialogo, medir: () => { const b = document.querySelector('[data-medir]'); if (b) b.click(); else toast('As medidas reais deste móvel já estão preenchidas.'); }, junto: () => { const cn = nomeCli(p); JSEL = null; juntarSobras(cn); }, temJunto: () => !!juntoDe(p) || doCliente(nomeCli(p)).length > 1, aba: a => { const b = document.querySelector(`#tabs [data-t=${a}]`); if (b) b.click(); } };
+window.APPUI = { dialogo, comparar: () => cmpAbrir(), medir: () => { const b = document.querySelector('[data-medir]'); if (b) b.click(); else toast('As medidas reais deste móvel já estão preenchidas.'); }, junto: () => { const cn = nomeCli(p); JSEL = null; juntarSobras(cn); }, temJunto: () => !!juntoDe(p) || doCliente(nomeCli(p)).length > 1, aba: a => { const b = document.querySelector(`#tabs [data-t=${a}]`); if (b) b.click(); } };
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 }

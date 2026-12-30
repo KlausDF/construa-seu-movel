@@ -1,6 +1,6 @@
 # Regras para móveis novos da biblioteca
 
-**Código REG-BIB · versão 48 · 27/12/2026 (Brasília) · app 2026-12-19z**
+**Código REG-BIB · versão 49 · 30/12/2026 (Brasília) · app 2026-12-20a**
 
 Estas regras valem para todo móvel que entrar na biblioteca do app. Um móvel só entra, e uma mudança só é publicada, quando `node testes/rotina.js` termina com **LIBERADO PARA PUBLICAR** (parte S, abaixo).
 
@@ -86,6 +86,7 @@ Pedido do Klaus: uma folha para ticar na loja, e o app se ajustar ao que ela ent
 - **L3. O que muda.** Tamanho da chapa, meia chapa e serra (plano de corte); fita (desconto, largura, chapa mínima); tira mais estreita da fita (tiras da cava); comprimentos de corrediça que a loja tem; folga, trilho, rodízio e perfil; pedido com medida pronta ou de corte.
 - **L4. O que vira aviso com solução.** Espessura que a loja não tem, tira que ela não corta e tira em que ela não passa fita.
 - **L5. Teste.** `testes/teste-ficha-loja.js` ajusta todos os modelos a 4 lojas diferentes, gera os PDFs e estraga 4 contas de propósito. Faz parte da rotina.
+- **L7. Comparar lojas (Klaus, 30/12, app 20a).** `comparar.js`: o mesmo móvel é refeito com a ficha de cada loja e somado com os preços dela, mais o frete. Só a loja com a conta completa, no prazo e do móvel de agora entra na disputa da mais barata, e precisa de pelo menos 2. O que falta aparece como falta, nunca como zero. Quem decide é a pessoa: notas, 1ª, 2ª e 3ª escolha e histórico. Preços, notas e histórico ficam em `csm_orcam_v1`, nunca dentro da loja nem do projeto, que vão no link do cliente. "Fechar com esta loja" aplica as medidas e os preços. Trocar de loja apaga as medidas reais, porque a chapa medida era da outra. Teste: `testes/teste-comparar.js`.
 - **L6. "Vou à loja".** O botão em Documentos baixa a folha, o pedido para a loja e o pedido completo. Se houver aviso vermelho, só a folha sai.
 
 ## F. Fotos da biblioteca (Klaus, 23/12, app 19k)
