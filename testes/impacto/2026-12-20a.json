@@ -1,0 +1,22 @@
+{
+ "versao": "2026-12-20a",
+ "pedido": "Comparar lojas: preços, frete, prazo, pagamento e validade em cada loja, o mesmo móvel somado em cada uma, notas, preferência, histórico e fechar com a loja escolhida (Klaus, 30/12)",
+ "respostas": {
+  "ficha": {
+   "n": "a397c23d",
+   "txt": "A folha ganhou no fim a parte G, com os itens do móvel e lugar para preço, frete, prazo, pagamento, validade e nota. As perguntas de 1 a 22 continuam com os mesmos números. Folha vista página por página, com móvel e em branco."
+  },
+  "ajuda": {
+   "n": "e805f0e0",
+   "txt": "Assunto novo no manual (Comparar lojas e orçamentos) e 2 perguntas na Ajuda (como comparar, e o que fazer quando o móvel mudou depois do orçamento). A pergunta Vou à loja também foi atualizada."
+  },
+  "copia": {
+   "n": "4ea11a62",
+   "txt": "Vai na Cópia de tudo. Ao receber, junta loja por loja e em cada parte vale a mais nova. O teste-comparar cobra isso nos dois sentidos."
+  },
+  "celular": {
+   "n": "4b75e4c9",
+   "txt": "Aberto em 390 e em 1280 de largura, com 3 lojas: cadastrar, digitar preços, comparar, fechar, trocar de loja, mudar o móvel e anotar o histórico, sem erro e sem sobra de largura. No link do cliente nada da comparação aparece."
+  }
+ }
+}
