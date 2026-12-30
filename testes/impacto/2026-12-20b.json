@@ -1,0 +1,14 @@
+{
+ "versao": "2026-12-20b",
+ "pedido": "Klaus 30/12: preencher as informações das lojas num lugar à parte, fora de qualquer móvel, porque servem para todos os móveis",
+ "respostas": {
+  "ajuda": {
+   "n": "764a2cd0",
+   "txt": "Conferido: assunto novo Minhas lojas no manual e pergunta Onde preencho os dados da loja na Ajuda explicam o botão Lojas, a ficha, os preços, o histórico, a folha em branco e a comparação."
+  },
+  "celular": {
+   "n": "79abeef6",
+   "txt": "Aberto no navegador em 340, 390 e 1280 px: cadastrar, preencher, voltar, comparar e apagar, sem erro e sem tela larga demais. Nenhum móvel mudou. No link do cliente o botão Lojas não aparece."
+  }
+ }
+}

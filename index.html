@@ -101,8 +101,8 @@ body.cliente .abas{display:none!important}
 body[data-aba=pecas] #draw,body[data-aba=docs] #draw{position:static;max-height:none}
 }
 @media(max-width:600px){header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
-header #bDesfazer,header #bNovo,header #bProjetos{display:inline-block;font-size:0;padding:6px 10px;min-width:44px}
-header #bDesfazer::before{content:"↶";font-size:18px}header #bNovo::before{content:"＋";font-size:18px}header #bProjetos::before{content:"📁";font-size:17px}
+header #bDesfazer,header #bNovo,header #bLojas,header #bProjetos{display:inline-block;font-size:0;padding:6px 10px;min-width:44px}
+header #bDesfazer::before{content:"↶";font-size:18px}header #bNovo::before{content:"＋";font-size:18px}header #bLojas::before{content:"🏪";font-size:17px}header #bProjetos::before{content:"📁";font-size:17px}
 #bTour{padding:6px 10px}}
 @media(max-width:900px){.toast{bottom:84px;width:max-content;max-width:90vw}}
 #bTour{min-width:44px;font-size:18px}
@@ -162,8 +162,8 @@ h3.tmed{font-size:15px;margin:14px 8px 6px}
 /* 19m: nome do móvel no topo, ajuda, códigos e quantidade final */
 .movn{display:none}@media(min-width:901px){header h1{display:flex;align-items:center;gap:22px}.movn{display:block;font-size:16px;border-left:2px solid #ffffff40;padding-left:16px}}
 @media(max-width:600px){header .appn{display:none}.movn{display:block;overflow:hidden;text-overflow:ellipsis;line-height:1.2}header .movn small{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis}
-header #bDesfazer::after,header #bTour::after,header #bNovo::after,header #bProjetos::after{display:block;font:500 11px/1.1 Inter,sans-serif;margin-top:1px}header #bDesfazer::after{content:"Desfazer"}header #bTour::after{content:"Ajuda"}header #bNovo::after{content:"Novo"}header #bProjetos::after{content:"Projetos"}
-header #bDesfazer,header #bTour,header #bNovo,header #bProjetos{padding:5px 6px;min-width:46px;line-height:1.1}header{gap:4px}}
+header #bDesfazer::after,header #bTour::after,header #bNovo::after,header #bLojas::after,header #bProjetos::after{display:block;font:500 11px/1.1 Inter,sans-serif;margin-top:1px}header #bDesfazer::after{content:"Desfazer"}header #bTour::after{content:"Ajuda"}header #bNovo::after{content:"Novo"}header #bLojas::after{content:"Lojas"}header #bProjetos::after{content:"Projetos"}
+header #bDesfazer,header #bTour,header #bNovo,header #bLojas,header #bProjetos{padding:5px 4px;min-width:42px;line-height:1.1}header{gap:4px}}
 body.cliente .movn,body.janela .movn{display:none}body.cliente .appn{display:inline!important}
 @media(min-width:601px){#bTour::after{content:" Ajuda";font-size:15px}}
 .ajb{font-size:13px;text-decoration:underline}.ajb::before{content:"ⓘ ";text-decoration:none}
@@ -175,7 +175,7 @@ body.cliente .movn,body.janela .movn{display:none}body.cliente .appn{display:inl
 .al.chp{background:#eef5ff;border:2px solid #5b8fd6}.al.chp>b{font-size:17px}.al.chp table{margin-top:6px;background:#fff}.al.chp .hint{margin:6px 0 0}.tt td{background:#e3edfb}.mods .mod .nch{font-size:13px;font-weight:600;color:#33507a;margin-bottom:4px}
 .falta{color:#b3261e;font-weight:600}.pcl{display:grid;grid-template-columns:1fr auto auto 120px;gap:4px 12px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);background:#fff}.pcl .pcn small{display:block;color:var(--mut)}.pcl label{margin:0;display:flex;align-items:center;gap:5px;white-space:nowrap;font-weight:400}.pcl input{width:92px;margin:0}.pcl .pcu{min-width:128px;color:var(--mut);font-size:14px}.pcl .pcs{text-align:right;font-weight:600}input.ruim{border-color:#b3261e!important;background:#fdecea}#dlgBody .pcl{grid-template-columns:1fr auto auto}#cstTopo td:last-child,.cst h1{white-space:nowrap}@media(max-width:600px){.pcl,#dlgBody .pcl{grid-template-columns:auto auto;justify-content:start}.pcl .pcn,.pcl .pcs{grid-column:1/-1}.pcl .pcs{text-align:left}.pcl .pcu{min-width:0}}body.cliente #tabs [data-t=custo]{display:none}
 .pcm{color:#ffd27a;font-weight:700}.legp .legm{margin:12px 0 0;font-size:15px}.jmov{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 6px;font-size:14px}.jmov .jl,.legm .jl,.jvai .jl{width:20px;height:20px;font-size:12px}.jvai+.jvai{margin-top:4px}#pcInfo{position:sticky;bottom:0;background:var(--navy);color:#fff;border-radius:10px;padding:10px 14px;margin-top:8px}
-.cmpw{overflow-x:auto;border:1px solid var(--az3);border-radius:10px;background:#fff}.cmpg{display:grid;grid-template-columns:repeat(var(--n),minmax(104px,1fr))}.cmpt{grid-column:1/-1;background:#eef5ff;border-top:1px solid var(--line);font-size:13px;color:#33507a;font-weight:600}.cmpt{padding:4px 8px}.cmpc{padding:7px 8px;border-left:1px solid var(--line);font-size:14px;min-width:0;overflow-wrap:anywhere}.cmpc small{font-size:12px;line-height:1.3;color:var(--mut)}.cmpc small.falta{color:#b3261e}.cmpc small.cmpok{color:#1e7b3c;font-weight:600}.cmpc.cmptt{background:#e3edfb}.cmpv{font-size:15px;white-space:nowrap}.cmph{background:var(--navy);color:#fff;font-weight:700}.cmph small{display:block;color:#cfe0ff!important;font-weight:600}.cmph .cmpb{color:#8be0a4!important}.cmpc select{width:100%;padding:8px 2px;font-size:14px}.cmpa button{width:100%;margin:0 0 6px;font-size:13px;padding:8px 4px;white-space:normal}.cmpr ul{margin:0;padding:0;list-style:none}.cmpr li{margin:4px 0}@media(min-width:901px){.cmpc{font-size:15px;padding:8px 12px}}
+.lojn{font-size:17px}.lojc ul{margin:6px 0;padding:0;list-style:none}.lojb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lojb button{font-size:14px;padding:8px 6px}.cmpw{overflow-x:auto;border:1px solid var(--az3);border-radius:10px;background:#fff}.cmpg{display:grid;grid-template-columns:repeat(var(--n),minmax(104px,1fr))}.cmpt{grid-column:1/-1;background:#eef5ff;border-top:1px solid var(--line);font-size:13px;color:#33507a;font-weight:600}.cmpt{padding:4px 8px}.cmpc{padding:7px 8px;border-left:1px solid var(--line);font-size:14px;min-width:0;overflow-wrap:anywhere}.cmpc small{font-size:12px;line-height:1.3;color:var(--mut)}.cmpc small.falta{color:#b3261e}.cmpc small.cmpok{color:#1e7b3c;font-weight:600}.cmpc.cmptt{background:#e3edfb}.cmpv{font-size:15px;white-space:nowrap}.cmph{background:var(--navy);color:#fff;font-weight:700}.cmph small{display:block;color:#cfe0ff!important;font-weight:600}.cmph .cmpb{color:#8be0a4!important}.cmpc select{width:100%;padding:8px 2px;font-size:14px}.cmpa button{width:100%;margin:0 0 6px;font-size:13px;padding:8px 4px;white-space:normal}.cmpr ul{margin:0;padding:0;list-style:none}.cmpr li{margin:4px 0}@media(min-width:901px){.cmpc{font-size:15px;padding:8px 12px}}
 .lemb{background:#fff6e0;border:1px solid #f0cf7a;border-radius:10px;padding:10px 12px;margin:8px 0}.lemb .al{background:#fff}
 .passo{background:#fff;border:1px solid var(--az3);border-radius:12px;padding:10px 12px;margin-bottom:10px}.passo p{margin:8px 0 0;font-size:15px}.passo ol{display:flex;list-style:none;margin:0;padding:0;gap:4px}.passo li{flex:1;text-align:center;font-size:12px;color:var(--mut)}.passo li i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;margin:0 auto 3px;background:#e3eaf5;color:#41557a;font:700 13px Inter}.passo li.ok i{background:var(--ok);color:#fff}.passo li.on{color:var(--ink);font-weight:700}.passo li.on i{background:var(--acc);color:#fff}
 .faq summary{padding:10px 4px;font-weight:600;font-size:15px}.faq details{border-top:1px solid var(--az2)}.faq details>div{padding:0 4px 12px;font-size:15px}.faq details>div p{margin:0 0 8px}.faq ol,.faq ul{margin:4px 0 8px;padding-left:22px}.faq table{margin:4px 0 8px}.faq h4{margin:16px 0 4px}
@@ -199,6 +199,7 @@ body.cliente #draw{display:block!important}
   <button class="nav" id="bDesfazer" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
   <button class="nav" id="bTour" title="Ajuda: manual do usuário e perguntas" aria-label="Ajuda">?</button>
   <button class="nav" id="bNovo" title="Novo móvel" aria-label="Novo móvel">Novo móvel</button>
+  <button class="nav" id="bLojas" title="Minhas lojas: ficha, preços e condições" aria-label="Minhas lojas">🏪 Lojas</button>
   <button class="nav" id="bProjetos" title="Meus projetos" aria-label="Meus projetos">Meus projetos</button>
 </header>
 <main>
@@ -281,21 +282,21 @@ body.cliente #draw{display:block!important}
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="calc.js?v=20a"></script>
-<script src="modelos.js?v=20a"></script>
-<script src="textos.js?v=20a"></script>
-<script src="desenho.js?v=20a"></script>
-<script src="desenho3d.js?v=20a"></script>
+<script src="calc.js?v=20b"></script>
+<script src="modelos.js?v=20b"></script>
+<script src="textos.js?v=20b"></script>
+<script src="desenho.js?v=20b"></script>
+<script src="desenho3d.js?v=20b"></script>
 <script>window.APP_LINK = "https://klausdf.github.io/construa-seu-movel/";</script>
-<script src="seguranca.js?v=20a"></script>
-<script src="prova.js?v=20a"></script>
-<script src="ficha.js?v=20a"></script>
-<script src="preco.js?v=20a"></script>
-<script src="comparar.js?v=20a"></script>
-<script src="pdf.js?v=20a"></script>
-<script src="app.js?v=20a"></script>
-<script src="ajuda.js?v=20a"></script>
-<script src="manual.js?v=20a"></script>
-<script src="tour.js?v=20a"></script>
+<script src="seguranca.js?v=20b"></script>
+<script src="prova.js?v=20b"></script>
+<script src="ficha.js?v=20b"></script>
+<script src="preco.js?v=20b"></script>
+<script src="comparar.js?v=20b"></script>
+<script src="pdf.js?v=20b"></script>
+<script src="app.js?v=20b"></script>
+<script src="ajuda.js?v=20b"></script>
+<script src="manual.js?v=20b"></script>
+<script src="tour.js?v=20b"></script>
 </body>
 </html>
